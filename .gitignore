@@ -84,3 +84,22 @@ Thumbs.db
 # Local calibration / debugging scratch files
 # -----------------------------------------------------------------------------
 *.local.json
+
+# -----------------------------------------------------------------------------
+# Chart ingestion staging areas.
+#
+# `_staging_*` holds unpacked .osz archives that have not been triaged into
+# samples/4k/<pattern>/ yet. They are working material, not published data:
+# every chart that survives triage is copied out and registered in
+# uuzs_bench.csv, and the staging copy stays behind.
+# -----------------------------------------------------------------------------
+samples/4k/_staging_*/
+
+# -----------------------------------------------------------------------------
+# Unrelated local project checkout.
+#
+# `etterna web nm/` is a branch of a different project that happens to sit
+# inside this working tree. It carries its own .git, is ~148 MB, and is no
+# longer updated -- nothing in this repo references it.
+# -----------------------------------------------------------------------------
+etterna web nm/

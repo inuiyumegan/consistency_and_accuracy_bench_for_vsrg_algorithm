@@ -33,7 +33,11 @@ class _StubAdapter(BaseAdapter):
 # Only the chart total is pinned — tier and domain expectations are derived from
 # each test's own predicate, so adding or removing charts only requires bumping
 # this single number.
-_EXPECTED_CHARTS = 856
+#
+# 856 -> 855 (2026-11-23): samples/4k/tech/Tornado.osu was byte-identical to
+# tech/Tornado [Devastation](interliser).osu (same sha256, same 13.4 truth), so
+# the duplicate was dropped and the kept entry remains.
+_EXPECTED_CHARTS = 855
 _BENCH_CSV = Path("samples/4k/uuzs_bench.csv")
 _needs_dataset = pytest.mark.skipif(
     not _BENCH_CSV.exists(),
