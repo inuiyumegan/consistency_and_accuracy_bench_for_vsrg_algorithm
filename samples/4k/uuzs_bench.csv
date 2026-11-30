@@ -49,8 +49,8 @@ course/Various Artists - 4K LN Dan Courses v2 - Level 1 - [3rd Dan (Marathon)].o
 speed/Entelechia.osu,Entelechia,speed,mid stream,3
 course/Various Artists - Dan ~ REFORM ~ 1st Pack (Thaumiel) [~ 3rd ~ (Marathon)].osu,Various Artists - Dan ~ REFORM ~ 1st Pack (Thaumiel) [~ 3rd ~ (Marathon)],course,rc course,3
 ln/Various Artists - 4K LN Dan Courses v2 ~ Stage 2 Map Pack ~ [silver temple ~ 3rd ~ (Marathon)].osu,Various Artists - 4K LN Dan Courses v2 ~ Stage 2 Map Pack ~ [silver temple ~ 3rd ~ (Marathon)],ln,release,3
-jack/Dimension Trippere!!!!.osu,Dimension Trippere!!!!,jack,Unsigned,3
-tech/Kirlian Shores.osu,Kirlian Shores,tech,Unsigned,3
+jack/Dimension Trippere!!!!.osu,Dimension Trippere!!!!,jack,low chordjack,3
+tech/Kirlian Shores.osu,Kirlian Shores,tech,stream tech,3
 stamina/Kouyou(signicial dan).osu,Kouyou(signicial dan),stamina,light jumpstream,3.1
 speed/Phi(signicial dan).osu,Phi(signicial dan),speed,low stream,3.1
 course/Dan - Signicial's Courses[[4K] Stage III - Termination [3rd Dan] (Marathon)].osu,Dan - Signicial's Courses[[4K] Stage III - Termination [3rd Dan] (Marathon)],course,rc course,3.1
@@ -76,7 +76,7 @@ course/Various Artists - Dan ~ REFORM ~ v3 SAMPLE Pack 2 (DDMythical) [4th (Mara
 course/Various Artists - Dan ~ REFORM ~ 1st Pack (Thaumiel) [~ 4th ~ (Marathon)].osu,Various Artists - Dan ~ REFORM ~ 1st Pack (Thaumiel) [~ 4th ~ (Marathon)],course,rc course,4
 ln/Various Artists - 4K LN Dan Courses v2 ~ Stage 2 Map Pack ~ [Gee ~ 4th ~ (Marathon)].osu,Various Artists - 4K LN Dan Courses v2 ~ Stage 2 Map Pack ~ [Gee ~ 4th ~ (Marathon)],ln,release,4
 tech/Shannon's Theorem.osu,Shannon's Theorem,tech,stream tech,4
-tech/Ephemera.osu,Ephemera,tech,Unsigned,4
+tech/Ephemera.osu,Ephemera,tech,stream tech,4
 jack/Umiyuri Kaiteitan(rg4v3).osu,Umiyuri Kaiteitan(rg4v3),jack,low chordjack,4.1
 stamina/Angel Of Darkness.osu,Angel Of Darkness,stamina,light jumpstream,4.2
 speed/The Wanderlast(signicial dan).osu,The Wanderlast(signicial dan),speed,low stream,4.4
@@ -98,8 +98,8 @@ speed/Palette GAMMA[Abstract].osu,Palette GAMMA[Abstract],speed,low stream,5
 speed/TDPDG.osu,TDPDG,speed,low stream,5
 course/Various Artists - Dan ~ REFORM ~ 1st Pack (Thaumiel) [~ 5th ~ (Marathon)].osu,Various Artists - Dan ~ REFORM ~ 1st Pack (Thaumiel) [~ 5th ~ (Marathon)],course,rc course,5
 ln/Various Artists - 4K LN Dan Courses v2 ~ Stage 2 Map Pack ~ [MilK ~ 5th ~ (Marathon)].osu,Various Artists - 4K LN Dan Courses v2 ~ Stage 2 Map Pack ~ [MilK ~ 5th ~ (Marathon)],ln,release,5
-tech/Brainfog.osu,Brainfog,tech,Unsigned,5
-jack/Energy Flower 3007.osu,Energy Flower 3007,jack,Unsigned,5
+tech/Brainfog.osu,Brainfog,tech,stream tech,5
+jack/Energy Flower 3007.osu,Energy Flower 3007,jack,low chordjack,5
 jack/Another Medium(signicial dan).osu,Another Medium(signicial dan),jack,low chordjack,5.6
 course/Dan - Signicial's Courses[[4K] Stage VI - Revitalization [6th Dan] (Marathon)].osu,Dan - Signicial's Courses[[4K] Stage VI - Revitalization [6th Dan] (Marathon)],course,rc course,5.6
 tech/BIRTH(signicial dan).osu,BIRTH(signicial dan),tech,stream tech,5.7
@@ -122,7 +122,7 @@ course/Various Artists - Dan ~ REFORM ~ 1st Pack (Thaumiel) [~ 6th ~ (Marathon)]
 course/Various Artists - Dan ~ REFORM ~ 2nd Pack (Thaumiel) [~ 6th ~ (Marathon)].osu,Various Artists - Dan ~ REFORM ~ 2nd Pack (Thaumiel) [~ 6th ~ (Marathon)],course,rc course,6
 ln/Various Artists - 4K LN Dan Courses v2 ~ Stage 2 Map Pack ~ [Power To Progress ~ 6th ~ (Marathon)].osu,Various Artists - 4K LN Dan Courses v2 ~ Stage 2 Map Pack ~ [Power To Progress ~ 6th ~ (Marathon)],ln,release,6
 tech/The Bird's Midair Heatstroke.osu,The Bird's Midair Heatstroke,tech,stream tech,6
-jack/Sweet Cherry X.osu,Sweet Cherry X,jack,Unsigned,6
+jack/Sweet Cherry X.osu,Sweet Cherry X,jack,low chordjack,6
 speed/Serendipity(signicial dan).osu,Serendipity(signicial dan),speed,low stream,6.1
 stamina/M-A[Expert Lv.15].osu,M-A[Expert Lv.15],stamina,dense jumpstream,6.2
 stamina/Synthesis.(signicial dan).osu,Synthesis.(signicial dan),stamina,light handstream,6.4
@@ -865,6 +865,7 @@ tech/Shuu no hazama.osu,Shuu no hazama,tech,stream tech,14.7
 jack/Dat Phonk(smokydoh) x1.1.osu,Dat Phonk(smokydoh) x1.1,jack,high chordjack,14.8
 jack/Sakazuki(Rachel) x1.2.osu,Sakazuki(Rachel) x1.2,jack,high chordjack,14.8
 jack/Triumphal Return(doudou0310) x1.3.osu,Triumphal Return(doudou0310) x1.3,jack,high chordjack,14.8
+jack/The Light(blue potion) x1.1.osu,The Light(blue potion) x1.1,jack,high chordjack,14.8
 speed/Everything Black x0.95.osu,Everything Black x0.95,speed,high stream,14.8
 course/Various Artist - Cyclone of Jack Ver.3 ([Crz]Rachel) [Psi Dan [96% Clear (Marathon)]].osu,Cyclone of Jack Ver.3[Psi Dan [96% Clear (Marathon)]],course,jack course,14.8
 speed/Kimi to bokueno sousouka.osu,Kimi to bokueno sousouka,speed,low stream,14.8
@@ -996,7 +997,6 @@ tech/Weird Autumn(spz) x1.4.osu,Weird Autumn(spz) x1.4,tech,stream tech,15.6
 jack/Far in the blue sky[42](2nar) x1.15.osu,Far in the blue sky[42](2nar) x1.15,jack,anchor chordjack,15.7
 jack/V.A. - Cyclone of Jack Ver.3 Practice pack (n a n a c h i) [GEMINI - Anhedonia].osu,V.A. - Cyclone of Jack Ver.3 Practice pack[GEMINI - Anhedonia],jack,dense chordjack,15.7
 stamina/Runengon(efv3).osu,Runengon(efv3),stamina,dense handstream,15.7
-jack/The Light(blue potion) x1.1.osu,The Light(blue potion) x1.1,jack,high chordjack,15.8
 course/Various Artists - Malody 4K Extra Dan v3 (Pack 2) ([GS]hina) [Ex-Final v3].osu,v3[Ex-Final v3],course,rc course,15.8
 course/Various Artists - Dan ~ REFORM ~ FINAL ([GB]Thaumiel) [~ FINAL - ZETA ~ ( Marathon )].osu,Various Artists - Dan ~ REFORM ~ FINAL ([GB]Thaumiel) [~ FINAL - ZETA ~ ( Marathon )].osu,course,rc course,15.8
 speed/kizuato x1.25.osu,kizuato x1.25,speed,staircase,15.8
@@ -1064,6 +1064,7 @@ tech/northern limit(haku) x1.1.osu,northern limit(haku) x1.1,tech,stream tech,16
 tech/Purgatorium(efv2) x1.14.osu,Purgatorium(efv2) x1.14,tech,stream tech,16.4
 jack/Sakazuki(Rachel) x1.35.osu,Sakazuki(Rachel) x1.35,jack,high chordjack,16.5
 course/Various Artist - Cyclone of Jack Ver.3 ([Crz]Rachel) [Gemini Dan [96% Clear (Marathon)]].osu,Cyclone of Jack Ver.3[Gemini Dan [96% Clear (Marathon)]],course,jack course,16.5
+"tech/Azgaja - Quite Contrary (pizzafart) [Yes, Indeed].osu","Azgaja - Quite Contrary (pizzafart) [Yes, Indeed]",tech,stream tech,16.5
 jack/Various Artists - Malody 4K Extra Dan v2-Jack (zhangjunyan) [Extra-Final only my railgun (1.33x)].osu,v2-Jack[Extra-Final only my railgun (1.33x)],jack,anchor chordjack,16.6
 stamina/Inner Universe(teradora) x1.885.osu,Inner Universe(teradora) x1.885,stamina,dense handstream,16.6
 jack/Various Artist - Cyclone of Jack Ver.3 - Sample (BunnyMonster) [LV.4 feat. Yuu Ikeba - Sentimental Surge].osu,Cyclone of Jack Ver.3 - Sample[LV.4 feat. Yuu Ikeba - Sentimental Surge],jack,high chordjack,16.6

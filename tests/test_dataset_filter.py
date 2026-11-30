@@ -37,7 +37,12 @@ class _StubAdapter(BaseAdapter):
 # 856 -> 855 (2026-11-23): samples/4k/tech/Tornado.osu was byte-identical to
 # tech/Tornado [Devastation](interliser).osu (same sha256, same 13.4 truth), so
 # the duplicate was dropped and the kept entry remains.
-_EXPECTED_CHARTS = 855
+#
+# 855 -> 1106 (2026-11-30): dataset expansion, mostly dan courses plus
+# chordjack/stamina/tech fill.  The key_count / bpm / length columns were
+# dropped in the same pass -- they are display-only metadata that no metric
+# reads, and keeping them in sync across three CSVs kept drifting.
+_EXPECTED_CHARTS = 1106
 _BENCH_CSV = Path("samples/4k/uuzs_bench.csv")
 _needs_dataset = pytest.mark.skipif(
     not _BENCH_CSV.exists(),
