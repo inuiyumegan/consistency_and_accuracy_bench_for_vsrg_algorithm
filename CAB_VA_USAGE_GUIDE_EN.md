@@ -37,7 +37,7 @@ CAB-VA is an industrial-grade, multi-dimensional quantitative benchmark framewor
    - **Sample rule**: **strictly excludes `/samples/4k/course` and `/samples/4k/ln`**.
 5. **Dimension 5: Computation Speed & Cost (discount β 5%)**
    - Evaluates compute cost in ms/s (compute milliseconds per music second). The absolute number is **not comparable across machines**, so every run re-runs MinaCalc on the same probe set right after the algorithm and scores the ratio $\rho = v_{\text{algo}} / v_{\text{MinaCalc}}$:
-     $$\text{SP} = \frac{100}{1 + \left(\rho / 386.25\right)^{0.2886}}$$
+     $$\text{SP} = \frac{100}{1 + k \cdot \rho^{0.65}}, \qquad k = \frac{100}{90} - 1$$
      Anchors: same speed as the same-session MinaCalc ($\rho \approx 1$) scores about **85 points**; 100x slower ($\rho = 100$) about **60**; 100 points is the "instant" asymptote and is never reachable. Because scoring is relative, changing machines does not reorder the algorithms.
    - **Sample rule**: 33 dan-course marathons, measured **serially on a single worker** and reduced by median (JSON `median_speed_ms_per_s`); short charts are excluded and the value does not depend on `--workers`.
 6. **Dimension 6: Anti-Jitter Perturbation Robustness (discount β 5%)**
@@ -63,6 +63,82 @@ $$\text{Total} = \text{ACC}\times\prod_i\left[1-\beta_i\left(1-\frac{s_i}{100}\r
 - **Non-compensatory**: a strong dimension cannot buy back a weak one. Under the old weighted sum an algorithm could rank 8th on accuracy yet 3rd on total; here accuracy is the backbone, so weaknesses can only subtract.
 - **All-Range β**: AIN **15%** = ASLN **15%** > CT **10%** > Speed **5%** = AJ **5%** (derived from `BETA_BASE` 0.30/0.30/0.20/0.10/0.10 times `BETA_SCALE = 0.5`).
 - **Sub-tiers**: the dynamic rate dimensions (AIN / CT) and Computation Speed (SP) are not evaluated there (AIN/CT because rate scaling necessarily crosses static tier boundaries; SP because it is a global, once-measured metric over the full probe), so their discounts simply drop out of the product — no renormalisation needed. That is a structural simplification over the old weight system.
+
+---
+---
+
+### 1.9 Scoreboard Conventions (the notes behind the README tables)
+
+The README tables carry a one-line pointer each; the full conventions live here.
+
+#### 1.9.1 Dataset snapshot
+
+Every number in the scoreboard (ISACC included) comes from **one batch** of standard-mode runs. The current batch is **1106 charts**, produced by 21 algorithms. ISACC is re-derived by `selfcheck/scripts/refresh_isacc.py` from each run's `predictions.csv` — calibration anchors are **re-fitted inside the declared scope**, and the structural-inversion penalty is **recomputed from those in-scope anchors** (never inherited from the full run: once a declaration removes the charts responsible for a dip, the in-scope anchor sequence is usually close to monotonic, so reusing the full-run penalty would charge the same defect twice).
+
+"Excl. LN" excludes LN **content**, i.e. `pattern = ln` together with the LN dan courses (`pattern = course` / `subPattern = ln course`).
+
+#### 1.9.2 Algorithms that refuse LN (the † mark)
+
+A name carrying † **refuses LN charts outright** (it throws instead of returning a number), so its ACC is computed over fewer charts and is **not directly comparable** with the rest.
+
+**"Declaring an LN-free scope" and "refusing LN" are different things**:
+
+| Type | Behaviour | Examples |
+| :--- | :--- | :--- |
+| Declared scope | Rates every chart, but ISACC only counts the in-scope ones | Daniel, Companella, Dan-Overlay, MinaCalc, Mixed, xdc1 |
+| Hard refusal | Throws on LN charts and **returns no value** | Koishi (`lnRatio > 18%` raises `UnsupportedLN`; 979 of 1106 charts rated) |
+
+#### 1.9.3 "Scope" and "In-Scope Accuracy" (ISACC)
+
+A scope comes from one of two sources: an explicit `--declare-scope` at run time (Daniel / Dan-Overlay / Companella / MinaCalc / xdc1), or the algorithm's own implementation — Mixed's Roxy arm declares a numeric window of 11–17 and routes anything outside it back to the Azusa arm; Koishi's model hard-requires 11 ≤ ND < 17.
+
+ISACC is that subset converted with **exactly the same** scoring standard as ACC. A declaration **never** changes ACC, any other dimension, or the total — those always span the full dataset. Algorithms without a declared scope are left blank (—).
+
+#### 1.9.4 Columns of the raw-metrics table
+
+- **ND-RMSE** is the two-marginal balanced RMSE the score actually uses (JSON `weighted_stratified_rmse`), blending the sub-pattern marginal with the difficulty-band marginal at 50/50 (see §1.10). It is **not** the "calibrated ND-RMSE" from the per-run report (JSON `calibrated_rmse`), which is the global root-mean-square of per-chart error.
+- **Speed** is the **serial-probe median over 33 dan tiers** (JSON `median_speed_ms_per_s`), the same value the score uses; it is not an average over all 1106 charts and does not depend on `--workers`.
+- The table does **not** feed any score; it is for verification only. ↓ = lower is better, ↑ = higher is better.
+
+#### 1.9.5 Weight of the catch-all bucket
+
+`unsigned` is the catch-all for unclassified patterns, holding only 12 beginner-tier charts. It is pinned at the `course` level (0.05) so that a 1% bucket cannot dominate the total through an inflated fallback weight; per-family `xxx-unsigned` buckets (e.g. `speed-unsigned`) likewise count as 1 in the 3:1 rule of §1.10.2.
+
+#### 1.9.6 Historical reference variants
+
+`osu!mania (pre-#24109)` and `osu!mania (holds-fix)` are **not current algorithms**; they sit in the table to quantify what a single LN-related correction changed:
+
+- **pre-#24109**: built from ppy/osu tag `2023.815.0`, i.e. the official mania algorithm **before** `ppy/osu#24109` (LN value scaling, merged 2023-08-17). Its LN charts read about **+0.32★** higher on average (up to +1.20★), while rice charts are essentially unchanged.
+- **holds-fix**: `molneya/osu` branch `holds-fix`, i.e. the LN hold-window correction applied on top of that fix.
+
+---
+
+### 1.10 Two-Marginal Balance: full derivation
+
+The README keeps only the conclusion; the derivation is here.
+
+#### 1.10.1 The two marginals
+
+| Marginal | The question it answers | How it buckets |
+| :--- | :--- | :--- |
+| **Sub-pattern** | Can it tell `high chordjack` from `anchor chordjack`? | Fixed pattern weights × within-pattern 3:1 |
+| **Difficulty band** | Does it put a 13.x chart at 13.x? | 1.0-wide ND bands from −2.5, weighted by chart count |
+
+$$\text{RMSE}_{scored} = 0.5 \times \text{RMSE}_{subpattern} + 0.5 \times \text{RMSE}_{segment}$$
+
+**Why half each**: the two marginals are projections of the same error distribution — ordering patterns correctly does not imply the absolute level is right, and vice versa. They are **not independent evidence** (one defect raises both), so they are blended rather than summed; and **nothing a priori** says one view matters more, hence equal weight.
+
+**Why no extra normalisation**: both are RMSE in ND units, and across the 21 runs their ratio sits at **0.89–1.18** — the same order of magnitude, so a plain blend cannot skew the result.
+
+#### 1.10.2 Sub-pattern marginal internals
+
+$$\text{RMSE}_{balanced} = \sum_{f} w_f \cdot \frac{\sum_{i \in f} r_i \cdot \text{RMSE}_{f,i}}{\sum_{i \in f} r_i}, \quad w = \{\text{jack } 0.20,\ \text{speed } 0.20,\ \text{stamina } 0.20,\ \text{tech } 0.20,\ \text{ln } 0.15,\ \text{course } 0.05,\ \text{unsigned } 0.05\}$$
+
+Inside a pattern, every classified sub-pattern counts **3** and the `Unsigned` catch-all counts **1** ("classified : unsigned = 3 : 1"), re-normalised over the buckets actually present — e.g. for tech: `stream tech : jack tech : mix tech : Unsigned = 3 : 3 : 3 : 1`. The pattern weight therefore cannot be silently rewritten by "how many buckets a pattern happens to have", and each sub-pattern's contribution no longer depends on how many maps the library holds. Both levels are a **weight-normalised arithmetic mean** of RMSEs.
+
+#### 1.10.3 Why not the global RMSE
+
+The global RMSE is a sample-count-weighted aggregate, so the library's composition drives the score directly: a heavily populated pattern (e.g. `jack` at 258 charts) has its error amplified, while a sparse one (`unsigned`, 12 charts) barely moves the total even when it is completely wrong. Fixed pattern + sub-pattern weights remove that dependence, closing the "farm the biggest pattern" loophole and giving small buckets the attention they deserve.
 
 ---
 
@@ -272,11 +348,11 @@ CAB-VA natively supports multi-tier sliced evaluation to accommodate different a
 
 | Tier flag (`--tier`) | Name | Difficulty range | Sample size (full) | Focus & positioning |
 | :--- | :--- | :---: | :---: | :--- |
-| **`multi`** *(default)* | **Automatic 4-tier joint run** | all | 856 maps | **Default**: single-run, zero-redundancy output of all 4 tier reports and comparison charts |
-| **`all`** | **All Range** | ≥ -2.5 | 856 maps | Overall capability and cross-tier generality (full 6 dimensions) |
-| **`number`** | **Number Dan** | [-2.5, 10.5) | 207 maps | Intro 1~3 through 10th Dan; low-speed perception and density continuity (static 3 dims) |
-| **`greek`** | **Greek Dan** | [10.5, 15.5] | 563 maps | Alpha–Epsilon; the core competitive/exam tier (static 3 dims) |
-| **`inhuman`** | **Inhuman Dan** | > 15.5 | 86 maps | Zeta through Theta/Kappa (18+); extrapolation stability at physical limits (static 3 dims) |
+| **`multi`** *(default)* | **Automatic 4-tier joint run** | all | 1106 maps | **Default**: single-run, zero-redundancy output of all 4 tier reports and comparison charts |
+| **`all`** | **All Range** | ≥ -2.5 | 1106 maps | Overall capability and cross-tier generality (full 6 dimensions) |
+| **`number`** | **Number Dan** | [-2.5, 10.5) | 262 maps | Intro 1~3 through 10th Dan; low-speed perception and density continuity (static 3 dims) |
+| **`greek`** | **Greek Dan** | [10.5, 15.5] | 724 maps | Alpha–Epsilon; the core competitive/exam tier (static 3 dims) |
+| **`inhuman`** | **Inhuman Dan** | > 15.5 | 120 maps | Zeta through Theta/Kappa (18+); extrapolation stability at physical limits (static 3 dims) |
 
 #### 1. Sub-tier dimension pruning & multiplicative discount rule
 
@@ -371,9 +447,9 @@ Notes:
 
 After the 33-chart speed probe for the algorithm under test, the benchmark runs the built-in MinaCalc over the **same probe, on the same machine, moments later**, giving the baseline speed `v_ref`. SP then scores the ratio instead of absolute ms/s:
 
-$$\rho = \frac{v_{\text{algo}}}{v_{\text{ref}}}, \qquad \text{SP} = \frac{100}{1 + (\rho / 386.25)^{0.2886}}$$
+$$\rho = \frac{v_{\text{algo}}}{v_{\text{ref}}}, \qquad \text{SP} = \frac{100}{1 + k \cdot \rho^{0.65}}, \quad k = \frac{100}{90} - 1 \approx 0.1111$$
 
-On the reference machine (MinaCalc = 0.0211 ms/s) this Hill curve passes exactly through **0.02 ms/s -> 85 points** and **2 ms/s -> 60 points**; 100 is an asymptote (instant completion) that no real algorithm reaches. Because $\rho$ is a ratio, both the machine's absolute speed and the load state at benchmark time cancel out — the same algorithm reads the same on another machine, or on the same machine when busy vs idle (measured: absolute speed varied 3x while the ratio moved only 12-19%). The reading records `baseline_ratio` / `baseline_ms_per_s` / `baseline_algorithm` for audit; when the algorithm under test is MinaCalc itself its own reading is reused ($\rho = 1$).
+This anchored Hill curve has three deliberate properties: **(1) the baseline itself ($\rho = 1$) scores exactly 90**; **(2) 100 is approached only as $\rho \to 0$ (zero elapsed time), so full marks are unreachable** — a merely-fast algorithm can never be mistaken for a theoretically instant one; **(3) 0 is approached only as $\rho \to \infty$, so the floor is unreachable too**, and even a very slow algorithm lands on a readable number. The measured span: the fastest MinaCalc (0.019 ms/s, $\rho = 0.9$) scores **90.6**, the slowest Treestar (10.66 ms/s, $\rho = 505$) scores **13.6** — a 560x speed difference worth 77 points. Because $\rho$ is a ratio, both the machine's absolute speed and the load state at benchmark time cancel out — the same algorithm reads the same on another machine, or on the same machine when busy vs idle (measured: absolute speed varied 3x while the ratio moved only 12-19%). The reading records `baseline_ratio` / `baseline_ms_per_s` / `baseline_algorithm` for audit; when the algorithm under test is MinaCalc itself its own reading is reused ($\rho = 1$, i.e. 90 points).
 
 ---
 
