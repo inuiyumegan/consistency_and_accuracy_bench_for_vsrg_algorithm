@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 from typing import Dict, List, Sequence
 import numpy as np
@@ -146,6 +147,96 @@ def balanced_subpattern_rmse(
     return num / den
 
 
+
+
+# ---------------------------------------------------------------------------
+# Difficulty-segment marginal (2026-12-01)
+# ---------------------------------------------------------------------------
+# The sub-pattern marginal above answers "can the algorithm tell one pattern
+# from another".  It says nothing about "does it put a 13.x chart at 13.x".
+# A second marginal over 1.0-wide ND bands captures that, and the scoring value
+# blends the two.
+#
+# The blend is a compromise between two facts:
+#   * the marginals are projections of the SAME error distribution, so
+#     summing them as independent evidence would double-count a defect;
+#   * they are not identical either -- an algorithm can order patterns
+#     correctly while being systematically off by a level, or vice versa.
+# Equal weight: neither view has a principled claim to dominate, and every
+# other split would be a number picked to make some algorithm look better.
+# Both marginals are measured on the same scale (RMSE in ND units; measured
+# ratio across the 21 runs: 0.89-1.18), so the blend needs no renormalisation.
+#
+# Bands start at -2.5 with width 1.0 so every edge lands on a .5 and the
+# low-end bands tile the real -2.0..18.3 range without a stray half band.
+SEGMENT_ORIGIN: float = -2.5
+SEGMENT_WIDTH: float = 1.0
+
+#: Share of the RMSE term taken by the sub-pattern marginal; the remainder is
+#: the difficulty-segment marginal.  0.5 because the two views are equally
+#: defensible, not because a sweep picked it.
+SUB_PATTERN_MARGINAL_WEIGHT: float = 0.5
+
+
+def segment_of(expected: float) -> float:
+    """Return the lower edge of the 1.0-wide band containing *expected*."""
+    k = math.floor((float(expected) - SEGMENT_ORIGIN) / SEGMENT_WIDTH)
+    return round(SEGMENT_ORIGIN + k * SEGMENT_WIDTH, 1)
+
+
+def balanced_segment_rmse(
+    segment_rmse: Dict[float, float],
+    segment_counts: Dict[float, int] | None = None,
+) -> float | None:
+    """Sample-weighted RMSE across difficulty bands.
+
+    Weighted by chart count, unlike the sub-pattern marginal: bands carry no
+    fixed meaning analogous to the family weights (there is no reason a 14.x
+    band should count as much as a 2.x band), and every band holds at least
+    6 charts on the current 1106-chart library.
+
+    Returns ``None`` when there is nothing to aggregate.
+    """
+    if not segment_rmse:
+        return None
+    counts = segment_counts or {}
+    total = sum(counts.get(seg, 0) for seg in segment_rmse)
+    if total <= 0:
+        # No counts supplied: fall back to an unweighted mean so the function
+        # stays usable from tests and from hand-built fixtures.
+        vals = [v for v in segment_rmse.values() if v is not None]
+        return sum(vals) / len(vals) if vals else None
+    num = 0.0
+    for seg, rmse in segment_rmse.items():
+        if rmse is None:
+            continue
+        num += counts.get(seg, 0) * float(rmse)
+    return num / total
+
+
+def blended_balanced_rmse(
+    sub_pattern_rmse: float | None,
+    segment_rmse: float | None,
+    sub_weight: float = SUB_PATTERN_MARGINAL_WEIGHT,
+) -> float | None:
+    """Combine the two marginals into the single RMSE the ACC formula scores.
+
+    A missing marginal falls back to the other rather than to zero or to a
+    neutral value: a run that produced no usable segment reading (e.g. an
+    algorithm whose scope covers only one band) should still be scored on what
+    it did measure.
+    """
+    have_sub = sub_pattern_rmse is not None and math.isfinite(float(sub_pattern_rmse))
+    have_seg = segment_rmse is not None and math.isfinite(float(segment_rmse))
+    if have_sub and have_seg:
+        return sub_weight * float(sub_pattern_rmse) + (1.0 - sub_weight) * float(segment_rmse)
+    if have_sub:
+        return float(sub_pattern_rmse)
+    if have_seg:
+        return float(segment_rmse)
+    return None
+
+
 @dataclass
 class AccuracyResult:
     global_rmse: float
@@ -169,6 +260,16 @@ class AccuracyResult:
     # Per-sub-pattern breakdown: ``{family: {sub_pattern: rmse}}`` (+ counts).
     stratified_subpattern_rmse: Dict[str, Dict[str, float]] = field(default_factory=dict)
     stratified_subpattern_counts: Dict[str, Dict[str, int]] = field(default_factory=dict)
+    # Difficulty-band marginal: ``{band_lower_edge: rmse}`` (+ counts).
+    # Diagnostic alongside ``stratified_subpattern_rmse``; the blend of the two
+    # marginals is what ``weighted_stratified_rmse`` now carries.
+    stratified_segment_rmse: Dict[float, float] = field(default_factory=dict)
+    stratified_segment_counts: Dict[float, int] = field(default_factory=dict)
+    #: The sub-pattern marginal alone, before the blend.  Kept so the old
+    #: number stays readable after the 2026-12-01 scoring change.
+    weighted_subpattern_rmse: float = 0.0
+    #: The difficulty-segment marginal alone, before the blend.
+    weighted_segment_rmse: float = 0.0
     #: Number of samples that actually entered the statistics.  ``0`` means the
     #: accuracy backbone was not evaluated at all -- scoring must then report
     #: N/A instead of awarding the 40-point "zero RMSE" floor.  ``None`` means
@@ -347,7 +448,26 @@ def evaluate_accuracy(
         sub_stratified_rmse.setdefault(fam, {})[sub] = float(np.sqrt(np.mean(diff_sub ** 2)))
         sub_stratified_counts.setdefault(fam, {})[sub] = len(idx_sub)
 
-    weighted_rmse = balanced_subpattern_rmse(sub_stratified_rmse, sub_stratified_counts)
+    sub_weighted = balanced_subpattern_rmse(sub_stratified_rmse, sub_stratified_counts)
+    if sub_weighted is None:
+        sub_weighted = family_weighted
+
+    # Difficulty-band marginal: "does it put a 13.x chart at 13.x", which the
+    # sub-pattern view cannot see.  Scored as a blend with the sub-pattern
+    # marginal above -- see blended_balanced_rmse for why the two are combined
+    # rather than summed.
+    seg_buckets: Dict[float, List[int]] = {}
+    for i, s in enumerate(samples):
+        seg_buckets.setdefault(segment_of(s.expected), []).append(i)
+    seg_stratified_rmse: Dict[float, float] = {}
+    seg_stratified_counts: Dict[float, int] = {}
+    for seg, idx_seg in seg_buckets.items():
+        diff_seg = diff[idx_seg]
+        seg_stratified_rmse[seg] = float(np.sqrt(np.mean(diff_seg ** 2)))
+        seg_stratified_counts[seg] = len(idx_seg)
+
+    seg_weighted = balanced_segment_rmse(seg_stratified_rmse, seg_stratified_counts)
+    weighted_rmse = blended_balanced_rmse(sub_weighted, seg_weighted)
     if weighted_rmse is None:
         weighted_rmse = family_weighted
 
@@ -371,6 +491,10 @@ def evaluate_accuracy(
         weighted_family_rmse=float(family_weighted),
         stratified_subpattern_rmse=sub_stratified_rmse,
         stratified_subpattern_counts=sub_stratified_counts,
+        stratified_segment_rmse=seg_stratified_rmse,
+        stratified_segment_counts=seg_stratified_counts,
+        weighted_subpattern_rmse=float(sub_weighted),
+        weighted_segment_rmse=float(seg_weighted) if seg_weighted is not None else 0.0,
         num_samples=int(len(samples)),
         num_rejected_nonfinite=rejected,
     )
