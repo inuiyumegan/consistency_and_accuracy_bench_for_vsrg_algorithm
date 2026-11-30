@@ -103,3 +103,9 @@ samples/4k/_staging_*/
 # longer updated -- nothing in this repo references it.
 # -----------------------------------------------------------------------------
 etterna web nm/
+
+# -----------------------------------------------------------------------------
+# Local session memory (daily logs + project MEMORY.md).
+# Machine-local context, not part of the published repository.
+# -----------------------------------------------------------------------------
+.dsh-memory/
