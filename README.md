@@ -228,12 +228,22 @@ $$\text{RMSE}_{scored} = 0.5 \times \text{RMSE}_{subpattern} + 0.5 \times \text{
 
 ## 黑盒接入
 
-基准只做两件事：把 `.osu` 谱面交给算法；从标准输出读回一个难度数值。任何语言（Python / C++ / Rust / C# / Node）编写的算法只要遵守协议即可接入，基准本体零改动：
+基准只做两件事：把 `.osu` 谱面的路径交给算法，从标准输出读回一个数值。任何语言编写的算法只要遵守这条约定即可接入，无需改动基准本体：
 
 ```text
-基准 → 算法：/path/to/beatmap.osu（或 stdin 流式谱面文本）
-算法 → 基准：14.852000（单行难度数值，或 {"difficulty": 14.852}）
+基准 → 算法：/path/to/beatmap.osu（命令行参数）
+算法 → 基准：14.852000（单行数值，或 {"difficulty": 14.852}）
 ```
+
+```bash
+# 直接指定命令
+./cab_run.sh run --cmd "python3 my_algo.py {input}" --mode quick
+
+# 或写进算法注册表，之后按名字调用
+./cab_run.sh run --algorithm myalgo --mode standard
+```
+
+协议细节、常驻服务模式与注册表格式见 [使用指南 §5](CAB_VA_USAGE_GUIDE.md#5-算法标准接入协议算法兼容基准-algorithm-compatible-benchmark-protocol)。
 
 ```bash
 # 运行单元测试
@@ -244,9 +254,11 @@ pytest
 
 ```text
 cab/                # 基准核心包
+├── algorithms.py   # 算法注册表：短名 -> 适配器（YAML 驱动）
+├── algorithms.yaml # 注册表模板（随包发布，默认无条目）
 ├── parser/         # .osu 解析器与 uuzs_bench.csv 真值加载
 ├── mutator/        # 倍速缩放 / 高斯抖动 / 短面注入 / HO 探针
-├── adapter/        # 算法适配器（CLI / stdio / 内置桥接）
+├── adapter/        # 适配器抽象：子进程协议 (cli) 与进程内调用 (in_process)
 ├── metrics/        # 六维指标与保序校准引擎
 ├── runner/         # 多档位调度、过滤与多进程执行
 └── report/         # Markdown / JSON / 图表 / 控制台报告 + 领域适配画像

@@ -239,12 +239,22 @@ The global RMSE is a sample-count-weighted aggregate, so the sample distribution
 
 ## Black-Box Integration
 
-The benchmark does exactly two things: it hands a `.osu` beatmap to the algorithm, and reads one difficulty value back from stdout. Algorithms written in any language (Python / C++ / Rust / C# / Node) can plug in as long as they follow the protocol — with zero changes to the benchmark itself:
+The benchmark does two things: it hands the algorithm the path of a `.osu` beatmap, and reads one number back from stdout. Any language plugs in without touching the benchmark:
 
 ```text
-Benchmark → Algorithm: /path/to/beatmap.osu (or streamed beatmap text via stdin)
-Algorithm → Benchmark: 14.852000 (a single-line difficulty value, or {"difficulty": 14.852})
+Benchmark → Algorithm: /path/to/beatmap.osu (command-line argument)
+Algorithm → Benchmark: 14.852000 (a single number, or {"difficulty": 14.852})
 ```
+
+```bash
+# Point it at a command
+./cab_run.sh run --cmd "python3 my_algo.py {input}" --mode quick
+
+# Or register the algorithm once and call it by name
+./cab_run.sh run --algorithm myalgo --mode standard
+```
+
+Protocol details, the persistent-server mode and the registry format: [Guide §5](CAB_VA_USAGE_GUIDE_EN.md#5-algorithm-integration-protocol).
 
 ```bash
 # Run unit tests

@@ -299,26 +299,110 @@ print(f"Spearman Rho: {result.accuracy.spearman_rho:.4f}")
 
 ## 5. Algorithm Integration Protocol
 
-> [!IMPORTANT]
-> **Algorithms adapt to the benchmark; the benchmark does not adapt to algorithms.**
-> CAB-VA is an independent, authoritative evaluation benchmark: **it only provides maps to algorithms and accepts plain-text difficulty values back**.
-> The core is fully decoupled from concrete algorithm implementations (black-box decoupling): no glue code is needed inside the benchmark for any specific algorithm. Any future algorithm that follows the standard I/O protocol can join the leaderboard directly.
-> *(Note: the built-in Daniel / Mixed / MinaCalc / Sunny / Dan-Overlay bridges are conveniences for local comparison during development; they are not required couplings of the benchmark core.)*
+> [!NOTE]
+> The relationship is black-box: the benchmark hands over a chart path and reads a single number from stdout.
+>
+> Integration needs no change to the benchmark and no access to algorithm source — any language works, as long as the program can read an `.osu` file and print a difficulty value.
 
 ### 5.1 Plain-Text CLI & Text Protocol
 
-Any algorithm meeting the following plain-text protocol can run the full benchmark with zero code intrusion via `--cmd`:
+Two conventions connect an algorithm to the benchmark:
 
-1. **Input**: the benchmark passes the absolute path of the map to evaluate (via the `{input}` placeholder, e.g. `/tmp/test_map.osu`);
-2. **Output**: the algorithm prints **a single-line plain-text float** (or JSON containing `{"difficulty": float}`) to stdout:
-   ```text
-   14.852000
-   ```
-3. **One-liner run**:
-   ```bash
-   # Test external algorithms in any language (C++ / Rust / C# / Python / Go)
-   ./cab_run.sh run --cmd "./my_algorithm --file {input}" --mode quick
-   ```
+1. **Input**: the benchmark passes the **absolute path** of the map on the command line (placeholder `{input}`);
+2. **Output**: the algorithm prints **one float** to stdout, or a JSON object with a `difficulty` field:
+
+```text
+14.852000
+```
+```json
+{"difficulty": 14.852}
+```
+
+Any language works. A program that can read a `.osu` file and print a number can be evaluated:
+
+```bash
+./cab_run.sh run --cmd "./my_algorithm --file {input}" --mode quick
+```
+
+#### 5.1.1 Persistent server mode (optional, much faster)
+
+A one-shot invocation pays process start-up on every chart. If the algorithm can read requests from stdin, supply `--server-cmd`: the benchmark starts one long-lived process per worker and talks to it over newline-delimited JSON.
+
+One request line, one response line:
+
+```json
+{"id": 1, "file": "/abs/path/chart.osu"}
+```
+```json
+{"id": 1, "difficulty": 14.28, "status": "ok"}
+{"id": 1, "difficulty": null, "status": "error", "error": "UnsupportedLN"}
+```
+
+Rules:
+
+- echo the same `id`, and keep responses in request order;
+- signal failure with `status: "error"` — never with `0` or any number, since the benchmark treats a number as a legitimate reading;
+- an exited or timed-out process counts as a server fault and the chart is recorded as refused.
+
+```bash
+./cab_run.sh run \
+  --cmd "python3 my_algo.py {input}" \
+  --server-cmd "python3 my_algo.py --server" \
+  --mode quick
+```
+
+#### 5.1.2 Algorithm registry
+
+Algorithms you use repeatedly can be registered once and then invoked by a short name.
+
+The registry is a YAML mapping, read in this order with **later files overriding earlier ones**:
+
+1. the packaged template `cab/algorithms.yaml` (ships empty);
+2. the file named by the `CAB_ALGORITHMS` environment variable;
+3. `~/.config/cab/algorithms.yaml`.
+
+There are two kinds of entry.
+
+**Subprocess** (`kind: cli`):
+
+```yaml
+myalgo:
+  kind: cli
+  scale: non-nd
+  cmd: "python3 {adapter_dir}/my_algo.py {input}"
+  server_cmd: "python3 {adapter_dir}/my_algo.py --server"
+  timeout_seconds: 120
+```
+
+**In-process** (`kind: in-process`): for algorithms that are importable Python. The model stays resident in the worker, so the per-chart cost is just the inference call — no process start-up, no IPC:
+
+```yaml
+myalgo:
+  kind: in-process
+  scale: nd
+  python_path: /path/to/import/root
+  class: my_algo.adapter:MyAdapter
+  options:
+    model_path: models/default.bin
+```
+
+`MyAdapter` extends `cab.adapter.in_process.InProcessAdapter` and implements `_load()` (import the model) and `_infer(path)` (return the raw reading), overriding `_adjust()` when a scale conversion is needed.
+
+Placeholders are substituted at load time:
+
+| Placeholder | Meaning |
+| :--- | :--- |
+| `{input}` | chart path (`cli` entries only) |
+| `{repo}` | benchmark repository root |
+| `{adapter_dir}` | directory of the YAML file that defined the entry |
+
+With the entry in place, run it by name:
+
+```bash
+./cab_run.sh run --algorithm myalgo --mode standard
+```
+
+Without a registry, `--cmd` / `--server-cmd` cover every case.
 
 ### 5.2 Pure Black-Box LN Capability Probing (HO Probe)
 
@@ -449,7 +533,7 @@ After the 33-chart speed probe for the algorithm under test, the benchmark runs 
 
 $$\rho = \frac{v_{\text{algo}}}{v_{\text{ref}}}, \qquad \text{SP} = \frac{100}{1 + k \cdot \rho^{0.65}}, \quad k = \frac{100}{90} - 1 \approx 0.1111$$
 
-This anchored Hill curve has three deliberate properties: **(1) the baseline itself ($\rho = 1$) scores exactly 90**; **(2) 100 is approached only as $\rho \to 0$ (zero elapsed time), so full marks are unreachable** — a merely-fast algorithm can never be mistaken for a theoretically instant one; **(3) 0 is approached only as $\rho \to \infty$, so the floor is unreachable too**, and even a very slow algorithm lands on a readable number. The measured span: the fastest MinaCalc (0.019 ms/s, $\rho = 0.9$) scores **90.6**, the slowest Treestar (10.66 ms/s, $\rho = 505$) scores **13.6** — a 560x speed difference worth 77 points. Because $\rho$ is a ratio, both the machine's absolute speed and the load state at benchmark time cancel out — the same algorithm reads the same on another machine, or on the same machine when busy vs idle (measured: absolute speed varied 3x while the ratio moved only 12-19%). The reading records `baseline_ratio` / `baseline_ms_per_s` / `baseline_algorithm` for audit; when the algorithm under test is MinaCalc itself its own reading is reused ($\rho = 1$, i.e. 90 points).
+The curve has three properties: **(1) the baseline itself ($\rho = 1$) scores exactly 90**; **(2) 100 is approached only as $\rho \to 0$ (zero elapsed time), so full marks are unreachable**; **(3) 0 is approached only as $\rho \to \infty$, so the floor is unreachable as well**, and even a very slow algorithm lands on a readable number. The measured span: the fastest MinaCalc (0.019 ms/s, $\rho = 0.9$) scores **90.6**, the slowest Treestar (10.66 ms/s, $\rho = 505$) scores **13.6** — a 560x speed difference worth 77 points. Because $\rho$ is a ratio, both the machine's absolute speed and the load state at benchmark time cancel out — the same algorithm reads the same on another machine, or on the same machine when busy vs idle (measured: absolute speed varied 3x while the ratio moved only 12-19%). The reading records `baseline_ratio` / `baseline_ms_per_s` / `baseline_algorithm` for audit; when the algorithm under test is MinaCalc itself its own reading is reused ($\rho = 1$, i.e. 90 points).
 
 ---
 
