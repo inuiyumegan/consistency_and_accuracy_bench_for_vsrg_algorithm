@@ -1,0 +1,78 @@
+﻿song,pattern,subpattern,expected,reference,Mixed,xdc1,Dan-Overlay,Daniel,Companella
+v3-Jack[Reg-3 Koi Kou Enishi],jack,low chordjack,3.6,4.3975,4.4500,4.4176,4.2900,4.1900,4.6400
+v3-Jack[Reg-4 Umiyuri Kaiteitan],jack,low chordjack,4.1,4.1049,4.6400,3.1735,4.4900,4.9409,3.2800
+v3-Jack[Reg-5 Platinum Disco],jack,low chordjack,5,5.4600,5.3300,4.5067,5.6200,6.0034,5.8400
+v3-Jack[Reg-6 Chocolate Disco],jack,low chordjack,5.8,5.6745,5.3700,5.1489,5.6300,6.2934,5.9300
+v3-Jack[Reg-7 Don't Stop The Music],jack,mid chordjack,6.7,6.6045,6.7000,5.9567,6.1600,7.3957,6.8100
+v3-Jack[Reg-8 Don't let you down],jack,high chordjack,7.9,8.3932,8.9400,8.2873,7.5400,8.8285,8.3700
+Follow Speed's Regular(8-10)Speed Practice Pack[RMAILtF930 -[reg9+],speed,staircase,8.4,8.6333,8.6100,9.4357,8.0200,8.8209,8.2800
+v3-Jack[Reg-9 Kikai Shoujo Gensou],jack,high chordjack,8.5,9.4916,10.1600,8.8390,8.4100,9.6689,10.3800
+Heaven's Fall[Immoral],stamina,dense handstream,9,9.4250,9.7500,9.0479,9.1000,9.4670,9.7600
+v3-Jack[Extra-1 Scorpion Dance],jack,high chordjack,9,10.1463,10.2800,9.6404,9.9800,10.0113,10.8200
+Heaven's Fall[Immoral 1.05x (210bpm)],stamina,dense handstream,9.5,9.9022,9.6000,9.7775,9.8200,10.0834,10.2300
+v3-Tech[Extra-1 Tailin no Soul (1.2x)],tech,stream tech,10,9.8515,9.4800,9.9999,9.7100,10.0076,10.0600
+v2 Sample-Speed+Tech[Sp1-Dope Monkeys[1.02x Rate]-speed],speed,low stream,10.1,9.7046,9.4600,9.8323,9.4400,9.9506,9.8400
+v3-Speed[Extra-1 Eiya no Parade (1.05x)],speed,low stream,10.3,10.3982,9.8200,10.6055,10.5000,10.4357,10.6300
+v3-Speed[Extra-2 Torikago],speed,mid stream,10.4,10.4315,9.9800,10.7673,10.6700,10.5703,10.1700
+Heaven's Fall[Immoral 1.1x (220bpm)],stamina,dense handstream,10.5,10.7975,10.7600,10.6644,10.6800,10.8032,11.0800
+v2 Sample-Speed+Tech[Sp2-Shin Takarajima cut-speed],speed,low stream,10.5,10.7876,10.7100,11.0887,10.9000,10.6094,10.6300
+v3-Jack[Extra-2 Moments (1.05x)],jack,high chordjack,10.6,10.7445,10.9100,10.7466,10.4800,10.5959,10.9900
+v2-Speed[Extra-2 message (Cut)],speed,low stream,10.7,11.0378,10.7400,11.8631,11.0200,10.7557,10.8100
+v2 Sample-Speed+Tech[Sp4-P8107[0.95x Rate]-speed],speed,low stream,10.8,11.6382,11.9100,11.7421,11.5800,11.6289,11.3300
+v3-Tech[Extra-2 Towards the Horizon],tech,stream tech,10.8,10.9946,11.3800,10.7048,11.6800,11.0484,10.1600
+v3-Speed[Extra-3 Euthanasia (1.05x)],speed,mid stream,11.2,11.3877,11.5000,11.7212,11.3900,11.2671,11.0600
+Heaven's Fall[Immoral 1.15x (230bpm)],stamina,dense handstream,11.4,11.6212,11.4600,11.6449,11.6800,11.5609,11.7600
+v3-Tech[Extra-3 INTERNET OVERDOSE (1.05x)],tech,stream tech,11.4,11.9316,12.2000,12.2351,11.8000,12.0831,11.3400
+v2-Speed[Extra-3 End Time (1.1x)],speed,low stream,11.5,11.0609,11.3600,11.5155,11.2000,10.8989,10.3300
+v2 Sample-Speed+Tech[Sp3-Akasha cut[0.88x Rate]-speed],speed,high stream,11.7,11.2413,10.6900,11.9676,11.2500,10.8187,11.4800
+v3-Jack[Extra-3 Edison (1.15x)],jack,mid chordjack,12,11.7502,12.1400,11.7614,11.7700,11.5696,11.5100
+v3-Tech[Extra-4 Asymmetrical Grooves],tech,stream tech,12,12.4465,12.7000,12.6400,12.2900,12.1527,12.4500
+v2-Speed[Extra-4 YELL!],speed,low stream,12.2,12.1810,12.1800,12.5644,12.1200,11.7307,12.3100
+v3-Jack[Extra-4 ZENITHALIZE],jack,high chordjack,12.4,12.5541,12.7400,12.4025,12.4600,12.3079,12.8600
+v3-Speed[Extra-4 Pure Ruby],speed,low stream,12.4,12.1792,12.4100,12.4660,12.1500,12.1101,11.7600
+Heaven's Fall[Immoral 1.2x (240bpm)],stamina,dense handstream,12.5,12.3309,12.4500,12.5136,12.3900,12.2611,12.0400
+v2-Speed[Extra-5 Crystal World-Fracture-],speed,high stream,12.5,12.9929,13.0400,13.2997,13.0600,12.8247,12.7400
+v3-Jack[Extra-5 Bring Our Ignition Back (1.1x)],jack,mid chordjack,12.6,12.6134,12.7900,12.9284,12.3900,12.1385,12.8200
+v2 Sample-Speed+Tech[Sp5-Sonesaki Shinju cut[0.925x Rate]-speed],speed,low stream,12.7,12.8568,12.8500,13.2196,12.7300,12.5845,12.9000
+v3-Tech[Extra-5 Unsan-musho],tech,stream tech,12.8,13.0868,12.9700,13.2787,13.2700,12.8453,13.0700
+Heaven's Fall[Immoral 1.25x (250bpm)],stamina,dense handstream,13,13.0620,13.0200,13.1440,13.3900,12.8460,12.9100
+v3-Jack[Extra-6 Defeat awaken battle ship],jack,high chordjack,13.4,13.1764,13.0600,13.4388,13.4100,12.7830,13.1900
+v3-Speed[Extra-5 Electric Angel (1.2x)],speed,high stream,13.4,13.2008,13.2400,13.3467,13.4500,12.9973,12.9700
+v3-Tech[Extra-6 Extraction],tech,stream tech,13.4,13.3645,13.4200,13.6370,13.2200,13.4253,13.1200
+v3-Speed[Extra-6 Pastel Subliminal],speed,low stream,13.5,13.5777,13.7600,13.6458,13.7100,13.4329,13.3400
+Heaven's Fall[Immoral 1.3x (260bpm)],stamina,dense handstream,13.6,13.4766,13.3800,13.5813,13.7300,13.4118,13.2800
+v2-Speed[Extra-6 Nopea],speed,mid stream,13.6,13.6395,13.6300,13.8245,13.8600,13.4528,13.4300
+v2 Sample-Speed+Tech[Sp6-Ascension to Heaven cut[0.975x Rate]-speed],speed,low stream,13.8,13.8311,13.8900,13.6815,13.8700,13.9239,13.7900
+Heaven's Fall[Immoral 1.35x (270bpm)],stamina,dense handstream,14,13.8999,13.9900,13.9280,13.9900,13.7916,13.8000
+OdoRobo[Jack[1.1x Rate],jack,high chordjack,14.1,14.0009,13.9700,13.9708,14.0700,13.7635,14.2300
+v3-Jack[Extra-7 LiFE Garden (1.05x)],jack,high chordjack,14.4,14.2329,14.3000,14.3128,14.2100,14.1317,14.2100
+v3-Stream[Extra-7 Heaven's Fall (1.4x)],stamina,dense handstream,14.4,14.1894,14.2300,14.2479,14.2400,14.2090,14.0200
+v3-Tech[Extra-7 Alpha],tech,stream tech,14.4,14.1742,14.1100,14.1603,14.1700,14.2809,14.1500
+v2-Speed[Extra-7 Paraclete-Miracle-],speed,low stream,14.5,14.4172,14.4900,14.2312,14.4200,14.5946,14.3500
+v2-Stream[Extra-8 Death Melody (1.25x)],stamina,dense handstream,14.5,14.6236,14.7600,14.5997,14.6800,14.5883,14.4900
+v3-Speed[Extra-7 Stay Alive (Zekk Remix) (1.25x)],speed,mid stream,14.5,14.5019,14.6900,14.4676,14.5100,14.5717,14.2700
+v2 Sample-Speed+Tech[Sp7-Lalala.Refrain cut[1.1x Rate]-speed],speed,mid stream,14.6,14.5891,14.6700,14.4208,14.7400,14.8446,14.2700
+v2 Sample-Stream[Sp7-Strong 280 cut],stamina,dense handstream,14.6,14.7047,14.7000,14.7040,14.9400,14.5797,14.6000
+v2 Sample-Stream[Sp8-Perfect Cherry Storm cut[1.45x Rate]],stamina,dense handstream,14.6,14.8411,14.9100,14.8150,15.2200,14.7106,14.5500
+v3-Jack[Extra-8 Hayabusa],jack,high chordjack,14.6,14.6777,14.6900,14.6519,14.6000,14.4766,14.9700
+v3-Speed[Extra-8 Amatsukami (1.15x)],speed,high stream,14.6,14.6819,14.7600,14.6955,14.6700,14.5639,14.7200
+v3-Stream[Extra-8 CRIMSON FIGHTER (1.15x)],stamina,dense handstream,14.6,14.7040,14.7400,14.8721,14.7300,14.5878,14.5900
+Heaven's Fall[Immoral 1.45x (290bpm)],stamina,dense handstream,14.7,14.5665,14.6500,14.5646,14.6300,14.5177,14.4700
+v2-Speed[Extra-8 Paradigm Shift[D-CSC],speed,low stream,14.7,14.8499,14.8900,14.8484,14.8600,14.7711,14.8800
+v3-Tech[Extra-8 Shuu no hazama],tech,stream tech,14.7,14.8763,14.8000,14.9795,14.7100,14.9821,14.9100
+v2 Sample-Speed+Tech[Sp8-Kimi to bokueno sousouka-speed],speed,low stream,14.8,15.1716,15.1800,14.9511,15.3700,15.3368,15.0200
+v3-Tech[Extra-9 Nhelv],tech,stream tech,14.8,15.2111,15.2600,15.2881,15.1800,15.3074,15.0200
+v3-Jack[Extra-9 crazy_tek (DJ Noriken Remix)],jack,high chordjack,15,14.9730,14.9500,14.8927,15.0300,14.9325,15.0600
+v3-Speed[Extra-9 Shuuten],speed,high stream,15,15.1600,15.2300,15.2290,15.1100,15.2412,14.9900
+Inner Universe (Hyphen Bootleg) Extras[OD9 HP0[1.3x Rate],stamina,dense handstream,15.4,15.3472,15.4000,15.4760,15.9200,15.3202,14.6200
+v3-Stream[Extra-9 Deadly force-Put an end],stamina,dense handstream,15.4,15.3973,15.5800,15.4248,15.8500,15.4716,14.6600
+v3-Stream[Extra-Final Runengon],stamina,dense handstream,15.7,15.6262,15.8300,15.9041,15.9500,15.8668,14.5800
+v3-Jack[Extra-Final Infinity Heaven],jack,high chordjack,16,15.9537,16.3100,15.9066,16.2500,16.3120,14.9900
+v3-Tech[Extra-Final NEURO-CLOUD-9],tech,stream tech,16,16.2029,16.3400,16.3143,16.6500,16.6904,15.0200
+v3-Speed[Extra-Final Kizuato (1.3x)],speed,staircase,16.2,16.0319,16.2800,16.1909,16.3600,16.3285,15.0000
+Impossible Jack 5 - Route B[STRONG 350[isxl],jack,dense chordjack,16.4,15.8949,16.2600,16.2535,15.7800,16.4109,14.7700
+v2-Stream[Extra-9 SILENTDESERT (1.2x)],stamina,dense handstream,16.4,16.1870,16.4600,16.6311,16.6200,16.6239,14.6000
+v2-Tech[Extra-Final-purgatorium-(1.14x)],tech,stream tech,16.4,16.2500,16.5900,16.6312,16.8500,16.5990,14.5800
+Inner Universe(Hyphen Bootleg)[Extra-Final v2 Stream by:tera (1.45x)(1.3x)],stamina,dense handstream,16.6,16.0517,16.3100,16.4175,16.4600,16.4208,14.6500
+v2-Tech[Extra-9 Nostos2021 (1.05x)],tech,stream tech,17,16.7112,16.8400,17.1954,17.1800,17.6306,14.7100
+v2-Speed[Extra-9 Green-eyed Jealousy (cut)],speed,staircase,17.6,16.9098,17.0300,17.2197,17.7300,17.4791,15.0900

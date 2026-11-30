@@ -1,0 +1,25 @@
+﻿chart,slot_patterns,category,note
+# ---------------------------------------------------------------------------
+# Course slot-type order (positional, one entry per song segment).
+#
+# The default assumes every 4-song rc course runs jack -> tech -> speed ->
+# stamina, and that only slot index 2 takes the stream halving rule.  That is
+# wrong for several packs:
+#
+#   * Malody Regular v2 (Regular-01..10) -- no per-slot type at all.  Reg-08
+#     is 3 stamina + 1 jack; the pack is not laid out by key type.
+#   * Malody Regular v3 stages 0-2 -- laid out like v2, not by key type.
+#   * haku dan -- jack -> stamina -> speed -> tech.
+#   * Malody Extra v2/v3 and the SAMPLE packs -- mixed bags, no fixed order.
+#
+# Values: jack | tech | speed | stamina | ln | course
+# 'course' means "family unknown, do not halve the stream reading".
+#
+# Charts absent from this table keep the default order.  Rows below marked
+# with category malody_* are placeholders using 'course' for every slot:
+# their real per-slot type is not documented yet, so they must not pretend
+# to be the jack/tech/speed/stamina order.
+# ---------------------------------------------------------------------------
+
+course/V.A. - Malody 4K Regular Dans (antip0is0n) [Regular-10].osu,course-course-course-course,malody_v2_regular,Malody Regular v2 不分键型
+course/Various Artists - Haku dan ([Crz]Player) [New World (Marathon)].osu,jack-stamina-speed-tech,haku_dan,haku dan 顺序：jack -> stamina -> speed -> tech

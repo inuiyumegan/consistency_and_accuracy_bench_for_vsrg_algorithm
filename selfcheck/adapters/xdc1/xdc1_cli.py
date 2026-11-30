@@ -23,7 +23,8 @@ import sys
 from pathlib import Path
 from typing import Optional
 
-ROOT = Path(__file__).resolve().parents[2]
+# Lives at selfcheck/adapters/xdc1/, so the repo root is three levels up.
+ROOT = Path(__file__).resolve().parents[3]
 VENDOR = ROOT / "selfcheck" / "scripts" / "vendor" / "xdc1_dan_scale.py"
 BINARY = ROOT / "test_algorithms" / "xdc1" / "xdc1"
 

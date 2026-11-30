@@ -16,9 +16,7 @@ import sys
 from pathlib import Path
 from typing import Optional, Union
 
-from cab.adapter.base import BaseAdapter
-from cab.adapter.in_memory import materialize_beatmap_path
-from cab.parser.osu_parser import Beatmap
+from cab.adapter.in_process import InProcessAdapter
 
 DAN_MEANS = {
     "Alpha":   6.562,
@@ -76,7 +74,7 @@ def sr_to_daniel_scale(sr: float) -> float:
     return float(DAN_ORDER_START + len(ORDER))
 
 
-class DanielAdapter(BaseAdapter):
+class DanielAdapter(InProcessAdapter):
     """Direct high-performance Python in-process adapter for Daniel algorithm."""
 
     def __init__(
@@ -106,24 +104,22 @@ class DanielAdapter(BaseAdapter):
             raise FileNotFoundError(f"Could not find algorithm.py in {src_dir}")
 
         self.src_dir = str(src_dir)
-        self._load_daniel_module()
+        self.algo = self._load()
 
-    def _load_daniel_module(self):
-        """Dynamically import algorithm.py from Daniel source directory."""
-        if self.src_dir not in sys.path:
-            sys.path.insert(0, self.src_dir)
+    def _load(self):
+        """Import algorithm.py from the Daniel checkout given to __init__."""
+        self.add_to_path(self.src_dir)
         import algorithm  # type: ignore
-        self.algo = algorithm
 
-    def calculate(self, target: Union[Beatmap, str, Path]) -> float:
-        """Calculate Daniel difficulty value.
-        
-        Returns difficulty on the Daniel scale (e.g. 15.5 for ND 15.0)
-        unless return_raw_sr is explicitly True.
-        """
-        with materialize_beatmap_path(target) as path:
-            sr, _, _, _ = self.algo.calculate(str(path), "NM")
-            raw_sr = float(sr)
-            if self.return_raw_sr:
-                return raw_sr
-            return sr_to_daniel_scale(raw_sr)
+        return algorithm
+
+    def _infer(self, path: str) -> float:
+        sr, _, _, _ = self.algo.calculate(str(path), "NM")
+        return float(sr)
+
+    def _adjust(self, raw: float) -> float:
+        """Raw SR unless the caller asked for it; otherwise the Daniel scale."""
+        return raw if self.return_raw_sr else sr_to_daniel_scale(raw)
+
+    def worker_kwargs(self) -> dict:
+        return {"daniel_root": self.src_dir, "return_raw_sr": self.return_raw_sr}
