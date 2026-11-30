@@ -10,7 +10,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from cab.adapter.base import BaseAdapter
 from cab.adapter.cli import CliAdapter
-from cab.adapter.daniel import DanielAdapter
+from cab.adapter.in_process import InProcessAdapter
 from cab.parser.osu_parser import Beatmap
 from cab.mutator.rate import scale_rate
 
@@ -55,8 +55,23 @@ def _install_shutdown_hooks() -> None:
 def init_worker(adapter_type: str, adapter_kwargs: Dict[str, Any]) -> None:
     """Initialize worker process with its dedicated algorithm adapter instance."""
     global _GLOBAL_ADAPTER
-    if adapter_type.lower() == "daniel":
-        _GLOBAL_ADAPTER = DanielAdapter(**adapter_kwargs)
+    if adapter_type.lower() == "in-process":
+        # The class is passed by dotted path so the core never imports a
+        # concrete algorithm module (see suite._get_worker_spec).
+        import importlib
+
+        class_path = adapter_kwargs.pop("class_path")
+        python_path = adapter_kwargs.pop("python_path", None)
+        # A spawned worker re-executes the interpreter, so neither the parent's
+        # in-memory sys.path nor `cab` itself is importable until the package
+        # root is put back. Both are required: the adapter module lives outside
+        # the package and imports from it.
+        InProcessAdapter.add_to_path(Path(__file__).resolve().parents[2])
+        if python_path:
+            InProcessAdapter.add_to_path(python_path)
+        module_path, _, class_name = class_path.rpartition(".")
+        cls = getattr(importlib.import_module(module_path), class_name)
+        _GLOBAL_ADAPTER = cls(**adapter_kwargs)
     elif adapter_type.lower() == "cli":
         _GLOBAL_ADAPTER = CliAdapter(**adapter_kwargs)
     else:

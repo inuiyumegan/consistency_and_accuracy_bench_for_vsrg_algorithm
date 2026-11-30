@@ -18,6 +18,9 @@ dependencies = [
     "scipy>=1.10",
     "matplotlib>=3.7",
     "rich>=13.0",
+    # Reads the algorithm registry (cab/algorithms.py). Without it the CLI
+    # falls back to --cmd/--server-cmd only, which still covers every use case.
+    "PyYAML>=6.0",
 ]
 
 [project.optional-dependencies]
@@ -30,17 +33,11 @@ cab = "cab.cli:main"
 where = ["."]
 include = ["cab*"]
 
-# Algorithm runners are data, not Python modules: without this a plain
-# `pip install cab-va` ships no estimator_cli.mjs / C# runner and every
-# node-based adapter fails at runtime.
+# The package ships an empty registry template so `cab run --help` can point at
+# something concrete; the entries themselves are the user's to write.
 [tool.setuptools.package-data]
 cab = [
-    "adapter/node_runners/*.mjs",
-    "adapter/node_runners/*.js",
-    "adapter/node_runners/*.json",
-    "adapter/csharp_runners/**/*",
-    "adapter/**/*.cs",
-    "adapter/**/*.csproj",
+    "algorithms.yaml",
 ]
 
 [tool.pytest.ini_options]

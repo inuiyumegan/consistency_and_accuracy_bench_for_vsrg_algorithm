@@ -350,12 +350,18 @@ def test_json_rejects_nan(tmp_path):
 # ---------------------------------------------------------------------------
 # Package data
 # ---------------------------------------------------------------------------
-def test_package_data_declares_node_runner():
+def test_package_data_ships_the_registry_template():
+    """The package must ship `algorithms.yaml` so the CLI can point at it.
+
+    Algorithm runners (node/C#/Python bridges) are not package data: they belong
+    to whoever is being benchmarked, and the registry is what connects the two.
+    """
     import tomllib
 
     cfg = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     patterns = cfg["tool"]["setuptools"]["package-data"]["cab"]
-    assert any("node_runners" in p for p in patterns)
+    assert any("algorithms.yaml" in p for p in patterns)
+    assert (ROOT / "cab" / "algorithms.yaml").is_file()
 
 
 def test_manifest_requires_resolvable_rows(tmp_path):

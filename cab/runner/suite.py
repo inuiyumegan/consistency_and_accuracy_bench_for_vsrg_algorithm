@@ -22,7 +22,7 @@ import numpy as np
 
 from cab.adapter.base import BaseAdapter
 from cab.adapter.cli import CliAdapter
-from cab.adapter.daniel import DanielAdapter
+from cab.adapter.in_process import InProcessAdapter
 from cab.metrics import (
     AccuracyResult,
     ContinuityResult,
@@ -193,6 +193,50 @@ class MultiTierBenchmarkResult:
     @property
     def tier_name(self) -> str:
         return self.master_result.tier_name
+
+
+#: Registry name of the algorithm the Speed dimension measures against.
+SPEED_BASELINE_ALGORITHM = "minacalc"
+
+
+def _speed_baseline_worker_kwargs() -> Dict[str, Any]:
+    """Build the worker init kwargs for the Speed baseline, via the registry.
+
+    The baseline is measured on the same probe as the algorithm under test, so
+    it has to be launchable exactly like any other entry. Going through the
+    registry keeps this file free of hard-coded paths into someone's adapter
+    directory.
+    """
+    from cab import algorithms as algorithm_registry
+
+    entry = algorithm_registry.resolve(SPEED_BASELINE_ALGORITHM)
+    if entry is None:
+        raise RuntimeError(
+            f"Speed baseline {SPEED_BASELINE_ALGORITHM!r} is not in the algorithm "
+            "registry; add it to ~/.config/cab/algorithms.yaml (or $CAB_ALGORITHMS)."
+        )
+    if entry.kind != "cli":
+        raise RuntimeError(
+            f"Speed baseline must be a cli entry, got kind={entry.kind!r}"
+        )
+    return {
+        "name": f"{entry.name} (SP baseline)",
+        "cmd_template": entry.substitute(entry.cmd),
+        "scale_type": "non-nd",
+        "timeout_seconds": 300.0,
+        "server_cmd": entry.substitute(entry.server_cmd),
+        "overhead_probe_cmd": None,
+    }
+
+
+def _dotted_path(cls: type) -> str:
+    """Return `module.ClassName` for pickling a class reference into a worker.
+
+    The suite hands this string to the worker instead of the class itself so the
+    core never imports a concrete algorithm module; only the adapter's own
+    package is imported, and only inside the worker.
+    """
+    return f"{cls.__module__}.{cls.__qualname__}"
 
 
 def _matches_tier(sample: BenchmarkSample, tier: TierDefinition) -> bool:
@@ -601,14 +645,13 @@ class BenchmarkSuite:
 
     def _get_worker_spec(self) -> Tuple[str, Dict[str, Any]]:
         """Extract serializable parameters for worker initialization."""
-        if isinstance(self.adapter, DanielAdapter):
-            return (
-                "daniel",
-                {
-                    "daniel_root": getattr(self.adapter, "src_dir", None),
-                    "scale_type": self.adapter.scale_type,
-                },
-            )
+        if isinstance(self.adapter, InProcessAdapter):
+            # In-process adapters are reconstructed inside the worker from their
+            # class path plus whatever state the subclass can serialise, so the
+            # core never has to know any concrete algorithm class.
+            kwargs = self.adapter.worker_spec()
+            kwargs.setdefault("scale_type", self.adapter.scale_type)
+            return ("in-process", {"class_path": _dotted_path(type(self.adapter)), **kwargs})
         elif isinstance(self.adapter, CliAdapter):
             return (
                 "cli",
@@ -1661,18 +1704,7 @@ class BenchmarkSuite:
                     _base_median = evaluate_speed(sp_timings).median_speed_ms_per_s
             else:
                 try:
-                    _runner = (
-                        Path(__file__).resolve().parents[2]
-                        / "cab/adapter/node_runners/estimator_cli.mjs"
-                    )
-                    _base_kwargs = {
-                        "name": "MinaCalc-0.72.3 (SP baseline)",
-                        "cmd_template": f"node {_runner} --algo minacalc --file {{input}}",
-                        "scale_type": "non-nd",
-                        "timeout_seconds": 300.0,
-                        "server_cmd": f"node {_runner} --algo minacalc --server",
-                        "overhead_probe_cmd": None,
-                    }
+                    _base_kwargs = _speed_baseline_worker_kwargs()
                     with ctx.Pool(
                         processes=1,
                         initializer=init_worker,

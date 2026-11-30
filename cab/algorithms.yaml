@@ -1,0 +1,35 @@
+# Algorithm registry for CAB-VA.
+#
+# The benchmark core only knows two adapter shapes: "cli" (a subprocess driven
+# over the text protocol) and "in-process" (a Python module imported into the
+# worker). Anything specific to a rating algorithm -- where it lives, how it is
+# invoked, what scale it reports on -- is described here instead of in code.
+#
+# Lookup order, later files win:
+#   1. this packaged template,
+#   2. $CAB_ALGORITHMS (a path to another YAML file),
+#   3. ~/.config/cab/algorithms.yaml
+#
+# Placeholders: {input} (chart path, cli only), {repo} (benchmark root),
+# {adapter_dir} (directory of the YAML file that defined the entry).
+#
+# Example — a subprocess algorithm:
+#
+#   myalgo:
+#     kind: cli
+#     scale: non-nd
+#     cmd: "python3 {adapter_dir}/my_algo.py {input}"
+#     server_cmd: "python3 {adapter_dir}/my_algo.py --server"
+#     timeout_seconds: 120
+#
+# Example — a Python algorithm called in-process (much faster, no subprocess):
+#
+#   myalgo:
+#     kind: in-process
+#     scale: nd
+#     python_path: .
+#     class: my_algo.adapter:MyAdapter
+#     options:
+#       model_path: models/default.bin
+#
+# Run `cab run --algorithm <name>` once an entry exists.

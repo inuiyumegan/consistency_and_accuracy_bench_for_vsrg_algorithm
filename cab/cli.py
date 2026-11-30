@@ -10,9 +10,7 @@ import sys
 import time
 from pathlib import Path
 
-from cab.adapter.base import BaseAdapter
 from cab.adapter.cli import CliAdapter
-from cab.adapter.daniel import DanielAdapter
 from cab.report.console import print_console_report
 from cab.report.environment import collect_environment_info
 from cab.report.json_export import export_multi_tier_to_json, export_to_json
@@ -381,13 +379,8 @@ def main():
 
     if args.cmd:
         scale = _resolve_scale(args, "non-nd")
-        algo_name = (
-            args.algo_name
-            or (
-                args.algorithm
-                if args.algorithm.lower() not in ("daniel", "cli")
-                else "CustomAlgorithm"
-            )
+        algo_name = args.algo_name or (
+            args.algorithm if args.algorithm.lower() not in ("daniel", "cli") else "CustomAlgorithm"
         )
         adapter = CliAdapter(
             name=algo_name,
@@ -395,250 +388,28 @@ def main():
             scale_type=scale,
             server_cmd=getattr(args, "server_cmd", None),
         )
-    elif algo_key == "daniel":
-        scale = _resolve_scale(args, "daniel")
-        adapter = DanielAdapter(daniel_root=args.daniel_path, scale_type=scale)
-    elif algo_key in ("mixed", "mixed-estimator"):
-        scale = _resolve_scale(args, "nd")
-        cli_runner = root_dir / "cab/adapter/node_runners/estimator_cli.mjs"
-        adapter = CliAdapter(
-            name="Mixed",
-            cmd_template=f"node {cli_runner} --algo mixed --file {{input}}",
-            scale_type=scale,
-            server_cmd=f"node {cli_runner} --algo mixed --server",
-        )
-    elif (
-        algo_key in ("minacalc", "msd", "etterna")
-        or algo_key.startswith(("minacalc-", "minacalc_", "msd-", "msd_", "etterna-", "etterna_"))
-    ):
-        scale = _resolve_scale(args, "non-nd")
-        cli_runner = root_dir / "cab/adapter/node_runners/estimator_cli.mjs"
-        sub = ""
-        for prefix in ("minacalc-", "minacalc_", "msd-", "msd_", "etterna-", "etterna_"):
-            if algo_key.startswith(prefix):
-                sub = algo_key[len(prefix):]
-                break
-        if "68" in sub:
-            ver_name = "0.68.0"
-        elif "70" in sub:
-            ver_name = "0.70.0"
-        elif "74" in sub:
-            ver_name = "0.74.0"
-        elif "75" in sub:
-            ver_name = "0.75.0"
-        else:
-            ver_name = "0.72.3"
-        adapter = CliAdapter(
-            name=f"MinaCalc-{ver_name}",
-            cmd_template=f"node {cli_runner} --algo {algo_key} --file {{input}}",
-            scale_type=scale,
-            server_cmd=f"node {cli_runner} --algo {algo_key} --server",
-        )
-    elif algo_key in ("companella", "companella-estimator"):
-        # Companella emits a *dan tier* value (dan_model.onnx, clamped to 1..20
-        # then +1), with Alpha ≈ 11.0 and Delta ≈ 14.0 directly matching
-        # the Numeric Difficulty (ND) coordinate system (NOT Daniel's +0.5 offset).
-        # We treat Companella as native ND ("nd").
-        scale = _resolve_scale(args, "nd")
-        cli_runner = root_dir / "cab/adapter/node_runners/estimator_cli.mjs"
-        adapter = CliAdapter(
-            name="Companella",
-            cmd_template=f"node {cli_runner} --algo companella --file {{input}}",
-            scale_type=scale,
-            server_cmd=f"node {cli_runner} --algo companella --server",
-        )
-    elif algo_key in ("dan-overlay", "danoverlay"):
-        # Dan-Overlay emits DP on the 1-20 dan coordinate system centered on
-        # Daniel's offset (Alpha = 11.5; see its rank_engine.py), NOT raw
-        # non-nd.  The "daniel" channel applies the standard
-        # "daniel - 0.5 = ND" shift.  Without it the ~0.5 offset rides high
-        # absorbed by the PAVA fit instead (measured on the 832-map standard
-        # set: wRMSE 1.37 with the standard shift vs 1.09 with PAVA).
-        scale = _resolve_scale(args, "daniel")
-        cli_runner = root_dir / "cab/adapter/dan_overlay_cli.py"
-        # ISOR's published domain (src/08_isor_engine/ISOR.md §0 and §12):
-        # strictly 4K rice -- "Long Note (LN) maps are unsupported and
-        # explicitly rejected", i.e. no LN charts.  The numeric band is the
-        # slice its own VSRG write-up reports on ("Tiers 11.0-17.0, Core
-        # Competitive Arena"), taken with a 0.5 margin on both ends.
-        default_scope_specs = ("pattern:ln nd<10.5 nd>16.5",)
-        adapter = CliAdapter(
-            name="Dan-Overlay",
-            cmd_template=f"{_PY} {cli_runner} {{input}}",
-            scale_type=scale,
-            server_cmd=f"{_PY} {cli_runner} --server",
-            # msd.exe ships as a Windows PE only.  On Linux it runs through
-            # Wine, whose start-up cost (measured ~5 s per call on a cold
-            # server, versus ~11 ms of actual MinaCalc work) would otherwise be
-            # charged to the algorithm by the SP dimension.  The probe reports
-            # that cost so it can be subtracted; it reports 0.0 on Windows,
-            # where the binary runs natively.
-            overhead_probe_cmd=f"{_PY} {cli_runner} --probe-overhead",
-        )
-        _report_dan_overlay_msd(root_dir)
-    elif algo_key in ("sunny", "star-rating-rebirth", "rebirth"):
-        scale = _resolve_scale(args, "non-nd")
-        cli_runner = root_dir / "cab/adapter/sunny_cli.py"
-        adapter = CliAdapter(
-            name="Star-Rating-Rebirth",
-            cmd_template=f"{_PY} {cli_runner} {{input}}",
-            scale_type=scale,
-            server_cmd=f"{_PY} {cli_runner} --server",
-        )
-    elif algo_key in ("sunny-rs", "rebirth-rs", "rosupp-old"):
-        # Faithful Rust port of Star-Rating-Rebirth (rosu-pp @ f0663cf).
-        # Numbers match the Python original to ~1e-6 but run ~40x faster.
-        scale = _resolve_scale(args, "non-nd")
-        cli_runner = root_dir / "cab/adapter/rosupp_cli.py"
-        adapter = CliAdapter(
-            name="Star-Rating-Rebirth",
-            cmd_template=f"{_PY} {cli_runner} --variant sunny-rs {{input}}",
-            scale_type=scale,
-            server_cmd=f"{_PY} {cli_runner} --variant sunny-rs --server",
-        )
-    elif algo_key in ("arily", "rosupp", "rosu-pp"):
-        # Arily's modified formula (rosu-pp main), owner of the ppy-sb server.
-        scale = _resolve_scale(args, "non-nd")
-        cli_runner = root_dir / "cab/adapter/rosupp_cli.py"
-        adapter = CliAdapter(
-            name="Arily",
-            cmd_template=f"{_PY} {cli_runner} --variant arily {{input}}",
-            scale_type=scale,
-            server_cmd=f"{_PY} {cli_runner} --variant arily --server",
-        )
-    elif algo_key in ("treestar", "osu-star-web", "tree-star"):
-        # NO --server for treestar. Measured on the 1106-chart batch: the
-        # persistent mode accepts the first request and then spins at 100% CPU
-        # forever without writing a line, at 2 AND at 6 workers (26 minutes of
-        # zero output before the desktop became unresponsive). One-shot mode is
-        # unaffected -- 170 charts across jack/ and course/ all returned in
-        # under 10 s each. Process startup is ~0.3 s, so falling back here costs
-        # wall-clock but keeps the run alive; SP is measured on the separate
-        # serial probe path and is not affected by this choice.
-        scale = _resolve_scale(args, "non-nd")
-        cli_runner = root_dir / "cab/adapter/node_runners/estimator_cli.mjs"
-        adapter = CliAdapter(
-            name="osu-star-web",
-            cmd_template=f"node {cli_runner} --algo treestar --file {{input}}",
-            scale_type=scale,
-        )
-    elif algo_key in ("interlude", "yavsrg"):
-        scale = _resolve_scale(args, "non-nd")
-        cli_runner = root_dir / "cab/adapter/node_runners/estimator_cli.mjs"
-        adapter = CliAdapter(
-            name="YAVSRG-Interlude",
-            cmd_template=f"node {cli_runner} --algo interlude --file {{input}}",
-            scale_type=scale,
-            server_cmd=f"node {cli_runner} --algo interlude --server",
-        )
-    elif algo_key in ("quaver",):
-        # Quaver's Keys difficulty processor (version 0.0.5 -- early and
-        # explicitly experimental upstream). The runner converts .osu -> .qua
-        # through Quaver.API's own importer and reads OverallDifficulty, which
-        # lives on Quaver's scale (~0-50), not the dan/ND scale, hence non-nd.
-        scale = _resolve_scale(args, "non-nd")
-        dll = root_dir / "cab" / "adapter" / "csharp_runners" / "quaver" / "bin" / "Release" / "net10.0" / "quaver_runner.dll"
-        adapter = CliAdapter(
-            name="Quaver",
-            cmd_template=f"dotnet {dll} {{input}}",
-            scale_type=scale,
-            server_cmd=f"dotnet {dll} --server",
-        )
-    elif algo_key in ("enissay-exp", "enissay-experimental", "enissay-test"):
-        # Enissay ships two experimental osu!lazer forks as standalone C# runners.
-        # Both emit a mania star rating (non-ND) through the same runner contract
-        # as osu_official: one-shot with a chart path, or --server for the
-        # persistent JSON protocol.
-        scale = _resolve_scale(args, "non-nd")
-        runner_dir = "enissay_exp_runner" if algo_key.startswith("enissay-exp") else "enissay_test_runner"
-        dll = root_dir / "test_algorithms" / runner_dir / "bin" / "Release" / "net10.0" / f"{runner_dir}.dll"
-        display = "Enissay-Experimental" if algo_key.startswith("enissay-exp") else "Enissay-Test"
-        adapter = CliAdapter(
-            name=display,
-            cmd_template=f"dotnet {dll} {{input}}",
-            scale_type=scale,
-            server_cmd=f"dotnet {dll} --server",
-        )
-    elif algo_key in ("xdc1",):
-        # xdc1 prints points on a log scale; the adapter converts them to ND
-        # through the algorithm author's own dan curve (vendored xdc1_dan_scale).
-        # Its output is already ND, so no PAVA re-centring is wanted here.
-        scale = _resolve_scale(args, "nd")
-        run_gate = root_dir / "cab/adapter/xdc1_cli.py"
-        adapter = CliAdapter(
-            name="xdc1",
-            cmd_template=f"{_PY} {run_gate} {{input}}",
-            scale_type=scale,
-        )
-    elif algo_key in ("koishi", "aquacrest"):
-        # Koishi 5.1 is the AquaCrest successor. Its model rate is applied by
-        # the adapter itself (predict(osuText, rate)), but the harness rewrites
-        # the chart to probe rates, so the plain per-chart entry point is
-        # enough. KOISHI_UNCLAMPED lifts the shipped 11<=ND<17 gate so AIN can
-        # see the high-rate range; see selfcheck/notes/koishi_scope_patch.md.
-        scale = _resolve_scale(args, "non-nd")
-        bridge = root_dir / "test_algorithms" / "Koishi" / "_cab_bridge.mjs"
-        one_shot = root_dir / "test_algorithms" / "Koishi" / "koishi.mjs"
-        adapter = CliAdapter(
-            name="Koishi",
-            cmd_template=f"node {one_shot} {{input}}",
-            scale_type=scale,
-            server_cmd=f"node {bridge}",
-        )
-    elif algo_key in ("osu-official", "osu-lazer", "lazer"):
-        # Official osu!lazer mania difficulty: osu.Game is built from a local
-        # checkout of ppy/osu (master) — see csharp_runners/osu_official/.
-        scale = _resolve_scale(args, "non-nd")
-        cli_runner = root_dir / "cab/adapter/osu_official_cli.py"
-        adapter = CliAdapter(
-            name="osu!lazer (Official)",
-            cmd_template=f"{_PY} {cli_runner} {{input}}",
-            scale_type=scale,
-            server_cmd=f"{_PY} {cli_runner} --server",
-        )
-    elif algo_key in ("osu-hold-fix", "osu-mania-hold-fix", "hold-fix"):
-        # molneya/osu, branch ``holds-fix``: the mania strain evaluator awards
-        # a progressive hold bonus from hold duration / hold-end distance
-        # instead of the flat 1.25x ``holdFactor`` in ppy/osu master.
-        scale = _resolve_scale(args, "non-nd")
-        cli_runner = root_dir / "cab/adapter/osu_hold_fix_cli.py"
-        adapter = CliAdapter(
-            name="osu!mania (holds-fix)",
-            cmd_template=f"{_PY} {cli_runner} {{input}}",
-            scale_type=scale,
-            server_cmd=f"{_PY} {cli_runner} --server",
-        )
-    elif algo_key in ("osu-mania-former", "osu-former", "mania-former"):
-        # The mania algorithm as it stood immediately before ppy/osu#24109
-        # ("Adjust LN value scaling...", merged 2023-08-17): built from ppy/osu
-        # tag 2023.815.0 — see csharp_runners/osu_mania_former/.  This is a
-        # historical variant for measuring what that LN fix changed, NOT the
-        # current official algorithm; rice maps are essentially unchanged,
-        # LN-heavy maps read noticeably higher.
-        scale = _resolve_scale(args, "non-nd")
-        cli_runner = root_dir / "cab/adapter/osu_mania_former_cli.py"
-        adapter = CliAdapter(
-            name="osu!mania (pre-#24109)",
-            cmd_template=f"{_PY} {cli_runner} {{input}}",
-            scale_type=scale,
-            server_cmd=f"{_PY} {cli_runner} --server",
-        )
-    elif algo_key == "cli":
-        if not args.cmd:
-            sys.stderr.write("Error: --cmd template is required when --algorithm is 'cli'\n")
-            sys.exit(2)
-        adapter = CliAdapter(name="CustomCLI", cmd_template=args.cmd, scale_type=args.scale)
     else:
-        known = [
-            "daniel", "mixed", "minacalc", "companella", "dan-overlay",
-            "sunny", "sunny-rs", "arily", "treestar", "osu-official",
-            "osu-mania-former", "osu-hold-fix", "interlude",
-            "xdc1", "koishi", "quaver", "enissay-exp", "enissay-test", "cli",
-        ]
-        sys.stderr.write(
-            f"Unknown algorithm: '{args.algorithm}'. Supported: {', '.join(known)}\n"
-        )
-        sys.exit(2)
+        # Everything algorithm-specific lives in a registry file, not here: this
+        # package knows only the two adapter shapes.  See cab/algorithms.py for
+        # the lookup order and the entry format.
+        from cab import algorithms as algorithm_registry
+
+        entry = algorithm_registry.resolve(args.algorithm)
+        if entry is None:
+            known = algorithm_registry.names()
+            hint = (
+                "Configure it in ~/.config/cab/algorithms.yaml or pass --cmd / --server-cmd."
+                if not known
+                else f"Configured: {', '.join(known)}."
+            )
+            sys.stderr.write(
+                f"Unknown algorithm: '{args.algorithm}'. {hint}\n"
+            )
+            sys.exit(2)
+        adapter = entry.build()
+        if args.scale and args.scale != "auto":
+            adapter.scale_type = args.scale
+        default_scope_specs = tuple(getattr(entry, "default_scope_specs", ()) or ())
 
     # 2. Prepare Config
     config_kwargs = {}
@@ -785,18 +556,9 @@ def main():
                 _base_median = evaluate_speed(timings).median_speed_ms_per_s
         else:
             try:
-                _runner = (
-                    Path(__file__).resolve().parent.parent
-                    / "cab/adapter/node_runners/estimator_cli.mjs"
-                )
-                _base_kwargs = {
-                    "name": "MinaCalc-0.72.3 (SP baseline)",
-                    "cmd_template": f"node {_runner} --algo minacalc --file {{input}}",
-                    "scale_type": "non-nd",
-                    "timeout_seconds": 300.0,
-                    "server_cmd": f"node {_runner} --algo minacalc --server",
-                    "overhead_probe_cmd": None,
-                }
+                from cab.runner.suite import _speed_baseline_worker_kwargs
+
+                _base_kwargs = _speed_baseline_worker_kwargs()
                 with ctx.Pool(
                     processes=1,
                     initializer=init_worker,
