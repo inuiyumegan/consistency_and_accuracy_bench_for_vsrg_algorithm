@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <AssemblyName>quaver_runner</AssemblyName>
+    <RootNamespace>CabQuaver</RootNamespace>
+    <!-- Quaver.API pulls MonoGame.Extended 1.1.0, which only targets .NET Framework.
+         It is unused by the difficulty solver, so the NU1701 warning is expected
+         and harmless; suppress it to keep the build log readable. -->
+    <NoWarn>NU1701</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Quaver.API" Version="1.0.0" />
+  </ItemGroup>
+</Project>

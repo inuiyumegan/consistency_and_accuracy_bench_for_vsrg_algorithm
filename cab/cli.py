@@ -507,13 +507,20 @@ def main():
             server_cmd=f"{_PY} {cli_runner} --variant arily --server",
         )
     elif algo_key in ("treestar", "osu-star-web", "tree-star"):
+        # NO --server for treestar. Measured on the 1106-chart batch: the
+        # persistent mode accepts the first request and then spins at 100% CPU
+        # forever without writing a line, at 2 AND at 6 workers (26 minutes of
+        # zero output before the desktop became unresponsive). One-shot mode is
+        # unaffected -- 170 charts across jack/ and course/ all returned in
+        # under 10 s each. Process startup is ~0.3 s, so falling back here costs
+        # wall-clock but keeps the run alive; SP is measured on the separate
+        # serial probe path and is not affected by this choice.
         scale = _resolve_scale(args, "non-nd")
         cli_runner = root_dir / "cab/adapter/node_runners/estimator_cli.mjs"
         adapter = CliAdapter(
             name="osu-star-web",
             cmd_template=f"node {cli_runner} --algo treestar --file {{input}}",
             scale_type=scale,
-            server_cmd=f"node {cli_runner} --algo treestar --server",
         )
     elif algo_key in ("interlude", "yavsrg"):
         scale = _resolve_scale(args, "non-nd")
@@ -523,6 +530,60 @@ def main():
             cmd_template=f"node {cli_runner} --algo interlude --file {{input}}",
             scale_type=scale,
             server_cmd=f"node {cli_runner} --algo interlude --server",
+        )
+    elif algo_key in ("quaver",):
+        # Quaver's Keys difficulty processor (version 0.0.5 -- early and
+        # explicitly experimental upstream). The runner converts .osu -> .qua
+        # through Quaver.API's own importer and reads OverallDifficulty, which
+        # lives on Quaver's scale (~0-50), not the dan/ND scale, hence non-nd.
+        scale = _resolve_scale(args, "non-nd")
+        dll = root_dir / "cab" / "adapter" / "csharp_runners" / "quaver" / "bin" / "Release" / "net10.0" / "quaver_runner.dll"
+        adapter = CliAdapter(
+            name="Quaver",
+            cmd_template=f"dotnet {dll} {{input}}",
+            scale_type=scale,
+            server_cmd=f"dotnet {dll} --server",
+        )
+    elif algo_key in ("enissay-exp", "enissay-experimental", "enissay-test"):
+        # Enissay ships two experimental osu!lazer forks as standalone C# runners.
+        # Both emit a mania star rating (non-ND) through the same runner contract
+        # as osu_official: one-shot with a chart path, or --server for the
+        # persistent JSON protocol.
+        scale = _resolve_scale(args, "non-nd")
+        runner_dir = "enissay_exp_runner" if algo_key.startswith("enissay-exp") else "enissay_test_runner"
+        dll = root_dir / "test_algorithms" / runner_dir / "bin" / "Release" / "net10.0" / f"{runner_dir}.dll"
+        display = "Enissay-Experimental" if algo_key.startswith("enissay-exp") else "Enissay-Test"
+        adapter = CliAdapter(
+            name=display,
+            cmd_template=f"dotnet {dll} {{input}}",
+            scale_type=scale,
+            server_cmd=f"dotnet {dll} --server",
+        )
+    elif algo_key in ("xdc1",):
+        # xdc1 prints points on a log scale; the adapter converts them to ND
+        # through the algorithm author's own dan curve (vendored xdc1_dan_scale).
+        # Its output is already ND, so no PAVA re-centring is wanted here.
+        scale = _resolve_scale(args, "nd")
+        run_gate = root_dir / "cab/adapter/xdc1_cli.py"
+        adapter = CliAdapter(
+            name="xdc1",
+            cmd_template=f"{_PY} {run_gate} {{input}}",
+            scale_type=scale,
+        )
+    elif algo_key in ("koishi", "aquacrest"):
+        # Koishi 5.1 is the AquaCrest successor. Its model rate is applied by
+        # the adapter itself (predict(osuText, rate)), but the harness rewrites
+        # the chart to probe rates, so the plain per-chart entry point is
+        # enough. KOISHI_UNCLAMPED lifts the shipped 11<=ND<17 gate so AIN can
+        # see the high-rate range; see selfcheck/notes/koishi_scope_patch.md.
+        scale = _resolve_scale(args, "non-nd")
+        bridge = root_dir / "test_algorithms" / "Koishi" / "_cab_bridge.mjs"
+        one_shot = root_dir / "test_algorithms" / "Koishi" / "koishi.mjs"
+        adapter = CliAdapter(
+            name="Koishi",
+            cmd_template=f"node {one_shot} {{input}}",
+            scale_type=scale,
+            server_cmd=f"node {bridge}",
         )
     elif algo_key in ("osu-official", "osu-lazer", "lazer"):
         # Official osu!lazer mania difficulty: osu.Game is built from a local
@@ -571,7 +632,8 @@ def main():
         known = [
             "daniel", "mixed", "minacalc", "companella", "dan-overlay",
             "sunny", "sunny-rs", "arily", "treestar", "osu-official",
-            "osu-mania-former", "osu-hold-fix", "interlude", "cli",
+            "osu-mania-former", "osu-hold-fix", "interlude",
+            "xdc1", "koishi", "quaver", "enissay-exp", "enissay-test", "cli",
         ]
         sys.stderr.write(
             f"Unknown algorithm: '{args.algorithm}'. Supported: {', '.join(known)}\n"
