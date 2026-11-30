@@ -46,7 +46,7 @@ from cab.metrics.scoring import (
     MACRO_INVERSION_PENALTY_CAP,
     MACRO_INVERSION_PENALTY_SCALE,
 )
-from cab.metrics.speed_metric import SP_HILL_GAMMA, SP_HILL_RHO0, SPEED_FLOOR_MS_PER_S
+from cab.metrics.speed_metric import SP_ANCHOR_GAMMA, SP_ANCHOR_SCORE, SPEED_FLOOR_MS_PER_S
 from cab.report._io import atomic_write_text
 from cab.report.predictions_csv import _relativize
 
@@ -195,8 +195,8 @@ def build_scalar_rows(result: Any) -> List[Dict[str, Any]]:
         ("macro_penalty_scale", MACRO_INVERSION_PENALTY_SCALE),
         ("macro_penalty_cap", MACRO_INVERSION_PENALTY_CAP),
         ("speed_floor_ms_per_s", SPEED_FLOOR_MS_PER_S),
-        ("sp_hill_rho0", SP_HILL_RHO0),
-        ("sp_hill_gamma", SP_HILL_GAMMA),
+        ("sp_anchor_score", SP_ANCHOR_SCORE),
+        ("sp_anchor_gamma", SP_ANCHOR_GAMMA),
         # --- accuracy aggregates ---
         ("acc_num_samples", getattr(acc, "num_samples", 0) or 0),
         ("acc_num_rejected_nonfinite", getattr(acc, "num_rejected_nonfinite", 0) or 0),

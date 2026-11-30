@@ -62,33 +62,50 @@ class SpeedResult:
 #: Speed at or below which the dimension is saturated at 100 points.
 SPEED_FLOOR_MS_PER_S: float = 0.015
 
-#: Hill-curve anchor: the relative speed (v_algo / v_baseline) that scores
-#: 50 points.  Calibrated on the reference machine (MinaCalc = 0.0211 ms/s) so
-#: that 0.02 ms/s -> 85 points and 2 ms/s -> 60 points.
-SP_HILL_RHO0: float = 386.25
+#: Score the baseline itself earns.  Pinned below 100 on purpose: with the
+#: reference at full marks, being genuinely faster could not be rewarded and the
+#: dimension would stop discriminating among the fast half.
+SP_ANCHOR_SCORE: float = 90.0
 
-#: Hill-curve steepness (dimensionless).
-SP_HILL_GAMMA: float = 0.2886
+#: Steepness of the anchored Hill curve.  0.65 spreads the 560x gap between
+#: MinaCalc (0.019 ms/s, rho=0.9) and Treestar (10.66 ms/s, rho=505) across 77
+#: points -- 90.6 down to 13.6 -- so a genuinely slow algorithm reads as slow
+#: instead of merely "a bit below average".
+SP_ANCHOR_GAMMA: float = 0.65
 
 
 def calculate_speed_score_relative(ratio: float) -> float:
     """Cross-machine speed score relative to the MinaCalc baseline.
 
-    ``ratio = v_algo / v_baseline``.  Hill curve::
+    ``ratio = v_algo / v_baseline``, scored on an anchored Hill curve::
 
-        score = 100 / (1 + (ratio / 386.25) ** 0.2886)
+        score = 100 / (1 + k * ratio ** gamma),   k = 100 / anchor - 1
 
-    The curve asymptotes to 100 as ``rho -> 0`` (instant completion), so a
-    finite non-positive ratio is treated as the limit (100), not as 0.
-    Non-finite input (NaN/inf) is a measurement failure and scores 0.
+    Three properties, all deliberate:
+
+    * ``score(1) == anchor`` (88).  The reference sits below full marks, so
+      there is headroom above it and being faster than MinaCalc is worth
+      something.
+    * ``score -> 100`` only as ``ratio -> 0``, i.e. zero elapsed time.  Full
+      marks are **unreachable**, so a merely-fast algorithm can never be
+      confused with a theoretical instant one.
+    * ``score -> 0`` only as ``ratio -> inf``.  The floor is unreachable too,
+      so even a very slow algorithm lands on a readable number.
+
+    Relative, not absolute: the baseline is re-measured on the same machine
+    moments after the algorithm, so a slow box or a loaded CPU shifts both
+    readings and cancels out.  Absolute ms/s was measured to drift 2.7x across
+    sessions on the same hardware, which is why it is never used here.
+
+    A non-positive ratio is the ``ratio -> 0`` limit (100); non-finite input
+    (NaN/inf) is a measurement failure and scores 0.
     """
     if not math.isfinite(ratio):
         return 0.0
     if ratio <= 0.0:
-        # rho -> 0+ => score -> 100; a zero/negative reading can only come from
-        # a sub-millisecond measurement, which is "faster than baseline".
         return 100.0
-    return round(100.0 / (1.0 + (ratio / SP_HILL_RHO0) ** SP_HILL_GAMMA), 2)
+    k = 100.0 / SP_ANCHOR_SCORE - 1.0
+    return round(100.0 / (1.0 + k * (ratio ** SP_ANCHOR_GAMMA)), 2)
 
 
 def calculate_speed_score(v_ms_per_s: float) -> float:
