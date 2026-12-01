@@ -13,7 +13,7 @@ CAB-VA is a standardized black-box benchmarking framework for difficulty rating 
 
 ## Why CAB-VA (A Word from the Author)
 
-Mania difficulty algorithms are multiplying fast these days — no longer limited to developer-led projects like MSD or [Interlude](https://github.com/YAVSRG/Interlude), or long-labored reworks like [SunnyXXY Rework](https://github.com/sunnyxxy/Star-Rating-Rebirth) that take years to forge. Many more targeted, faster-iterating algorithms such as [Companella](https://github.com/leyna64/companella), [Daniel](https://github.com/TheBagelOfMan/Daniel) and [Dan-Overlay](https://github.com/acarranzao1a-png/Dan-Overlay) are now springing up.
+Mania difficulty algorithms are multiplying fast these days — no longer limited to developer-led projects like MSD or [Interlude](https://github.com/YAVSRG/Interlude), or long-labored reworks like [SunnyXXY Rework](https://github.com/sunnyxxy/Star-Rating-Rebirth) that take years to forge. Many more targeted, faster-iterating algorithms such as [Companella](https://github.com/leyna64/companella), [Daniel](https://github.com/TheBagelOfMan/Daniel) and [ISOR](https://github.com/acarranzao1a-png/Dan-Overlay) are now springing up.
 
 Training approaches are expanding too — no longer just building "secondary algorithms" with linear models or decision trees fit to a training set. Arily ([Arily](https://github.com/arily)), the owner of the ppy.sb server, pioneered a surprisingly solid pp system built from a mountain of replays, and more players will likely follow that path. A flourishing scene, everything blooming at once…
 
@@ -80,24 +80,24 @@ Abbreviations: **ACC** Ground-Truth Accuracy, **ISACC** In-Scope Accuracy, **SCP
 | [xdc1](https://github.com/TheBagelOfMan/xdc1) | **81.86** | 85.27 | 94.44 | Excl. LN; ND ≥ 10.5 | 99.16 | **99.77** | **100.00** | 74.52 | 47.84 |
 | [Arily](https://github.com/ppy-sb/rosu-pp) | 76.96 | 81.56 | — | — | 99.91 | 75.44 | **100.00** | 81.31 | 78.19 |
 | [Star-Rating-Rebirth](https://github.com/sunnyxxy/Star-Rating-Rebirth) | 74.72 | 81.64 | — | — | **100.00** | 71.24 | **100.00** | 33.84 | **78.38** |
-| [Enissay-Experimental](https://github.com/ppy/osu) | 72.78 | 75.86 | — | — | 99.74 | 98.81 | **100.00** | 73.88 | 48.48 |
-| [Enissay-Test](https://github.com/ppy/osu) | 72.36 | 76.10 | — | — | 99.91 | 98.64 | **100.00** | 69.65 | 35.10 |
+| [Enissay-Experimental](https://github.com/EnissayDev/osu/tree/mania-rework-experimental) | 72.78 | 75.86 | — | — | 99.74 | 98.81 | **100.00** | 73.88 | 48.48 |
+| [Enissay-Test](https://github.com/EnissayDev/osu/tree/enissay-mania-sr-rework-test) | 72.36 | 76.10 | — | — | 99.91 | 98.64 | **100.00** | 69.65 | 35.10 |
 | [Koishi](https://github.com/AquaStoneLZS/Koishi) † | 71.50 | **91.48** | **98.63** | Excl. LN; 11 ≤ ND < 17 | 72.05 | 0.00 | 95.66 | 62.03 | 65.10 |
 | [Mixed](https://github.com/LeoBlackMT/osumania_map_analyser) | 68.46 | 81.47 | 95.11 | Excl. LN; 11 ≤ ND < 17 | 54.19 | 89.55 | 53.25 | 56.00 | 66.44 |
-| [Dan-Overlay](https://github.com/acarranzao1a-png/Dan-Overlay) | 61.07 | 69.69 | 98.60 | Excl. LN; 10.5 ≤ ND ≤ 16.5 | 74.88 | 82.50 | 75.80 | 46.18 | 69.79 |
+| [ISOR](https://github.com/acarranzao1a-png/Dan-Overlay) | 61.07 | 69.69 | 98.60 | Excl. LN; 10.5 ≤ ND ≤ 16.5 | 74.88 | 82.50 | 75.80 | 46.18 | 69.79 |
 | [osu-star-web (Treestar)](https://github.com/sky2002/osu-star-web) | 56.30 | 73.30 | — | — | 55.16 | 42.22 | 71.32 | 19.86 | 33.85 |
 | [Daniel](https://github.com/TheBagelOfMan/Daniel) | 54.67 | 67.51 | 91.43 | Excl. LN; ND ≥ 10.5 | 93.21 | 0.00 | **100.00** | 50.28 | 73.98 |
 | [Companella](https://github.com/leyna64/companella) | 53.86 | 69.62 | 88.26 | Excl. LN; 2 < ND < 15 | 20.28 | 76.11 | 40.40 | 70.33 | 67.54 |
-| [MinaCalc-0.68.0](https://github.com/etternagame/etterna) | 47.81 | 60.15 | 81.11 | Excl. LN | 92.15 | 0.00 | 85.54 | **90.85** | 29.23 |
+| [MinaCalc-0.68.0](https://github.com/etternagame/etterna) | 47.81 | 60.15 | 83.68 | Excl. LN, jack | 92.15 | 0.00 | 85.54 | **90.85** | 29.23 |
 | [osu!mania (holds-fix)](https://github.com/molneya/osu/tree/holds-fix) | 46.50 | 52.21 | — | — | **100.00** | 64.50 | **100.00** | 73.61 | 6.68 |
-| [MinaCalc-0.70.0](https://github.com/etternagame/etterna) | 46.23 | 57.74 | 75.42 | Excl. LN | 97.84 | 0.00 | 96.55 | 88.75 | 7.39 |
+| [MinaCalc-0.70.0](https://github.com/etternagame/etterna) | 46.23 | 57.74 | 76.97 | Excl. LN, jack | 97.84 | 0.00 | 96.55 | 88.75 | 7.39 |
 | [YAVSRG-Interlude](https://github.com/YAVSRG/Interlude) | 43.63 | 53.55 | — | — | **100.00** | 0.00 | **100.00** | 88.14 | 28.63 |
 | [osu!lazer (Official)](https://github.com/ppy/osu) | 42.33 | 49.36 | — | — | **100.00** | 40.95 | **100.00** | 72.94 | 7.66 |
-| [MinaCalc-0.72.3](https://github.com/etternagame/etterna) | 39.34 | 53.61 | 71.25 | Excl. LN | 47.07 | 0.00 | 63.63 | 90.00 | 55.97 |
+| [MinaCalc-0.72.3](https://github.com/etternagame/etterna) | 39.34 | 53.61 | 78.67 | Excl. LN, jack | 47.07 | 0.00 | 63.63 | 90.00 | 55.97 |
 | [osu!mania (pre-#24109)](https://github.com/ppy/osu) | 37.22 | 44.59 | — | — | **100.00** | 25.19 | **100.00** | 72.13 | 6.95 |
-| [MinaCalc-0.74.0](https://github.com/etternagame/etterna) | 37.16 | 50.93 | 66.08 | Excl. LN | 26.01 | 0.00 | 91.95 | 90.05 | 56.52 |
+| [MinaCalc-0.74.0](https://github.com/etternagame/etterna) | 37.16 | 50.93 | 80.09 | Excl. LN, jack | 26.01 | 0.00 | 91.95 | 90.05 | 56.52 |
 | [Quaver](https://github.com/Quaver/Quaver) | 28.01 | 33.80 | — | — | 42.98 | 97.33 | 39.81 | 85.42 | 50.22 |
-| [MinaCalc-0.75.0](https://github.com/etternagame/etterna) | 27.99 | 38.14 | 49.68 | Excl. LN | 27.08 | 0.00 | 93.79 | 90.48 | 60.47 |
+| [MinaCalc-0.75.0](https://github.com/etternagame/etterna) | 27.99 | 38.14 | 80.45 | Excl. LN, jack | 27.08 | 0.00 | 93.79 | 90.48 | 60.47 |
 
 > **†** = the model refuses LN charts outright, so its ACC covers fewer charts and is not directly comparable; `pre-#24109` / `holds-fix` are historical reference variants rather than current algorithms. See [§1.9.2](CAB_VA_USAGE_GUIDE_EN.md#192-algorithms-that-refuse-ln-the-mark) / [§1.9.6](CAB_VA_USAGE_GUIDE_EN.md#196-historical-reference-variants).
 
@@ -114,7 +114,7 @@ Abbreviations: **ACC** Ground-Truth Accuracy, **ISACC** In-Scope Accuracy, **SCP
 | Enissay-Test | 0.7665 | 0.594 | 0.972 | 0.01 | 1.2 | 0.128 | 0.086 | 0.1725 | 0.769 |
 | Koishi | 0.5773 | 0.284 | 0.996 | 0.03 | 0.0 | 0.000 | 0.111 | 0.3224 | 0.644 |
 | Mixed | 0.7434 | 0.477 | 0.983 | 0.10 | 5.1 | 0.658 | 0.425 | 0.4615 | 0.691 |
-| Dan-Overlay | 0.8123 | 0.520 | 0.967 | 0.15 | -1.5 | 0.533 | 0.329 | 0.7504 | 0.690 |
+| ISOR | 0.8123 | 0.520 | 0.967 | 0.15 | -1.5 | 0.533 | 0.329 | 0.7504 | 0.690 |
 | osu-star-web (Treestar) | 0.8022 | 0.631 | 0.972 | 0.04 | 17.2 | 0.887 | 0.414 | 10.6561 | 0.707 |
 | Daniel | 1.0181 | 0.670 | 0.963 | 0.01 | 0.0 | 0.000 | 0.084 | 0.5363 | 0.461 |
 | Companella | 1.0628 | 0.664 | 0.958 | 0.18 | 4.7 | 0.681 | 0.493 | 0.1615 | 0.529 |
@@ -140,7 +140,7 @@ Abbreviations: **ACC** Ground-Truth Accuracy, **ISACC** In-Scope Accuracy, **SCP
 | **Enissay-Test** | [Enissay](https://github.com/EnissayDev) (`enissay-mania-sr-rework-test` branch) | [EnissayDev/osu](https://github.com/EnissayDev/osu/tree/enissay-mania-sr-rework-test) |
 | **Koishi** | [AquaStoneLZS](https://github.com/AquaStoneLZS) (formerly AquaCrest) | [AquaStoneLZS/Koishi](https://github.com/AquaStoneLZS/Koishi) |
 | **Mixed** | [Leo_Black (LeoBlackMT)](https://github.com/LeoBlackMT) | [LeoBlackMT/osumania_map_analyser](https://github.com/LeoBlackMT/osumania_map_analyser) |
-| **Dan-Overlay** | [acarranzao1a-png](https://github.com/acarranzao1a-png) | [acarranzao1a-png/Dan-Overlay](https://github.com/acarranzao1a-png/Dan-Overlay) |
+| **ISOR** | [acarranzao1a-png](https://github.com/acarranzao1a-png) | [acarranzao1a-png/Dan-Overlay](https://github.com/acarranzao1a-png/Dan-Overlay) |
 | **osu-star-web (Treestar)** | [sky2002](https://github.com/sky2002) | [sky2002/osu-star-web](https://github.com/sky2002/osu-star-web) |
 | **Daniel** | [TheBagelOfMan](https://github.com/TheBagelOfMan) | [TheBagelOfMan/Daniel](https://github.com/TheBagelOfMan/Daniel) |
 | **Companella** | [Leyna (leyna64)](https://github.com/leyna64) | [leyna64/companella](https://github.com/leyna64/companella) |
@@ -168,7 +168,7 @@ Each algorithm's pattern strengths and weaknesses over the **all-range tier** ar
 | Enissay-Test | — | speed (0.90x)、stamina (1.12x)、tech (1.00x)、course (0.87x) | jack (1.59x)、ln (1.59x) |
 | Koishi | stamina (0.64x) | jack (0.92x)、speed (0.98x)、tech (1.02x)、course (1.18x) | — |
 | Mixed | jack (0.79x) | speed (1.00x)、stamina (0.83x)、tech (0.84x) | ln (2.98x)、course (1.75x) |
-| Dan-Overlay | jack (0.70x) | speed (1.00x)、stamina (0.91x)、tech (0.81x) | ln (7.87x)、course (3.05x) |
+| ISOR | jack (0.70x) | speed (1.00x)、stamina (0.91x)、tech (0.81x) | ln (7.87x)、course (3.05x) |
 | osu-star-web (Treestar) | speed (0.77x)、stamina (0.66x) | jack (1.20x)、tech (0.91x)、course (1.00x) | ln (1.54x) |
 | Daniel | jack (0.73x)、tech (0.65x) | speed (0.80x)、stamina (1.00x) | ln (4.14x)、course (1.48x) |
 | Companella | — | jack (0.98x)、speed (0.84x)、stamina (0.92x)、tech (1.00x) | ln (1.78x)、course (1.36x) |

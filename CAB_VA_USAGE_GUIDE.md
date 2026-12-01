@@ -87,14 +87,27 @@ README 的表格只保留链接，具体口径集中在这一节。
 
 | 类型 | 行为 | 例子 |
 | :--- | :--- | :--- |
-| 声明范围 | 能算出全部谱面，只是 ISACC 只在范围内统计 | Daniel、Companella、Dan-Overlay、MinaCalc、Mixed、xdc1 |
+| 声明范围 | 能算出全部谱面，只是 ISACC 只在范围内统计 | Daniel、Companella、ISOR、MinaCalc、Mixed、xdc1 |
 | 硬拒绝 | 遇到 LN 直接抛异常，**不返回数值** | Koishi（`lnRatio > 18%` 时抛 `UnsupportedLN`，1106 张中只评了 979 张） |
 
 #### 1.9.3 「范围」与「范围内基准准确性」(ISACC)
 
-范围有两种来源：运行时 `--declare-scope` 显式声明（Daniel / Dan-Overlay / Companella / MinaCalc / xdc1），或算法自身实现中给出的作用域（Mixed 的 Roxy 臂声明数值窗口 11–17，越界回退到 Azusa 臂；Koishi 的模型硬性要求 11 ≤ ND < 17）。
+范围有两种来源：运行时 `--declare-scope` 显式声明，或算法自身实现中给出的作用域。
 
-ISACC 为声明范围内、按与 ACC **完全相同**的评分标准换算的 0–100 分。**声明不影响** ACC、各维度分与总分——它们始终按全量数据集计算；未声明范围的算法该列留空（—）。
+当前各算法的声明：
+
+| 算法 | 排除的内容 | 数值区间 |
+| :--- | :--- | :--- |
+| Mixed | LN | 11 ≤ ND < 17 |
+| Daniel、xdc1 | LN | ND ≥ 10.5 |
+| Companella | LN | 2 < ND < 15 |
+| ISOR | LN | 10.5 ≤ ND ≤ 16.5 |
+| Koishi | LN | 11 ≤ ND < 17 |
+| MinaCalc 全系 | LN、jack | 全域 |
+
+「排除 jack」与「排除 LN」同理，都连同对应的段位课一并排除，即 `pattern = jack` 与 `jack course`。
+
+ISACC 为声明范围内、按与 ACC **完全相同**的评分标准换算的 0–100 分。**声明不影响** ACC、各维度分与总分——它们始终按全量数据集计算；未声明范围的算法（Arily、Star-Rating-Rebirth、Enissay ×2、Treestar、osu! 系、Interlude、Quaver）该列留空（—）。
 
 #### 1.9.4 原始指标表的各列
 
@@ -544,14 +557,14 @@ CAB-VA 原生支持多档位切片分段评估（Multi-Tier Evaluation），旨�
 1. **机器差异**：不同 CPU 的单核性能不同，同一算法在不同机器上的 ms/s 不可直接比较；
 2. **平台层开销**：若算法依赖 Windows 专属二进制，在非 Windows 平台上必须借助兼容层运行，而兼容层的进程启动是目标平台上**不存在的纯附加成本**，会被 100% 计入 SP。
 
-第 2 点的典型例子是 Dan-Overlay：它的 `tools/bin/` 只有 `msd.exe`（PE32+），Linux 上必须经 Wine 调用。实测（同一台 i7-14650HX）：
+第 2 点的典型例子是 ISOR：它的 `tools/bin/` 只有 `msd.exe`（PE32+），Linux 上必须经 Wine 调用。实测（同一台 i7-14650HX）：
 
 | 测量项 | 结果 |
 | :--- | ---: |
 | `wine msd.exe` 单次启动 | 4970 ms |
 | 其中子进程 CPU 时间 | 55 ms（1.1%，其余在睡眠等待）|
 | 2 音符空谱走同一路径 | 4976 ms（= 纯固定开销）|
-| 对 Dan-Overlay SP 的影响 | 58.45（wine ≈0.17 s/次）→ **28.93**（wine ≈5 s/次）|
+| 对 ISOR SP 的影响 | 58.45（wine ≈0.17 s/次）→ **28.93**（wine ≈5 s/次）|
 | 自动扣除兼容层开销后 | **68.3 – 68.6**（两次复跑，差 0.28 分）|
 
 此时 SP 反映的主要是兼容层的启动开销，而非算法本身的计算成本。基准用三层机制处理这一问题（同批 MinaCalc 基线、兼容层开销扣除、跨环境档案溯源）。
@@ -572,7 +585,7 @@ CAB-VA 原生支持多档位切片分段评估（Multi-Tier Evaluation），旨�
 若希望彻底摆脱环境差异（例如算法只能在 Windows 上原生运行，而基准跑在 Linux），可以在目标环境中单独测一次 SP 并存档，之后复用它，其余五维仍在本机实时测量。
 
 ```bash
-# 步骤 1：在目标环境中单独测 SP（Dan-Overlay 建议在 Windows 原生下跑一次）
+# 步骤 1：在目标环境中单独测 SP（ISOR 建议在 Windows 原生下跑一次）
 ./cab_run.sh run -a dan-overlay -m standard -o sp_sources/dan-overlay_windows --sp-only
 
 # 步骤 2：之后每次跑基准，SP 复用档案，其余五维实时测量
@@ -728,7 +741,7 @@ CAB-VA 的解法是**不改分、只补充读数**：
 
 两个读数并列呈现，交由读者判断；不藏任何加权常数。
 
-> **算法自带默认声明**：若某算法在公开文档里**明确写过**自己的适用范围，内置适配器会带一条默认声明（未传 `--declare-scope` 时自动生效，stderr 会提示；显式传参则覆盖）。目前只有 Dan-Overlay 带默认声明：`pattern:ln nd<10.5 nd>16.5`（依据其 `ISOR.md` §0／§12「LN 谱不受支持、按 LN 比例拒绝」与其 VSRG 自评区间 `Tiers 11.0–17.0`，两端各留 0.5 余量）。**默认声明只来自作者已公开的表述，不替任何算法臆造适用范围。**
+> **算法自带默认声明**：若某算法在公开文档里**明确写过**自己的适用范围，内置适配器会带一条默认声明（未传 `--declare-scope` 时自动生效，stderr 会提示；显式传参则覆盖）。目前只有 ISOR 带默认声明：`pattern:ln nd<10.5 nd>16.5`（依据其 `ISOR.md` §0／§12「LN 谱不受支持、按 LN 比例拒绝」与其 VSRG 自评区间 `Tiers 11.0–17.0`，两端各留 0.5 余量）。**默认声明只来自作者已公开的表述，不替任何算法臆造适用范围。**
 
 语法（`--declare-scope` 可重复传入，多条声明以 **OR（并集）** 合并；比较符括注的是「被放弃的一侧」，边界值本身始终保留，`<` 与 `<=` 等效、`>` 与 `>=` 等效）：
 
@@ -756,7 +769,7 @@ CAB-VA 的解法是**不改分、只补充读数**：
 - **JSON**：顶层 `declared_scope` 字段（`in_scope_accuracy` 含 `calibrated_rmse` / `global_mae` / `spearman_rho` / `mean_wtd` / `weighted_stratified_rmse` / `sample_count` / **`score`** / **`macro_severity`** / **`macro_penalty`**；未声明时整体为 `null`）；
 - **逐谱面 CSV**：`ndinscope` / `deltainscope` / `deltaAbsinscope` 三列（域外为 `NaN`；见 6.3 节）。
 
-> **域内 0–100 分（`score`）的口径**：与 ACC 维度**完全相同**的公式——`60·ρ² + 40·exp(−1.2·max(0, wRMSE − 0.3))`，再减去**结构倒挂惩罚**。区别只有两点：① 参与拟合与计算的只有域内谱面（锚点独立重拟合）；② 倒挂严重度 **S 用域内锚点重新计算**，**不沿用全量那一笔**——声明把造成下沉的谱面排除后，域内锚点序列往往已基本单调，沿用等于同一缺陷罚两次（实测 Dan-Overlay：全量 S = 0.160 → 罚 14.40；域内 S = 0.003 → 罚 0.24）。因此该列既能与 ACC 横向对比，又不会重复计罚。
+> **域内 0–100 分（`score`）的口径**：与 ACC 维度**完全相同**的公式——`60·ρ² + 40·exp(−1.2·max(0, wRMSE − 0.3))`，再减去**结构倒挂惩罚**。区别只有两点：① 参与拟合与计算的只有域内谱面（锚点独立重拟合）；② 倒挂严重度 **S 用域内锚点重新计算**，**不沿用全量那一笔**——声明把造成下沉的谱面排除后，域内锚点序列往往已基本单调，沿用等于同一缺陷罚两次（实测 ISOR：全量 S = 0.160 → 罚 14.40；域内 S = 0.003 → 罚 0.24）。因此该列既能与 ACC 横向对比，又不会重复计罚。
 
 > **与「谱面过滤」的区别**：`--exclude-patterns` / `--filter-preset` 等过滤参数会缩减评测口径（分数基于过滤后的数据）；`--declare-scope` 不改变任何分数，只追加域内读数与用量披露。
 >

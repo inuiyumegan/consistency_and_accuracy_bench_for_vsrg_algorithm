@@ -85,14 +85,27 @@ A name carrying † **refuses LN charts outright** (it throws instead of returni
 
 | Type | Behaviour | Examples |
 | :--- | :--- | :--- |
-| Declared scope | Rates every chart, but ISACC only counts the in-scope ones | Daniel, Companella, Dan-Overlay, MinaCalc, Mixed, xdc1 |
+| Declared scope | Rates every chart, but ISACC only counts the in-scope ones | Daniel, Companella, ISOR, MinaCalc, Mixed, xdc1 |
 | Hard refusal | Throws on LN charts and **returns no value** | Koishi (`lnRatio > 18%` raises `UnsupportedLN`; 979 of 1106 charts rated) |
 
 #### 1.9.3 "Scope" and "In-Scope Accuracy" (ISACC)
 
-A scope comes from one of two sources: an explicit `--declare-scope` at run time (Daniel / Dan-Overlay / Companella / MinaCalc / xdc1), or the algorithm's own implementation — Mixed's Roxy arm declares a numeric window of 11–17 and routes anything outside it back to the Azusa arm; Koishi's model hard-requires 11 ≤ ND < 17.
+A scope comes from one of two sources: an explicit `--declare-scope` at run time, or the algorithm's own implementation.
 
-ISACC is that subset converted with **exactly the same** scoring standard as ACC. A declaration **never** changes ACC, any other dimension, or the total — those always span the full dataset. Algorithms without a declared scope are left blank (—).
+Declared scopes today:
+
+| Algorithm | Excludes | Numeric window |
+| :--- | :--- | :--- |
+| Mixed | LN | 11 ≤ ND < 17 |
+| Daniel, xdc1 | LN | ND ≥ 10.5 |
+| Companella | LN | 2 < ND < 15 |
+| ISOR | LN | 10.5 ≤ ND ≤ 16.5 |
+| Koishi | LN | 11 ≤ ND < 17 |
+| MinaCalc (all versions) | LN, jack | full range |
+
+"Excludes jack" works the same way as "excludes LN": the matching dan courses go with it, i.e. `pattern = jack` *and* `jack course`.
+
+ISACC is that subset converted with **exactly the same** scoring standard as ACC. A declaration **never** changes ACC, any other dimension, or the total — those always span the full dataset. Algorithms without a declared scope (Arily, Star-Rating-Rebirth, Enissay ×2, Treestar, the osu! family, Interlude, Quaver) are left blank (—).
 
 #### 1.9.4 Columns of the raw-metrics table
 
@@ -550,14 +563,14 @@ To keep benchmarks complete and debugging efficient, CAB-VA provides end-to-end 
 1. **Machine variance** — single-core performance differs between CPUs, so ms/s is not comparable across machines;
 2. **Platform-layer overhead** — if an algorithm ships a Windows-only binary, any non-Windows platform must run it through a compatibility layer, and that layer's process startup is pure added cost that does not exist on the target platform. It is counted into SP at 100%.
 
-Dan-Overlay is the textbook case: `tools/bin/` only ships `msd.exe` (PE32+), so Linux must call it through Wine. Measured on one machine (i7-14650HX):
+ISOR is the textbook case: `tools/bin/` only ships `msd.exe` (PE32+), so Linux must call it through Wine. Measured on one machine (i7-14650HX):
 
 | Measurement | Result |
 | :--- | ---: |
 | Single `wine msd.exe` launch | 4970 ms |
 | Child CPU time inside that | 55 ms (1.1%; the rest is spent sleeping) |
 | A 2-note map through the same path | 4976 ms (= the fixed overhead alone) |
-| Effect on Dan-Overlay SP | 58.45 (wine ≈0.17 s/call) → **28.93** (wine ≈5 s/call) |
+| Effect on ISOR SP | 58.45 (wine ≈0.17 s/call) → **28.93** (wine ≈5 s/call) |
 | After automatic subtraction | **68.3 – 68.6** (two reruns, 0.28 apart) |
 
 In other words, SP is then measuring "how fast Wine starts", not how fast the algorithm is. CAB-VA handles this with three layers (same-session MinaCalc baseline, compatibility-overhead subtraction, cross-environment archives).
@@ -579,7 +592,7 @@ To remove environment variance entirely — for example when an algorithm only r
 
 ```bash
 # Step 1: measure SP alone in the target environment
-#         (for Dan-Overlay, prefer a native Windows run)
+#         (for ISOR, prefer a native Windows run)
 ./cab_run.sh run -a dan-overlay -m standard -o sp_sources/dan-overlay_windows --sp-only
 
 # Step 2: every later run reuses that SP; the other five dimensions are measured live
@@ -738,7 +751,7 @@ CAB-VA resolves this **without any penalty**:
 
 Both readings are reported side by side; the reader is left to judge. Nothing is hidden behind a weighting constant.
 
-> **Algorithms may ship a default declaration**: when an algorithm states its own scope in public documentation, the built-in adapter carries a default declaration (applied when no `--declare-scope` is passed — a note is printed to stderr; an explicit flag overrides it). Only Dan-Overlay currently has one: `pattern:ln nd<10.5 nd>16.5`, derived from `ISOR.md` §0/§12 ("LN maps are unsupported and explicitly rejected") plus its self-reported VSRG band `Tiers 11.0–17.0`, with a 0.5 margin at both ends. **A default declaration only ever restates what the author already published; the benchmark never invents a scope for an algorithm.**
+> **Algorithms may ship a default declaration**: when an algorithm states its own scope in public documentation, the built-in adapter carries a default declaration (applied when no `--declare-scope` is passed — a note is printed to stderr; an explicit flag overrides it). Only ISOR currently has one: `pattern:ln nd<10.5 nd>16.5`, derived from `ISOR.md` §0/§12 ("LN maps are unsupported and explicitly rejected") plus its self-reported VSRG band `Tiers 11.0–17.0`, with a 0.5 margin at both ends. **A default declaration only ever restates what the author already published; the benchmark never invents a scope for an algorithm.**
 
 Syntax (repeatable; multiple declarations combine with **OR** semantics; the comparison names the side that is dropped, the boundary value itself is always kept, and `<` and `<=` behave identically, as do `>` and `>=`):
 

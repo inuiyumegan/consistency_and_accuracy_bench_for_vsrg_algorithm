@@ -13,7 +13,7 @@ CAB-VA 是一套面向下落式定轨音乐游戏（VSRG，当前聚焦 osu!mani
 
 ## 缘起（作者的话）
 
-现在 mania 谱面算法越来越多，不仅限于 MSD 和 [Interlude](https://github.com/YAVSRG/Interlude) 这种由开发者牵头制作的，或者 [SunnyXXY Rework](https://github.com/sunnyxxy/Star-Rating-Rebirth) 等其他 rework 一样多年磨一剑做出来的算法，许多更有针对性的、迭代更快的算法如 [Companella](https://github.com/leyna64/companella)、[Daniel](https://github.com/TheBagelOfMan/Daniel)、[Dan-Overlay](https://github.com/acarranzao1a-png/Dan-Overlay) 开始涌现。
+现在 mania 谱面算法越来越多，不仅限于 MSD 和 [Interlude](https://github.com/YAVSRG/Interlude) 这种由开发者牵头制作的，或者 [SunnyXXY Rework](https://github.com/sunnyxxy/Star-Rating-Rebirth) 等其他 rework 一样多年磨一剑做出来的算法，许多更有针对性的、迭代更快的算法如 [Companella](https://github.com/leyna64/companella)、[Daniel](https://github.com/TheBagelOfMan/Daniel)、[ISOR](https://github.com/acarranzao1a-png/Dan-Overlay) 开始涌现。
 
 训练算法的方式也不仅限于根据训练集使用线性或决策树的方式来制作“二级算法”，ppy.sb 服的服主阿日（[Arily](https://github.com/arily)）最先使用大量回放做出来了效果不错的 pp 系统，后续也有可能会有其他玩家想到这种办法，勃勃生机，万物竞发……
 
@@ -80,24 +80,24 @@ pip install -e .
 | [xdc1](https://github.com/TheBagelOfMan/xdc1) | **81.86** | 85.27 | 94.44 | 排除 LN；ND ≥ 10.5 | 99.16 | **99.77** | **100.00** | 74.52 | 47.84 |
 | [Arily](https://github.com/ppy-sb/rosu-pp) | 76.96 | 81.56 | — | — | 99.91 | 75.44 | **100.00** | 81.31 | 78.19 |
 | [Star-Rating-Rebirth](https://github.com/sunnyxxy/Star-Rating-Rebirth) | 74.72 | 81.64 | — | — | **100.00** | 71.24 | **100.00** | 33.84 | **78.38** |
-| [Enissay-Experimental](https://github.com/ppy/osu) | 72.78 | 75.86 | — | — | 99.74 | 98.81 | **100.00** | 73.88 | 48.48 |
-| [Enissay-Test](https://github.com/ppy/osu) | 72.36 | 76.10 | — | — | 99.91 | 98.64 | **100.00** | 69.65 | 35.10 |
+| [Enissay-Experimental](https://github.com/EnissayDev/osu/tree/mania-rework-experimental) | 72.78 | 75.86 | — | — | 99.74 | 98.81 | **100.00** | 73.88 | 48.48 |
+| [Enissay-Test](https://github.com/EnissayDev/osu/tree/enissay-mania-sr-rework-test) | 72.36 | 76.10 | — | — | 99.91 | 98.64 | **100.00** | 69.65 | 35.10 |
 | [Koishi](https://github.com/AquaStoneLZS/Koishi) † | 71.50 | **91.48** | **98.63** | 排除 LN；11 ≤ ND < 17 | 72.05 | 0.00 | 95.66 | 62.03 | 65.10 |
 | [Mixed](https://github.com/LeoBlackMT/osumania_map_analyser) | 68.46 | 81.47 | 95.11 | 排除 LN；11 ≤ ND < 17 | 54.19 | 89.55 | 53.25 | 56.00 | 66.44 |
-| [Dan-Overlay](https://github.com/acarranzao1a-png/Dan-Overlay) | 61.07 | 69.69 | 98.60 | 排除 LN；10.5 ≤ ND ≤ 16.5 | 74.88 | 82.50 | 75.80 | 46.18 | 69.79 |
+| [ISOR](https://github.com/acarranzao1a-png/Dan-Overlay) | 61.07 | 69.69 | 98.60 | 排除 LN；10.5 ≤ ND ≤ 16.5 | 74.88 | 82.50 | 75.80 | 46.18 | 69.79 |
 | [osu-star-web (Treestar)](https://github.com/sky2002/osu-star-web) | 56.30 | 73.30 | — | — | 55.16 | 42.22 | 71.32 | 19.86 | 33.85 |
 | [Daniel](https://github.com/TheBagelOfMan/Daniel) | 54.67 | 67.51 | 91.43 | 排除 LN；ND ≥ 10.5 | 93.21 | 0.00 | **100.00** | 50.28 | 73.98 |
 | [Companella](https://github.com/leyna64/companella) | 53.86 | 69.62 | 88.26 | 排除 LN；2 < ND < 15 | 20.28 | 76.11 | 40.40 | 70.33 | 67.54 |
-| [MinaCalc-0.68.0](https://github.com/etternagame/etterna) | 47.81 | 60.15 | 81.11 | 排除 LN | 92.15 | 0.00 | 85.54 | **90.85** | 29.23 |
+| [MinaCalc-0.68.0](https://github.com/etternagame/etterna) | 47.81 | 60.15 | 83.68 | 排除 LN、jack | 92.15 | 0.00 | 85.54 | **90.85** | 29.23 |
 | [osu!mania (holds-fix)](https://github.com/molneya/osu/tree/holds-fix) | 46.50 | 52.21 | — | — | **100.00** | 64.50 | **100.00** | 73.61 | 6.68 |
-| [MinaCalc-0.70.0](https://github.com/etternagame/etterna) | 46.23 | 57.74 | 75.42 | 排除 LN | 97.84 | 0.00 | 96.55 | 88.75 | 7.39 |
+| [MinaCalc-0.70.0](https://github.com/etternagame/etterna) | 46.23 | 57.74 | 76.97 | 排除 LN、jack | 97.84 | 0.00 | 96.55 | 88.75 | 7.39 |
 | [YAVSRG-Interlude](https://github.com/YAVSRG/Interlude) | 43.63 | 53.55 | — | — | **100.00** | 0.00 | **100.00** | 88.14 | 28.63 |
 | [osu!lazer (Official)](https://github.com/ppy/osu) | 42.33 | 49.36 | — | — | **100.00** | 40.95 | **100.00** | 72.94 | 7.66 |
-| [MinaCalc-0.72.3](https://github.com/etternagame/etterna) | 39.34 | 53.61 | 71.25 | 排除 LN | 47.07 | 0.00 | 63.63 | 90.00 | 55.97 |
+| [MinaCalc-0.72.3](https://github.com/etternagame/etterna) | 39.34 | 53.61 | 78.67 | 排除 LN、jack | 47.07 | 0.00 | 63.63 | 90.00 | 55.97 |
 | [osu!mania (pre-#24109)](https://github.com/ppy/osu) | 37.22 | 44.59 | — | — | **100.00** | 25.19 | **100.00** | 72.13 | 6.95 |
-| [MinaCalc-0.74.0](https://github.com/etternagame/etterna) | 37.16 | 50.93 | 66.08 | 排除 LN | 26.01 | 0.00 | 91.95 | 90.05 | 56.52 |
+| [MinaCalc-0.74.0](https://github.com/etternagame/etterna) | 37.16 | 50.93 | 80.09 | 排除 LN、jack | 26.01 | 0.00 | 91.95 | 90.05 | 56.52 |
 | [Quaver](https://github.com/Quaver/Quaver) | 28.01 | 33.80 | — | — | 42.98 | 97.33 | 39.81 | 85.42 | 50.22 |
-| [MinaCalc-0.75.0](https://github.com/etternagame/etterna) | 27.99 | 38.14 | 49.68 | 排除 LN | 27.08 | 0.00 | 93.79 | 90.48 | 60.47 |
+| [MinaCalc-0.75.0](https://github.com/etternagame/etterna) | 27.99 | 38.14 | 80.45 | 排除 LN、jack | 27.08 | 0.00 | 93.79 | 90.48 | 60.47 |
 
 > **†** = 该模型直接拒绝 LN 谱面，ACC 在更少谱面上计算，与其他行不完全可比；`pre-#24109` / `holds-fix` 为历史对照变体而非现役算法。详见 [§1.9.2](CAB_VA_USAGE_GUIDE.md#192-拒绝-ln-的算法-标记) / [§1.9.6](CAB_VA_USAGE_GUIDE.md#196-历史对照变体)。
 
@@ -115,7 +115,7 @@ pip install -e .
 | Enissay-Test | 0.7665 | 0.594 | 0.972 | 0.01 | 1.2 | 0.128 | 0.086 | 0.1725 | 0.769 |
 | Koishi | 0.5773 | 0.284 | 0.996 | 0.03 | 0.0 | 0.000 | 0.111 | 0.3224 | 0.644 |
 | Mixed | 0.7434 | 0.477 | 0.983 | 0.10 | 5.1 | 0.658 | 0.425 | 0.4615 | 0.691 |
-| Dan-Overlay | 0.8123 | 0.520 | 0.967 | 0.15 | -1.5 | 0.533 | 0.329 | 0.7504 | 0.690 |
+| ISOR | 0.8123 | 0.520 | 0.967 | 0.15 | -1.5 | 0.533 | 0.329 | 0.7504 | 0.690 |
 | osu-star-web (Treestar) | 0.8022 | 0.631 | 0.972 | 0.04 | 17.2 | 0.887 | 0.414 | 10.6561 | 0.707 |
 | Daniel | 1.0181 | 0.670 | 0.963 | 0.01 | 0.0 | 0.000 | 0.084 | 0.5363 | 0.461 |
 | Companella | 1.0628 | 0.664 | 0.958 | 0.18 | 4.7 | 0.681 | 0.493 | 0.1615 | 0.529 |
@@ -141,7 +141,7 @@ pip install -e .
 | **Enissay-Test** | [Enissay](https://github.com/EnissayDev)（`enissay-mania-sr-rework-test` 分支） | [EnissayDev/osu](https://github.com/EnissayDev/osu/tree/enissay-mania-sr-rework-test) |
 | **Koishi** | [AquaStoneLZS](https://github.com/AquaStoneLZS)（前身 AquaCrest） | [AquaStoneLZS/Koishi](https://github.com/AquaStoneLZS/Koishi) |
 | **Mixed** | [Leo_Black (LeoBlackMT)](https://github.com/LeoBlackMT) | [LeoBlackMT/osumania_map_analyser](https://github.com/LeoBlackMT/osumania_map_analyser) |
-| **Dan-Overlay** | [acarranzao1a-png](https://github.com/acarranzao1a-png) | [acarranzao1a-png/Dan-Overlay](https://github.com/acarranzao1a-png/Dan-Overlay) |
+| **ISOR** | [acarranzao1a-png](https://github.com/acarranzao1a-png) | [acarranzao1a-png/Dan-Overlay](https://github.com/acarranzao1a-png/Dan-Overlay) |
 | **osu-star-web (Treestar)** | [sky2002](https://github.com/sky2002) | [sky2002/osu-star-web](https://github.com/sky2002/osu-star-web) |
 | **Daniel** | [TheBagelOfMan](https://github.com/TheBagelOfMan) | [TheBagelOfMan/Daniel](https://github.com/TheBagelOfMan/Daniel) |
 | **Companella** | [Leyna (leyna64)](https://github.com/leyna64) | [leyna64/companella](https://github.com/leyna64/companella) |
@@ -169,7 +169,7 @@ pip install -e .
 | Enissay-Test | — | 乱键 speed (0.90x)、耐力 stamina (1.12x)、技巧 tech (1.00x)、段位 course (0.87x) | 叠键 jack (1.59x)、面条 ln (1.59x) |
 | Koishi | 耐力 stamina (0.64x) | 叠键 jack (0.92x)、乱键 speed (0.98x)、技巧 tech (1.02x)、段位 course (1.18x) | — |
 | Mixed | 叠键 jack (0.79x) | 乱键 speed (1.00x)、耐力 stamina (0.83x)、技巧 tech (0.84x) | 面条 ln (2.98x)、段位 course (1.75x) |
-| Dan-Overlay | 叠键 jack (0.70x) | 乱键 speed (1.00x)、耐力 stamina (0.91x)、技巧 tech (0.81x) | 面条 ln (7.87x)、段位 course (3.05x) |
+| ISOR | 叠键 jack (0.70x) | 乱键 speed (1.00x)、耐力 stamina (0.91x)、技巧 tech (0.81x) | 面条 ln (7.87x)、段位 course (3.05x) |
 | osu-star-web (Treestar) | 乱键 speed (0.77x)、耐力 stamina (0.66x) | 叠键 jack (1.20x)、技巧 tech (0.91x)、段位 course (1.00x) | 面条 ln (1.54x) |
 | Daniel | 叠键 jack (0.73x)、技巧 tech (0.65x) | 乱键 speed (0.80x)、耐力 stamina (1.00x) | 面条 ln (4.14x)、段位 course (1.48x) |
 | Companella | — | 叠键 jack (0.98x)、乱键 speed (0.84x)、耐力 stamina (0.92x)、技巧 tech (1.00x) | 面条 ln (1.78x)、段位 course (1.36x) |

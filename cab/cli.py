@@ -58,11 +58,6 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     run_parser.add_argument(
-        "--daniel-path",
-        default="test_algorithms/Daniel",
-        help="Path to Daniel repository or src directory (if algorithm=daniel)",
-    )
-    run_parser.add_argument(
         "--cmd",
         default=None,
         help=(
