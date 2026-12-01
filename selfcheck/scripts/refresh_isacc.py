@@ -38,31 +38,50 @@ from cab.metrics.scoring import score_accuracy  # noqa: E402
 from cab.parser.bench_loader import BenchmarkDataset  # noqa: E402
 
 # display name -> (results dir, nd predicate, scope text)
+# display name -> (results dir, nd predicate, scope text, excluded families)
+#
+# An excluded family removes both the family's own pattern and its dan courses
+# (`jack` and `jack course`, `ln` and `ln course`). MinaCalc is rice-only by
+# construction: it models neither long notes nor jack speed.
 SCOPES = {
-    "Mixed": ("results_mixed_standard", lambda nd: 11 <= nd < 17, "排除 LN；11 ≤ ND < 17"),
-    "Daniel": ("results_daniel_standard", lambda nd: nd >= 10.5, "排除 LN；ND ≥ 10.5"),
+    "Mixed": ("results_mixed_standard", lambda nd: 11 <= nd < 17, "排除 LN；11 ≤ ND < 17", ("ln",)),
+    "Daniel": ("results_daniel_standard", lambda nd: nd >= 10.5, "排除 LN；ND ≥ 10.5", ("ln",)),
     # xdc1 shares Daniel's denominator: it is trained on the same dan coordinate
     # system and does not model anything below ND 10.5, so the two declare the
     # identical scope (excluding LN content as well).
-    "xdc1": ("results_xdc1_standard", lambda nd: nd >= 10.5, "排除 LN；ND ≥ 10.5"),
-    "Companella": ("results_companella_standard", lambda nd: 2 < nd < 15, "排除 LN；2 < ND < 15"),
-    "MinaCalc-0.68.0": ("results_minacalc_0.68_standard", lambda nd: True, "排除 LN"),
-    "MinaCalc-0.70.0": ("results_minacalc_0.70_standard", lambda nd: True, "排除 LN"),
-    "MinaCalc-0.72.3": ("results_minacalc_standard", lambda nd: True, "排除 LN"),
-    "MinaCalc-0.74.0": ("results_minacalc_0.74_standard", lambda nd: True, "排除 LN"),
-    "MinaCalc-0.75.0": ("results_minacalc_0.75_standard", lambda nd: True, "排除 LN"),
-    "Dan-Overlay": ("results_dan-overlay_3.3.1_standard", lambda nd: 10.5 <= nd <= 16.5, "排除 LN；10.5 ≤ ND ≤ 16.5"),
+    "xdc1": ("results_xdc1_standard", lambda nd: nd >= 10.5, "排除 LN；ND ≥ 10.5", ("ln",)),
+    "Companella": ("results_companella_standard", lambda nd: 2 < nd < 15, "排除 LN；2 < ND < 15", ("ln",)),
+    "MinaCalc-0.68.0": ("results_minacalc_0.68_standard", lambda nd: True, "排除 LN、jack", ("ln", "jack")),
+    "MinaCalc-0.70.0": ("results_minacalc_0.70_standard", lambda nd: True, "排除 LN、jack", ("ln", "jack")),
+    "MinaCalc-0.72.3": ("results_minacalc_standard", lambda nd: True, "排除 LN、jack", ("ln", "jack")),
+    "MinaCalc-0.74.0": ("results_minacalc_0.74_standard", lambda nd: True, "排除 LN、jack", ("ln", "jack")),
+    "MinaCalc-0.75.0": ("results_minacalc_0.75_standard", lambda nd: True, "排除 LN、jack", ("ln", "jack")),
+    "ISOR": ("results_dan-overlay_3.3.1_standard", lambda nd: 10.5 <= nd <= 16.5, "排除 LN；10.5 ≤ ND ≤ 16.5", ("ln",)),
     # Koishi's model hard-refuses readings outside 11 <= ND < 17 (the shipped
     # predictDetails raises BelowScope/AboveScope rather than clamping), so its
     # declared scope is the model's own window -- the same one Mixed declares.
     # Scored from the *clamped* run so the in-scope subset matches what the
     # algorithm is actually willing to rate.
-    "Koishi": ("results_koishi_unclamped_standard", lambda nd: 11 <= nd < 17, "排除 LN；11 ≤ ND < 17"),
+    "Koishi": ("results_koishi_unclamped_standard", lambda nd: 11 <= nd < 17, "排除 LN；11 ≤ ND < 17", ("ln",)),
 }
 
 
+def is_in_family(sample, family: str) -> bool:
+    """True when the sample has content from *family*, including its courses.
+
+    A dan course is filed under `pattern == course` but its `sub_pattern` names
+    the family it drills (`ln course`, `jack course`, ...). Treating only
+    `pattern == <family>` as a match silently keeps those courses inside a scope
+    that claims to exclude the family.
+    """
+    family = family.lower()
+    if sample.pattern.lower() == family:
+        return True
+    return sample.sub_pattern.lower().startswith(family)
+
+
 def is_ln(sample) -> bool:
-    return sample.pattern.lower() == "ln" or sample.sub_pattern.lower().startswith("ln")
+    return is_in_family(sample, "ln")
 
 
 def compute() -> dict:
@@ -71,7 +90,7 @@ def compute() -> dict:
     by_path = {s.file_path.resolve().relative_to(root).as_posix(): s for s in dataset}
 
     out = {}
-    for name, (rel, nd_ok, scope_text) in SCOPES.items():
+    for name, (rel, nd_ok, scope_text, excluded) in SCOPES.items():
         run_dir = ROOT / rel
         meta = json.loads((run_dir / "cab_benchmark_result.json").read_text(encoding="utf-8"))
         got = {}
@@ -79,7 +98,11 @@ def compute() -> dict:
             for row in csv.DictReader(fp):
                 if row["path"] in by_path:
                     got[row["path"]] = float(row["got"])
-        keys = [p for p in got if not is_ln(by_path[p]) and nd_ok(by_path[p].expected)]
+        keys = [
+            p for p in got
+            if not any(is_in_family(by_path[p], fam) for fam in excluded)
+            and nd_ok(by_path[p].expected)
+        ]
         result = evaluate_accuracy(
             [by_path[k] for k in keys], [got[k] for k in keys],
             scale_type=meta.get("scale_type", "auto"),

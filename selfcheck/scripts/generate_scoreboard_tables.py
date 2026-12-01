@@ -28,8 +28,10 @@ ALGORITHMS = [
     ("results_arily_standard", None),
     ("results_sunny-rs_standard", None),
     ("results_interlude_standard", None),
-    # Dan-Overlay 3.3.1 (E4 MoE + Phys96) supersedes the pre-3.3 build.
-    ("results_dan-overlay_3.3.1_standard", "Dan-Overlay"),
+    # The repository is acarranzao1a-png/Dan-Overlay, but the estimator itself
+    # is called ISOR (its 4K rice engine, src/08_isor_engine/) -- 3.3.1 is the
+    # E4 MoE + Phys96 build that supersedes the pre-3.3 one.
+    ("results_dan-overlay_3.3.1_standard", "ISOR"),
     ("results_mixed_standard", None),
     ("results_daniel_standard", None),
     ("results_companella_standard", None),
@@ -92,12 +94,12 @@ SCOPE_INFO = {
     "Daniel": ("91.43", "排除 LN；ND ≥ 10.5"),
     "xdc1": ("94.44", "排除 LN；ND ≥ 10.5"),
     "Companella": ("88.26", "排除 LN；2 < ND < 15"),
-    "MinaCalc-0.68.0": ("81.11", "排除 LN"),
-    "MinaCalc-0.70.0": ("75.42", "排除 LN"),
-    "MinaCalc-0.72.3": ("71.25", "排除 LN"),
-    "MinaCalc-0.74.0": ("66.08", "排除 LN"),
-    "MinaCalc-0.75.0": ("49.68", "排除 LN"),
-    "Dan-Overlay": ("98.60", "排除 LN；10.5 ≤ ND ≤ 16.5"),
+    "MinaCalc-0.68.0": ("83.68", "排除 LN、jack"),
+    "MinaCalc-0.70.0": ("76.97", "排除 LN、jack"),
+    "MinaCalc-0.72.3": ("78.67", "排除 LN、jack"),
+    "MinaCalc-0.74.0": ("80.09", "排除 LN、jack"),
+    "MinaCalc-0.75.0": ("80.45", "排除 LN、jack"),
+    "ISOR": ("98.60", "排除 LN；10.5 ≤ ND ≤ 16.5"),
     "Koishi": ("98.63", "排除 LN；11 ≤ ND < 17"),
 }
 
@@ -150,9 +152,9 @@ ALGO_INFO = {
         "repo": "[LeoBlackMT/osumania_map_analyser](https://github.com/LeoBlackMT/osumania_map_analyser)",
         "url": "https://github.com/LeoBlackMT/osumania_map_analyser",
     },
-    "Dan-Overlay": {
-        "author_zh": "[acarranzao1a-png](https://github.com/acarranzao1a-png)",
-        "author_en": "[acarranzao1a-png](https://github.com/acarranzao1a-png)",
+    "ISOR": {
+        "author_zh": "[acarranzao1a-png](https://github.com/acarranzao1a-png)（仓库名 Dan-Overlay）",
+        "author_en": "[acarranzao1a-png](https://github.com/acarranzao1a-png) (repository: Dan-Overlay)",
         "repo": "[acarranzao1a-png/Dan-Overlay](https://github.com/acarranzao1a-png/Dan-Overlay)",
         "url": "https://github.com/acarranzao1a-png/Dan-Overlay",
     },
@@ -333,6 +335,7 @@ def main() -> None:
         "排除 LN；2 < ND < 15": "Excl. LN; 2 < ND < 15",
         "4K；LN 比例 ≤ 18%": "4K; LN ratio ≤ 18%",
         "排除 LN；11 ≤ ND < 17": "Excl. LN; 11 ≤ ND < 17",
+        "排除 LN、jack": "Excl. LN, jack",
         "Daniel 预设域（排除 LN；10.5 ≤ ND ≤ 18.5）": "Daniel's preset domain (excl. LN; 10.5 ≤ ND ≤ 18.5)",
     }
 
