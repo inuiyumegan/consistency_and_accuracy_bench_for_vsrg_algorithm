@@ -59,7 +59,7 @@ The benchmark ships without any algorithm. Point it at one in either way:
 | Anti-Rate-Inversion (AIN) | 15% | Monotonicity under 1.0x–2.0x rate scaling |
 | Anti-Short-LN Inflation (ASLN) | 15% | 49–59 ms short-LN injection; **equivalent-rate deviation** (target r\* ≈ 1.0, symmetric) + **continuous Hold-Off gate** (LN-blind / brute-force tap stripping gated to 0) |
 | Local Continuity (CT) | 10% | High-density micro-stepping + local Lipschitz cliff detection |
-| Computation Speed (SP) | 5% | Same-session ratio vs MinaCalc (33 dan-course probe, serial; anchored Hill curve: **the baseline itself scores 90**, full marks would need zero elapsed time and are unreachable, while beating the reference still earns points) |
+| Computation Speed (SP) | 5% | Same-session ratio vs MinaCalc-0.72.3 (33 dan-course probe, serial; anchored Hill curve: **the baseline itself scores 90**, full marks would need zero elapsed time and are unreachable, while beating the reference still earns points) |
 | Anti-Jitter (AJ) | 5% | **OD-adaptive microscopic jitter** (9–11ms within hit window) + **intra-window arrangement sensitivity probe gate** (penalising brute-force density algorithms) |
 
 > **Total = ACC backbone × per-dimension discounts** (multiplicative, not a weighted average): $\text{Total} = \text{ACC}\times\prod_i\left[1-\beta_i\left(1-\frac{s_i}{100}\right)\right]$.
