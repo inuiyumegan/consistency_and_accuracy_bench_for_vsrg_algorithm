@@ -29,7 +29,7 @@ CAB-VA 是一套面向下落式定轨音乐游戏（VSRG，当前聚焦 osu!mani
 
 ## 快速开始
 
-环境要求：Python 3.10+（依赖 numpy / scipy / pandas / matplotlib / rich）。
+环境要求：Python 3.10+（依赖 numpy / scipy / pandas / matplotlib / rich / PyYAML）。
 
 ```bash
 # 安装
@@ -37,16 +37,19 @@ pip install -e .
 
 # 查看全部参数
 ./cab_run.sh run --help
-
-# 快速检查（采样模式，适合开发调试）
-./cab_run.sh run --algorithm daniel --mode quick --output-dir results_quick
-
-# 标准全量测试（默认多档位四合一）
-./cab_run.sh run --algorithm daniel --scale daniel --mode standard --output-dir results
-
-# 接入任意外部算法（纯文本协议，零代码侵入）
-./cab_run.sh run --cmd "./my_algorithm --file {input}" --mode quick
 ```
+
+基准不附带任何算法，用以下任一方式指定要测的算法：
+
+```bash
+# 方式一：直接给命令（{input} 会被替换为谱面路径）
+./cab_run.sh run --cmd "./my_algorithm --file {input}" --mode quick --output-dir results_quick
+
+# 方式二：先写进 ~/.config/cab/algorithms.yaml，再按名字调用
+./cab_run.sh run --algorithm myalgo --mode standard --output-dir results_myalgo_standard
+```
+
+`quick` 为分层抽样的开发模式（数十秒），`standard` 为全量 1106 张的正式模式。协议的完整说明、注册表格式与并发建议见 [使用指南 §2](CAB_VA_USAGE_GUIDE.md#2-快速上手-quick-start) 与 [§5](CAB_VA_USAGE_GUIDE.md#5-算法标准接入协议算法兼容基准-algorithm-compatible-benchmark-protocol)。
 
 ## 评测维度（ACC 主干 + 五维乘性折扣）
 

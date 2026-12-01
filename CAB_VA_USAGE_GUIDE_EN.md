@@ -146,7 +146,7 @@ The global RMSE is a sample-count-weighted aggregate, so the library's compositi
 
 ### 2.1 Environment
 
-Python 3.10+; core dependencies are `numpy`, `scipy`, `pandas`, `matplotlib`, `rich` (plus `pytest` to run the tests).
+Python 3.10+; dependencies are `numpy`, `scipy`, `pandas`, `matplotlib`, `rich`, `PyYAML` (plus `pytest` to run the tests).
 
 ```bash
 # Install in editable mode (afterwards `python -m cab.cli` works directly)
@@ -161,16 +161,82 @@ pytest tests/ -q
 
 > `cab_run.sh` executes `python3 -m cab.cli`, so the `python3` on your PATH must be the interpreter that has these dependencies.
 
-### 2.2 Quick Mode
+### 2.2 Your first run
+
+The benchmark ships without any algorithm; tell it what to measure in one of two ways.
+
+**Option 1: point it at a command** (no configuration at all)
 
 ```bash
-./cab_run.sh run --algorithm daniel --scale daniel --mode quick --output-dir results_quick
+./cab_run.sh run --cmd "./my_algorithm --file {input}" --mode quick --output-dir results_quick
 ```
 
-### 2.3 Standard Full Benchmark
+`{input}` is replaced by the chart path; the algorithm only has to print one number to stdout. Protocol details in §5.1.
+
+**Option 2: register the algorithm** (recommended once you run it repeatedly)
+
+Create `~/.config/cab/algorithms.yaml`:
+
+```yaml
+myalgo:
+  kind: cli
+  scale: non-nd
+  cmd: "/path/to/my_algorithm --file {input}"
+```
+
+Then invoke it by name:
 
 ```bash
-./cab_run.sh run --algorithm daniel --scale daniel --mode standard --output-dir results
+./cab_run.sh run --algorithm myalgo --mode quick --output-dir results_quick
+```
+
+The registry can live anywhere as long as you point at it:
+
+```bash
+export CAB_ALGORITHMS=/path/to/algorithms.yaml
+./cab_run.sh run --algorithm myalgo --mode quick
+```
+
+Lookup order and the two entry kinds: §5.1.2.
+
+### 2.3 Run modes
+
+| Mode | Sample | Use | Typical time |
+| :--- | :--- | :--- | :--- |
+| `quick` | stratified sample | development, verifying the integration works | tens of seconds |
+| `standard` | all 1106 charts | the published, comparable numbers | minutes to tens of minutes |
+| `full` | all charts + denser rate grid | investigating rate inversion | longest |
+
+```bash
+# Development: stratified sample, results in under a minute
+./cab_run.sh run --algorithm myalgo --mode quick --output-dir results_quick
+
+# Publication: full dataset, four-tier report
+./cab_run.sh run --algorithm myalgo --mode standard --output-dir results_myalgo_standard
+```
+
+> You normally do not need `--scale`: `auto` adapts to the algorithm's output. Declare it explicitly only when the output is known to sit on a named scale (e.g. Daniel's `daniel - 0.5 = ND`), which saves one calibration fit.
+
+### 2.4 Workers and memory
+
+`--workers` sets the number of parallel processes; the default is 4. Memory scales with the algorithm:
+
+| Algorithm kind | Peak per worker | Guidance |
+| :--- | :--- | :--- |
+| Persistent server (`--server-cmd`) | 200–400 MB | higher concurrency is fine |
+| One-shot subprocess | 100–300 MB | same |
+| In-process model (`in-process`) | 300 MB–2 GB | scale down to the model size |
+
+On a 16 GB machine, 8 workers is usually safe for server-based algorithms; an in-process adapter holding a large model is better at 2–4. When memory runs out the OS kills workers and the run reports "worker probably died" rather than finishing quietly.
+
+### 2.5 Restricting to a tier
+
+```bash
+# Greek tier only (Alpha through Epsilon, the competitive core)
+./cab_run.sh run --algorithm myalgo --tier greek --mode standard
+
+# Declare the algorithm's valid domain; tiers are then trimmed automatically (§5.4)
+./cab_run.sh run --algorithm myalgo --declare-scope "pattern:ln nd<10.5" --mode standard
 ```
 
 ---

@@ -150,7 +150,8 @@ $$\text{RMSE}_{balanced} = \sum_{f} w_f \cdot \frac{\sum_{i \in f} r_i \cdot \te
 ## 2. 快速上手 (Quick Start)
 
 ### 2.1 环境准备
-系统基于 Python 3.10+，核心依赖为 `numpy`、`scipy`、`pandas`、`matplotlib`、`rich`（跑测试另需 `pytest`）。
+
+系统基于 Python 3.10+，依赖 `numpy`、`scipy`、`pandas`、`matplotlib`、`rich`、`PyYAML`（跑测试另需 `pytest`）。
 
 ```bash
 # 安装（可编辑模式；装完即可用 python -m cab.cli）
@@ -165,14 +166,82 @@ pytest tests/ -q
 
 > `cab_run.sh` 内部执行的是 `python3 -m cab.cli`，所以 PATH 里的 `python3` 必须指向装了上述依赖的解释器。
 
-### 2.2 运行快速检查 (Quick Mode)
+### 2.2 第一次运行
+
+基准本身不附带任何算法，需要用以下两种方式之一告诉它「测什么」。
+
+**方式一：直接给命令**（无需任何配置）
+
 ```bash
-./cab_run.sh run --algorithm daniel --scale daniel --mode quick --output-dir results_quick
+./cab_run.sh run --cmd "./my_algorithm --file {input}" --mode quick --output-dir results_quick
 ```
 
-### 2.3 运行标准全量基准测试 (Standard Mode)
+`{input}` 会被替换成谱面路径；算法只需往 stdout 打印一个数值。协议细节见 §5.1。
+
+**方式二：写进算法注册表**（常用算法推荐）
+
+新建 `~/.config/cab/algorithms.yaml`：
+
+```yaml
+myalgo:
+  kind: cli
+  scale: non-nd
+  cmd: "/path/to/my_algorithm --file {input}"
+```
+
+之后即可按名字调用：
+
 ```bash
-./cab_run.sh run --algorithm daniel --scale daniel --mode standard --output-dir results
+./cab_run.sh run --algorithm myalgo --mode quick --output-dir results_quick
+```
+
+注册表也可以放在任意位置并用环境变量指过去：
+
+```bash
+export CAB_ALGORITHMS=/path/to/algorithms.yaml
+./cab_run.sh run --algorithm myalgo --mode quick
+```
+
+三种查找位置与两种条目类型见 §5.1.2。
+
+### 2.3 运行模式
+
+| 模式 | 样本量 | 用途 | 典型耗时 |
+| :--- | :--- | :--- | :--- |
+| `quick` | 分层抽样 | 开发调试、验证接入是否成功 | 数十秒 |
+| `standard` | 全量 1106 张 | 正式评测，产出可比较的榜单数字 | 数分钟至数十分钟 |
+| `full` | 全量 + 更密的倍速网格 | 细查倍速倒吸 | 最长 |
+
+```bash
+# 开发调试：分层抽样，几十秒出结果
+./cab_run.sh run --algorithm myalgo --mode quick --output-dir results_quick
+
+# 正式评测：全量、四档位联合报告
+./cab_run.sh run --algorithm myalgo --mode standard --output-dir results_mysalgo_standard
+```
+
+> `--scale` 一般不需要手动指定：`auto` 会依据算法输出自适应。只有当算法输出确实落在某个已知标尺上（如 Daniel 的 `daniel - 0.5 = ND`）时，显式声明可以省掉一次校准拟合。
+
+### 2.4 并发与内存
+
+`--workers` 控制并行进程数，默认 4。内存占用与算法实现强相关：
+
+| 算法类型 | 单 worker 峰值 | 建议 |
+| :--- | :--- | :--- |
+| 常驻服务（`--server-cmd`） | 200–400 MB | 可用较高并发 |
+| 一次性子进程 | 100–300 MB | 同上 |
+| 进程内加载模型（`in-process`） | 300 MB–2 GB | 按模型大小下调 |
+
+16 GB 机器上跑常驻服务型算法用 8 个 worker 通常没问题；进程内加载大模型的算法建议 2–4 个。内存不足时系统会触发 OOM 杀掉 worker，评测会报「worker probably died」而不是安静地跑完。
+
+### 2.5 评测指定档位
+
+```bash
+# 只跑字母段（Alpha 至 Epsilon，竞技核心区间）
+./cab_run.sh run --algorithm myalgo --tier greek --mode standard
+
+# 声明算法的有效域后，档位会自动裁剪（见 §5.4）
+./cab_run.sh run --algorithm myalgo --declare-scope "pattern:ln nd<10.5" --mode standard
 ```
 
 ---

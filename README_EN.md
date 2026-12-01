@@ -29,7 +29,7 @@ Inclusion is purely up to mood; PRs are welcome if this blows up.
 
 ## Quick Start
 
-Requirements: Python 3.10+ (numpy / scipy / pandas / matplotlib / rich).
+Requirements: Python 3.10+ (numpy / scipy / pandas / matplotlib / rich / PyYAML).
 
 ```bash
 # Install
@@ -37,16 +37,19 @@ pip install -e .
 
 # Show all options
 ./cab_run.sh run --help
-
-# Quick check (sampled mode, for development)
-./cab_run.sh run --algorithm daniel --mode quick --output-dir results_quick
-
-# Standard full benchmark (all 4 tiers in a single run by default)
-./cab_run.sh run --algorithm daniel --scale daniel --mode standard --output-dir results
-
-# Plug in any external algorithm (plain-text protocol, zero code intrusion)
-./cab_run.sh run --cmd "./my_algorithm --file {input}" --mode quick
 ```
+
+The benchmark ships without any algorithm. Point it at one in either way:
+
+```bash
+# Option 1: give it a command ({input} is replaced by the chart path)
+./cab_run.sh run --cmd "./my_algorithm --file {input}" --mode quick --output-dir results_quick
+
+# Option 2: register it in ~/.config/cab/algorithms.yaml, then call it by name
+./cab_run.sh run --algorithm myalgo --mode standard --output-dir results_myalgo_standard
+```
+
+`quick` is a stratified development run (tens of seconds); `standard` uses the full 1106-chart dataset. Full protocol, registry format and concurrency guidance: [Guide §2](CAB_VA_USAGE_GUIDE_EN.md#2-quick-start) and [§5](CAB_VA_USAGE_GUIDE_EN.md#5-algorithm-integration-protocol).
 
 ## Evaluation Dimensions (ACC backbone + five multiplicative discounts)
 

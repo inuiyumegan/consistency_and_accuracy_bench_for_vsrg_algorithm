@@ -49,8 +49,13 @@ def build_parser() -> argparse.ArgumentParser:
     run_parser.add_argument(
         "--algorithm",
         "-a",
-        default="daniel",
-        help="Algorithm identifier or adapter type ('daniel', 'cli')",
+        default=None,
+        help=(
+            "Name of an entry in the algorithm registry (see cab/algorithms.py "
+            "and the packaged algorithms.yaml). Entries come from "
+            "cab/algorithms.yaml, $CAB_ALGORITHMS, then ~/.config/cab/algorithms.yaml. "
+            "Use --cmd instead if you have not registered anything."
+        ),
     )
     run_parser.add_argument(
         "--daniel-path",
@@ -60,7 +65,11 @@ def build_parser() -> argparse.ArgumentParser:
     run_parser.add_argument(
         "--cmd",
         default=None,
-        help="CLI command template with {input} placeholder (if algorithm=cli)",
+        help=(
+            "Command template with an {input} placeholder, e.g. "
+            "'./my_algo --file {input}'. The program must print one number to "
+            "stdout. Works without any registry entry."
+        ),
     )
     run_parser.add_argument(
         "--server-cmd",
@@ -367,7 +376,9 @@ def main():
 
     # 1. Instantiate Adapter
     adapter: BaseAdapter
-    algo_key = args.algorithm.lower().replace("_", "-")
+    # --algorithm is optional: --cmd alone is a complete way to run.
+    raw_algorithm = (args.algorithm or "").strip()
+    algo_key = raw_algorithm.lower().replace("_", "-")
     root_dir = Path(__file__).resolve().parent.parent
 
     # Declared-scope specs an algorithm ships with, used only when the caller
@@ -379,22 +390,27 @@ def main():
 
     if args.cmd:
         scale = _resolve_scale(args, "non-nd")
-        algo_name = args.algo_name or (
-            args.algorithm if args.algorithm.lower() not in ("daniel", "cli") else "CustomAlgorithm"
-        )
+        algo_name = args.algo_name or (raw_algorithm or "CustomAlgorithm")
         adapter = CliAdapter(
             name=algo_name,
             cmd_template=args.cmd,
             scale_type=scale,
             server_cmd=getattr(args, "server_cmd", None),
         )
+    elif not algo_key:
+        sys.stderr.write(
+            "Nothing to run: pass --algorithm <name> (a registry entry) or "
+            "--cmd '<command with {input}>'.\n"
+            "See cab/algorithms.py for the registry, or the usage guide §2.\n"
+        )
+        sys.exit(2)
     else:
         # Everything algorithm-specific lives in a registry file, not here: this
         # package knows only the two adapter shapes.  See cab/algorithms.py for
         # the lookup order and the entry format.
         from cab import algorithms as algorithm_registry
 
-        entry = algorithm_registry.resolve(args.algorithm)
+        entry = algorithm_registry.resolve(raw_algorithm)
         if entry is None:
             known = algorithm_registry.names()
             hint = (
