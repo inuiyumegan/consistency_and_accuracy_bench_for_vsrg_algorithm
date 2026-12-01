@@ -641,7 +641,7 @@ def generate_markdown_report(
         md_lines.append("> [!WARNING]")
         md_lines.append(
             t(f"> **倍速单调性存在倒吸**: 当前倍速倒吸频率达 `{inv.inversion_frequency*100:.1f}%`。"
-              " 建议检查物理密度积分中的非线性衰减项或分段阈值切分，防止高加速状态下的耐力/密度特征出现负梯度。",
+              " 建议检查物理密度积分中的非线性衰减项或分段阈值切分，防止高加速状态下的切换/密度特征出现负梯度。",
               f"> **Rate monotonicity has inversions**: the inversion frequency is `{inv.inversion_frequency*100:.1f}%`. "
               "Check the non-linear decay term or the piecewise thresholds in the density integral; stamina/density "
               "features should not go negative under high rates.")

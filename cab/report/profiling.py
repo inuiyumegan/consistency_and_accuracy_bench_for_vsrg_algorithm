@@ -66,7 +66,7 @@ _PATTERN_DESCRIPTIONS: Dict[str, str] = {
     "jack": "连打 (Jack)",
     "ln": "长条 (LN)",
     "speed": "高速 (Speed)",
-    "stamina": "耐力 (Stamina)",
+    "stamina": "切换 (Stamina)",
     "tech": "技术 (Tech)",
     "unsigned": "未分类 (Unsigned)",
 }

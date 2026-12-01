@@ -67,7 +67,7 @@ pip install -e .
 
 ## 跨算法横评总表
 
-下表为**标准模式（Standard）全域段**的横评成绩：**十八款现役算法 + 两款历史对照变体**（`osu!mania (pre-#24109)`、`osu!mania (holds-fix)`），均在同一份 **1106 张谱面**上评测，横向可比。即使某些算法（如 Daniel）另有官方设计域，standard 模式也不对其做任何数据集裁剪。
+下表为**标准模式（Standard）全域段**的横评成绩：**二十款算法**（其中 `osu!mania (pre-#24109)` 为 tag 2023.815.0、`osu!mania (holds-fix)` 为 LN 修正分支），均在同一份 **1106 张谱面**上评测，横向可比。即使某些算法（如 Daniel）另有官方设计域，standard 模式也不对其做任何数据集裁剪。
 
 再次叠甲，分数仅供横向参考，**ISACC 才是真正有意义的一项**。
 
@@ -99,7 +99,7 @@ pip install -e .
 | [Quaver](https://github.com/Quaver/Quaver) | 28.01 | 33.80 | — | — | 42.98 | 97.33 | 39.81 | 85.42 | 50.22 |
 | [MinaCalc-0.75.0](https://github.com/etternagame/etterna) | 27.99 | 38.14 | 80.45 | 排除 LN、jack | 27.08 | 0.00 | 93.79 | 90.48 | 60.47 |
 
-> **†** = 该模型直接拒绝 LN 谱面，ACC 在更少谱面上计算，与其他行不完全可比；`pre-#24109` / `holds-fix` 为历史对照变体而非现役算法。详见 [§1.9.2](CAB_VA_USAGE_GUIDE.md#192-拒绝-ln-的算法-标记) / [§1.9.6](CAB_VA_USAGE_GUIDE.md#196-历史对照变体)。
+> **†** = 该模型直接拒绝 LN 谱面，ACC 在更少谱面上计算，与其他行不完全可比；`pre-#24109` 取自 tag `2023.815.0`、`holds-fix` 为 LN 修正分支。详见 [§1.9.2](CAB_VA_USAGE_GUIDE.md#192-拒绝-ln-的算法-标记)。
 
 
 ### 原始指标（未百分制）
@@ -146,12 +146,12 @@ pip install -e .
 | **Daniel** | [TheBagelOfMan](https://github.com/TheBagelOfMan) | [TheBagelOfMan/Daniel](https://github.com/TheBagelOfMan/Daniel) |
 | **Companella** | [Leyna (leyna64)](https://github.com/leyna64) | [leyna64/companella](https://github.com/leyna64/companella) |
 | **MinaCalc-0.68.0** | [etternagame](https://github.com/etternagame) | [etternagame/etterna](https://github.com/etternagame/etterna) |
-| **osu!mania (holds-fix)** | [molneya](https://github.com/molneya)（历史对照分支，LN 修正） | [molneya/osu](https://github.com/molneya/osu/tree/holds-fix) |
+| **osu!mania (holds-fix)** | [molneya](https://github.com/molneya)（LN 修正分支） | [molneya/osu](https://github.com/molneya/osu/tree/holds-fix) |
 | **MinaCalc-0.70.0** | [etternagame](https://github.com/etternagame) | [etternagame/etterna](https://github.com/etternagame/etterna) |
 | **YAVSRG-Interlude** | [YAVSRG 团队 / kbackend](https://github.com/YAVSRG) | [YAVSRG/Interlude](https://github.com/YAVSRG/Interlude) |
 | **osu!lazer (Official)** | [ppy / osu! 团队](https://github.com/ppy) | [ppy/osu](https://github.com/ppy/osu) |
 | **MinaCalc-0.72.3** | [etternagame](https://github.com/etternagame) | [etternagame/etterna](https://github.com/etternagame/etterna) |
-| **osu!mania (pre-#24109)** | [ppy / osu! 团队](https://github.com/ppy)（历史对照版本，tag 2023.815.0） | [ppy/osu](https://github.com/ppy/osu) |
+| **osu!mania (pre-#24109)** | [ppy / osu! 团队](https://github.com/ppy)（tag 2023.815.0） | [ppy/osu](https://github.com/ppy/osu) |
 | **MinaCalc-0.74.0** | [etternagame](https://github.com/etternagame) | [etternagame/etterna](https://github.com/etternagame/etterna) |
 | **Quaver** | [Quaver 开发组](https://github.com/Quaver)（Keys 难度处理器 v0.0.5） | [Quaver/Quaver.API](https://github.com/Quaver/Quaver.API) |
 | **MinaCalc-0.75.0** | [etternagame](https://github.com/etternagame) | [etternagame/etterna](https://github.com/etternagame/etterna) |
@@ -162,29 +162,29 @@ pip install -e .
 
 | 算法 | 擅长 | 达标 | 不擅长 |
 | :--- | :--- | :--- | :--- |
-| xdc1 | 叠键 jack (0.79x)、耐力 stamina (0.75x)、技巧 tech (0.77x) | 乱键 speed (1.00x) | 面条 ln (2.37x)、段位 course (1.62x) |
-| Arily | 乱键 speed (0.74x)、耐力 stamina (0.72x) | 叠键 jack (1.16x)、段位 course (1.00x) | 技巧 tech (1.32x)、面条 ln (1.40x) |
-| Star-Rating-Rebirth | 乱键 speed (0.75x)、耐力 stamina (0.75x) | 叠键 jack (1.17x)、段位 course (1.00x) | 技巧 tech (1.35x)、面条 ln (1.36x) |
-| Enissay-Experimental | 耐力 stamina (0.75x) | 叠键 jack (1.05x)、乱键 speed (1.06x)、技巧 tech (1.00x)、段位 course (0.92x) | 面条 ln (1.82x) |
-| Enissay-Test | — | 乱键 speed (0.90x)、耐力 stamina (1.12x)、技巧 tech (1.00x)、段位 course (0.87x) | 叠键 jack (1.59x)、面条 ln (1.59x) |
-| Koishi | 耐力 stamina (0.64x) | 叠键 jack (0.92x)、乱键 speed (0.98x)、技巧 tech (1.02x)、段位 course (1.18x) | — |
-| Mixed | 叠键 jack (0.79x) | 乱键 speed (1.00x)、耐力 stamina (0.83x)、技巧 tech (0.84x) | 面条 ln (2.98x)、段位 course (1.75x) |
-| ISOR | 叠键 jack (0.70x) | 乱键 speed (1.00x)、耐力 stamina (0.91x)、技巧 tech (0.81x) | 面条 ln (7.87x)、段位 course (3.05x) |
-| osu-star-web (Treestar) | 乱键 speed (0.77x)、耐力 stamina (0.66x) | 叠键 jack (1.20x)、技巧 tech (0.91x)、段位 course (1.00x) | 面条 ln (1.54x) |
-| Daniel | 叠键 jack (0.73x)、技巧 tech (0.65x) | 乱键 speed (0.80x)、耐力 stamina (1.00x) | 面条 ln (4.14x)、段位 course (1.48x) |
-| Companella | — | 叠键 jack (0.98x)、乱键 speed (0.84x)、耐力 stamina (0.92x)、技巧 tech (1.00x) | 面条 ln (1.78x)、段位 course (1.36x) |
-| MinaCalc-0.68.0 | — | 叠键 jack (1.00x)、乱键 speed (0.91x)、耐力 stamina (0.99x)、技巧 tech (1.12x) | 面条 ln (4.51x)、段位 course (1.52x) |
-| osu!mania (holds-fix) | 叠键 jack (0.68x)、耐力 stamina (0.69x) | 乱键 speed (1.00x)、技巧 tech (1.11x)、面条 ln (1.15x) | 段位 course (1.21x) |
-| MinaCalc-0.70.0 | — | 叠键 jack (0.83x)、乱键 speed (0.85x)、技巧 tech (0.85x) | 耐力 stamina (1.29x)、面条 ln (3.90x)、段位 course (1.25x) |
-| YAVSRG-Interlude | 叠键 jack (0.79x) | 乱键 speed (0.93x)、耐力 stamina (1.00x)、技巧 tech (1.13x) | 面条 ln (4.01x)、段位 course (1.55x) |
-| osu!lazer (Official) | 叠键 jack (0.65x)、耐力 stamina (0.67x) | 乱键 speed (1.00x)、技巧 tech (1.11x) | 面条 ln (1.21x)、段位 course (1.29x) |
-| MinaCalc-0.72.3 | — | 叠键 jack (1.00x)、乱键 speed (0.91x)、耐力 stamina (1.17x)、技巧 tech (0.94x) | 面条 ln (3.75x)、段位 course (1.35x) |
-| osu!mania (pre-#24109) | 叠键 jack (0.59x)、耐力 stamina (0.59x) | 乱键 speed (1.00x)、技巧 tech (1.07x) | 面条 ln (1.86x)、段位 course (1.59x) |
-| MinaCalc-0.74.0 | 乱键 speed (0.74x)、技巧 tech (0.73x) | 叠键 jack (1.12x)、耐力 stamina (1.00x)、段位 course (1.07x) | 面条 ln (3.00x) |
-| Quaver | 技巧 tech (0.66x) | 耐力 stamina (0.89x)、段位 course (1.00x) | 叠键 jack (1.65x)、乱键 speed (1.30x)、面条 ln (2.31x) |
-| MinaCalc-0.75.0 | — | 乱键 speed (0.85x)、耐力 stamina (1.00x)、技巧 tech (0.81x)、段位 course (1.00x) | 叠键 jack (1.21x)、面条 ln (2.46x) |
+| xdc1 | 叠键 jack (0.79x)、切换 stamina (0.75x)、技巧 tech (0.77x) | 乱键 speed (1.00x) | 面条 ln (2.37x)、段位 course (1.62x) |
+| Arily | 乱键 speed (0.74x)、切换 stamina (0.72x) | 叠键 jack (1.16x)、段位 course (1.00x) | 技巧 tech (1.32x)、面条 ln (1.40x) |
+| Star-Rating-Rebirth | 乱键 speed (0.75x)、切换 stamina (0.75x) | 叠键 jack (1.17x)、段位 course (1.00x) | 技巧 tech (1.35x)、面条 ln (1.36x) |
+| Enissay-Experimental | 切换 stamina (0.75x) | 叠键 jack (1.05x)、乱键 speed (1.06x)、技巧 tech (1.00x)、段位 course (0.92x) | 面条 ln (1.82x) |
+| Enissay-Test | — | 乱键 speed (0.90x)、切换 stamina (1.12x)、技巧 tech (1.00x)、段位 course (0.87x) | 叠键 jack (1.59x)、面条 ln (1.59x) |
+| Koishi | 切换 stamina (0.64x) | 叠键 jack (0.92x)、乱键 speed (0.98x)、技巧 tech (1.02x)、段位 course (1.18x) | — |
+| Mixed | 叠键 jack (0.79x) | 乱键 speed (1.00x)、切换 stamina (0.83x)、技巧 tech (0.84x) | 面条 ln (2.98x)、段位 course (1.75x) |
+| ISOR | 叠键 jack (0.70x) | 乱键 speed (1.00x)、切换 stamina (0.91x)、技巧 tech (0.81x) | 面条 ln (7.87x)、段位 course (3.05x) |
+| osu-star-web (Treestar) | 乱键 speed (0.77x)、切换 stamina (0.66x) | 叠键 jack (1.20x)、技巧 tech (0.91x)、段位 course (1.00x) | 面条 ln (1.54x) |
+| Daniel | 叠键 jack (0.73x)、技巧 tech (0.65x) | 乱键 speed (0.80x)、切换 stamina (1.00x) | 面条 ln (4.14x)、段位 course (1.48x) |
+| Companella | — | 叠键 jack (0.98x)、乱键 speed (0.84x)、切换 stamina (0.92x)、技巧 tech (1.00x) | 面条 ln (1.78x)、段位 course (1.36x) |
+| MinaCalc-0.68.0 | — | 叠键 jack (1.00x)、乱键 speed (0.91x)、切换 stamina (0.99x)、技巧 tech (1.12x) | 面条 ln (4.51x)、段位 course (1.52x) |
+| osu!mania (holds-fix) | 叠键 jack (0.68x)、切换 stamina (0.69x) | 乱键 speed (1.00x)、技巧 tech (1.11x)、面条 ln (1.15x) | 段位 course (1.21x) |
+| MinaCalc-0.70.0 | — | 叠键 jack (0.83x)、乱键 speed (0.85x)、技巧 tech (0.85x) | 切换 stamina (1.29x)、面条 ln (3.90x)、段位 course (1.25x) |
+| YAVSRG-Interlude | 叠键 jack (0.79x) | 乱键 speed (0.93x)、切换 stamina (1.00x)、技巧 tech (1.13x) | 面条 ln (4.01x)、段位 course (1.55x) |
+| osu!lazer (Official) | 叠键 jack (0.65x)、切换 stamina (0.67x) | 乱键 speed (1.00x)、技巧 tech (1.11x) | 面条 ln (1.21x)、段位 course (1.29x) |
+| MinaCalc-0.72.3 | — | 叠键 jack (1.00x)、乱键 speed (0.91x)、切换 stamina (1.17x)、技巧 tech (0.94x) | 面条 ln (3.75x)、段位 course (1.35x) |
+| osu!mania (pre-#24109) | 叠键 jack (0.59x)、切换 stamina (0.59x) | 乱键 speed (1.00x)、技巧 tech (1.07x) | 面条 ln (1.86x)、段位 course (1.59x) |
+| MinaCalc-0.74.0 | 乱键 speed (0.74x)、技巧 tech (0.73x) | 叠键 jack (1.12x)、切换 stamina (1.00x)、段位 course (1.07x) | 面条 ln (3.00x) |
+| Quaver | 技巧 tech (0.66x) | 切换 stamina (0.89x)、段位 course (1.00x) | 叠键 jack (1.65x)、乱键 speed (1.30x)、面条 ln (2.31x) |
+| MinaCalc-0.75.0 | — | 乱键 speed (0.85x)、切换 stamina (1.00x)、技巧 tech (0.81x)、段位 course (1.00x) | 叠键 jack (1.21x)、面条 ln (2.46x) |
 
-> **共性观察**：21 个算法中 20 个最弱项是面条（ln）；段位组曲（course）有 11 个不达标；技巧（tech）全员达标。
+> **共性观察**：21 个算法中 20 个最弱项是面条（ln）；段位（course）有 11 个不达标；技巧（tech）全员达标。
 
 ### 领域适配画像
 
@@ -269,7 +269,7 @@ samples/4k/         # 4K 基准样本集（1106 张谱面 + uuzs_bench.csv 真�
 tests/              # 单元测试
 ```
 
-样本集按键型分类：叠键 `jack`、面条 `ln`、乱键 `speed`、耐力 `stamina`、技巧 `tech`，另含段位组曲目录 `course` 与未分类的新手段位单曲目录 `unsigned`（键型记为 `Unsigned`）。
+样本集按键型分类：叠键 `jack`、面条 `ln`、乱键 `speed`、切换 `stamina`、技巧 `tech`，另含段位目录 `course` 与未分类的新手段位单曲目录 `unsigned`（键型记为 `Unsigned`）。
 
 ## 评测产物
 

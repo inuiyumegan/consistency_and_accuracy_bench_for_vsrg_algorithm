@@ -275,7 +275,7 @@ TIER_TITLE_EN = {
 PATTERN_CN = {
     "jack": "叠键",
     "speed": "乱键",
-    "stamina": "耐力",
+    "stamina": "切换",
     "tech": "技巧",
     "ln": "面条",
     "course": "段位",

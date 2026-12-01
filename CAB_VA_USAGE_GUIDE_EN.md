@@ -117,15 +117,6 @@ ISACC is that subset converted with **exactly the same** scoring standard as ACC
 
 `unsigned` is the catch-all for unclassified patterns, holding only 12 beginner-tier charts. It is pinned at the `course` level (0.05) so that a 1% bucket cannot dominate the total through an inflated fallback weight; per-family `xxx-unsigned` buckets (e.g. `speed-unsigned`) likewise count as 1 in the 3:1 rule of §1.10.2.
 
-#### 1.9.6 Historical reference variants
-
-`osu!mania (pre-#24109)` and `osu!mania (holds-fix)` are **not current algorithms**; they sit in the table to quantify what a single LN-related correction changed:
-
-- **pre-#24109**: built from ppy/osu tag `2023.815.0`, i.e. the official mania algorithm **before** `ppy/osu#24109` (LN value scaling, merged 2023-08-17). Its LN charts read about **+0.32★** higher on average (up to +1.20★), while rice charts are essentially unchanged.
-- **holds-fix**: `molneya/osu` branch `holds-fix`, i.e. the LN hold-window correction applied on top of that fix.
-
----
-
 ### 1.10 Two-Marginal Balance: full derivation
 
 The README keeps only the conclusion; the derivation is here.

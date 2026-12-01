@@ -89,7 +89,7 @@ Dan - Pre-v1  <  sample v3  <  sample v2  <  v2  <  v1  <  pre-v1  <  extra.Dan 
 
 ## 跨来源重复的确凿判据
 
-主库 `course/` 里的 REFORM 段位课（Thaumiel 版）与 staging 的 REFORM 包（DDMythical 版）
+主库 `course/` 里的 REFORM 段位（Thaumiel 版）与 staging 的 REFORM 包（DDMythical 版）
 **内容完全相同**——同样的音符数、时长、间隔模式。这类共 11 张，
 按规则 1 删 staging 版，保留主库 `course/` 版。
 

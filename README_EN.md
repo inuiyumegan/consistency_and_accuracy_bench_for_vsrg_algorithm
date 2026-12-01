@@ -67,7 +67,7 @@ The benchmark ships without any algorithm. Point it at one in either way:
 
 ## Cross-Algorithm Scoreboard
 
-The table below is the **standard-mode, all-range** cross-benchmark: **eighteen current algorithms plus two historical reference variants** (`osu!mania (pre-#24109)`, `osu!mania (holds-fix)`), all evaluated over the same **1106-beatmap** dataset, so the rows are directly comparable; even where an algorithm has a narrower official design domain (Daniel, for instance), standard mode applies no dataset trimming.
+The table below is the **standard-mode, all-range** cross-benchmark: **twenty algorithms** (`osu!mania (pre-#24109)` built from tag 2023.815.0, `osu!mania (holds-fix)` an LN-fix branch), all evaluated over the same **1106-beatmap** dataset, so the rows are directly comparable; even where an algorithm has a narrower official design domain (Daniel, for instance), standard mode applies no dataset trimming.
 
 Again, the composite scores are for horizontal reference only — **ISACC is the metric that truly matters**.
 
@@ -99,7 +99,7 @@ Abbreviations: **ACC** Ground-Truth Accuracy, **ISACC** In-Scope Accuracy, **SCP
 | [Quaver](https://github.com/Quaver/Quaver) | 28.01 | 33.80 | — | — | 42.98 | 97.33 | 39.81 | 85.42 | 50.22 |
 | [MinaCalc-0.75.0](https://github.com/etternagame/etterna) | 27.99 | 38.14 | 80.45 | Excl. LN, jack | 27.08 | 0.00 | 93.79 | 90.48 | 60.47 |
 
-> **†** = the model refuses LN charts outright, so its ACC covers fewer charts and is not directly comparable; `pre-#24109` / `holds-fix` are historical reference variants rather than current algorithms. See [§1.9.2](CAB_VA_USAGE_GUIDE_EN.md#192-algorithms-that-refuse-ln-the-mark) / [§1.9.6](CAB_VA_USAGE_GUIDE_EN.md#196-historical-reference-variants).
+> **†** = the model refuses LN charts outright, so its ACC covers fewer charts and is not directly comparable; `pre-#24109` is built from tag `2023.815.0`, `holds-fix` is an LN-fix branch. See [§1.9.2](CAB_VA_USAGE_GUIDE_EN.md#192-algorithms-that-refuse-ln-the-mark).
 
 ### Raw metrics (pre-normalisation)
 
@@ -145,12 +145,12 @@ Abbreviations: **ACC** Ground-Truth Accuracy, **ISACC** In-Scope Accuracy, **SCP
 | **Daniel** | [TheBagelOfMan](https://github.com/TheBagelOfMan) | [TheBagelOfMan/Daniel](https://github.com/TheBagelOfMan/Daniel) |
 | **Companella** | [Leyna (leyna64)](https://github.com/leyna64) | [leyna64/companella](https://github.com/leyna64/companella) |
 | **MinaCalc-0.68.0** | [etternagame](https://github.com/etternagame) | [etternagame/etterna](https://github.com/etternagame/etterna) |
-| **osu!mania (holds-fix)** | [molneya](https://github.com/molneya) (Historical branch, LN fix) | [molneya/osu](https://github.com/molneya/osu/tree/holds-fix) |
+| **osu!mania (holds-fix)** | [molneya](https://github.com/molneya) (LN fix branch) | [molneya/osu](https://github.com/molneya/osu/tree/holds-fix) |
 | **MinaCalc-0.70.0** | [etternagame](https://github.com/etternagame) | [etternagame/etterna](https://github.com/etternagame/etterna) |
 | **YAVSRG-Interlude** | [YAVSRG Team / kbackend](https://github.com/YAVSRG) | [YAVSRG/Interlude](https://github.com/YAVSRG/Interlude) |
 | **osu!lazer (Official)** | [ppy / osu! team](https://github.com/ppy) | [ppy/osu](https://github.com/ppy/osu) |
 | **MinaCalc-0.72.3** | [etternagame](https://github.com/etternagame) | [etternagame/etterna](https://github.com/etternagame/etterna) |
-| **osu!mania (pre-#24109)** | [ppy / osu! team](https://github.com/ppy) (Historical reference, tag 2023.815.0) | [ppy/osu](https://github.com/ppy/osu) |
+| **osu!mania (pre-#24109)** | [ppy / osu! team](https://github.com/ppy) (tag 2023.815.0) | [ppy/osu](https://github.com/ppy/osu) |
 | **MinaCalc-0.74.0** | [etternagame](https://github.com/etternagame) | [etternagame/etterna](https://github.com/etternagame/etterna) |
 | **Quaver** | [Quaver team](https://github.com/Quaver) (Keys difficulty processor v0.0.5) | [Quaver/Quaver.API](https://github.com/Quaver/Quaver.API) |
 | **MinaCalc-0.75.0** | [etternagame](https://github.com/etternagame) | [etternagame/etterna](https://github.com/etternagame/etterna) |
