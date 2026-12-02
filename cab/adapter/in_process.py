@@ -35,11 +35,13 @@ class InProcessAdapter(BaseAdapter):
         #: Import root the worker must prepend to sys.path before rebuilding
         #: this adapter. Set by the registry; None means "already importable".
         self.python_path: Optional[str] = None
+        #: Constructor options supplied by the registry, after substitution.
+        self._registry_options: dict[str, Any] = {}
 
     # -- subclass contract ---------------------------------------------------
 
     def _load(self) -> Any:
-        """Import and return the algorithm module. Called once by __init__."""
+        """Import and return the algorithm module from the subclass constructor."""
         raise NotImplementedError
 
     def _infer(self, path: str) -> float:
@@ -57,9 +59,10 @@ class InProcessAdapter(BaseAdapter):
     def worker_kwargs(self) -> dict:
         """Return the constructor arguments a worker needs to rebuild this.
 
-        Must be picklable. The default carries nothing, so a subclass that is
-        configured purely by its own defaults needs no override; one that takes
-        a path or a flag should return exactly those.
+        Must be picklable. Registry options are carried automatically, so an
+        override is only needed for additional or updated constructor state,
+        or for adapters constructed directly in Python. These values override
+        matching registry options.
         """
         return {}
 
@@ -67,6 +70,7 @@ class InProcessAdapter(BaseAdapter):
         """Everything the worker needs to rebuild this adapter."""
         return {
             "python_path": self.python_path,
+            **self._registry_options,
             **self.worker_kwargs(),
         }
 

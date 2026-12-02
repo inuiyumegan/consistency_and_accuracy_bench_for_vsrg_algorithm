@@ -62,7 +62,7 @@ VERDICT_LABELS_EN: Dict[str, str] = {
 }
 
 _PATTERN_DESCRIPTIONS: Dict[str, str] = {
-    "course": "长曲马拉松 / 段位组曲",
+    "course": "段位 (Course)",
     "jack": "连打 (Jack)",
     "ln": "长条 (LN)",
     "speed": "高速 (Speed)",
@@ -85,7 +85,7 @@ _PATTERN_ORDER: tuple[str, ...] = (
 
 
 _PATTERN_DESCRIPTIONS_EN: Dict[str, str] = {
-    "course": "marathon / dan course",
+    "course": "dan course",
     "jack": "jacks / chordjacks",
     "ln": "long notes",
     "speed": "high-speed streams",

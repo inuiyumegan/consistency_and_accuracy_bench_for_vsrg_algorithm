@@ -5,7 +5,6 @@ from __future__ import annotations
 import argparse
 import json
 import os
-import shutil
 import sys
 import time
 from pathlib import Path
@@ -84,7 +83,12 @@ def build_parser() -> argparse.ArgumentParser:
         "-m",
         choices=["quick", "standard", "full"],
         default="standard",
-        help="Benchmark preset: standard (default, 100%% full dataset across all dimensions), quick (fast sampling check for dev), full (100 rate steps)",
+        help=(
+            "Benchmark preset: standard (default, full accuracy dataset; up to "
+            "300 stratified perturbation samples), quick (up to 120 accuracy "
+            "and 40 perturbation samples), full (full accuracy and eligible "
+            "perturbation datasets, denser rate grid)"
+        ),
     )
     run_parser.add_argument(
         "--scale",
@@ -108,7 +112,7 @@ def build_parser() -> argparse.ArgumentParser:
         "-w",
         type=int,
         default=None,
-        help="Number of parallel worker processes (default: CPU cores count)",
+        help="Number of parallel worker processes (default: 4)",
     )
     run_parser.add_argument(
         "--rate-step",
@@ -241,33 +245,6 @@ def build_parser() -> argparse.ArgumentParser:
     )
 
     return parser
-
-
-def _report_dan_overlay_msd(root_dir: Path) -> None:
-    """Warn when Dan-Overlay's msd.exe cannot be executed on this host.
-
-    Dan-Overlay ships only ``tools/bin/msd.exe``.  On Linux it must go through
-    Wine; without Wine the bridge returns ``None`` and the adapter silently
-    falls back to the pure-ONNX ``sr``, so the algorithm's readings change with
-    no error anywhere.  The check runs in the parent process because the
-    persistent server's stderr is discarded.
-    """
-    if sys.platform.startswith("win"):
-        return
-    exe = root_dir / "test_algorithms" / "Dan-Overlay" / "tools" / "bin" / "msd.exe"
-    native = exe.with_suffix("")
-    if native.is_file():
-        print(f"[cab] Dan-Overlay MSD runtime: native {native}")
-        return
-    wine = shutil.which("wine64") or shutil.which("wine")
-    if wine is None:
-        sys.stderr.write(
-            "[cab] WARNING: Dan-Overlay needs Wine to run msd.exe and none was "
-            "found. It falls back to the pure-ONNX sr, so these readings are "
-            "NOT comparable with a Wine-enabled run.\n"
-        )
-    else:
-        print(f"[cab] Dan-Overlay MSD runtime: {wine} {exe}")
 
 
 def _scope_export_kwargs(result, scope_source=None) -> dict:

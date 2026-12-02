@@ -9,9 +9,13 @@ Absolute scoring standard (0 - 100 points, logarithmic decade decay)::
 
     Score = clip(100.0 - 25.0 * log10(max(1.0, v / 0.015)), 0.0, 100.0)
 
-Cross-machine scoring uses the Hill curve on ``rho = v_algo / v_baseline``::
+Cross-machine scoring uses an anchored Hill curve on
+``rho = v_algo / v_baseline``::
 
-    score = 100 / (1 + (rho / 386.25) ** 0.2886)
+    score = 100 / (1 + k * rho ** gamma),   k = 100 / 90.0 - 1
+
+with ``gamma = 0.65`` and the baseline itself pinned at 90 rather than 100,
+so a genuinely faster algorithm still has headroom above it.
 
 Data policy:
 
@@ -83,7 +87,7 @@ def calculate_speed_score_relative(ratio: float) -> float:
 
     Three properties, all deliberate:
 
-    * ``score(1) == anchor`` (88).  The reference sits below full marks, so
+    * ``score(1) == anchor`` (90).  The reference sits below full marks, so
       there is headroom above it and being faster than MinaCalc is worth
       something.
     * ``score -> 100`` only as ``ratio -> 0``, i.e. zero elapsed time.  Full

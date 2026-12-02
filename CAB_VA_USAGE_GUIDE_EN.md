@@ -38,7 +38,7 @@ CAB-VA is an industrial-grade, multi-dimensional quantitative benchmark framewor
 5. **Dimension 5: Computation Speed & Cost (discount β 5%)**
    - Evaluates compute cost in ms/s (compute milliseconds per music second). The absolute number is **not comparable across machines**, so every run re-runs MinaCalc on the same probe set right after the algorithm and scores the ratio $\rho = v_{\text{algo}} / v_{\text{MinaCalc}}$:
      $$\text{SP} = \frac{100}{1 + k \cdot \rho^{0.65}}, \qquad k = \frac{100}{90} - 1$$
-     Anchors: same speed as the same-session MinaCalc ($\rho \approx 1$) scores about **85 points**; 100x slower ($\rho = 100$) about **60**; 100 points is the "instant" asymptote and is never reachable. Because scoring is relative, changing machines does not reorder the algorithms.
+     Anchors: same speed as the same-session MinaCalc ($\rho = 1$) scores **90 points**; 100x slower ($\rho = 100$) about **31.09**; 100 points is the "instant" asymptote and is never reachable. Because scoring is relative, changing machines does not reorder the algorithms.
    - **Sample rule**: 33 dan-course marathons, measured **serially on a single worker** and reduced by median (JSON `median_speed_ms_per_s`); short charts are excluded and the value does not depend on `--workers`.
 6. **Dimension 6: Anti-Jitter Perturbation Robustness (discount β 5%)**
    - **OD-Adaptive Microscopic Timing Jitter**: timing perturbation bounds adapt dynamically to the chart's OD hit window ($W_{300}(\text{OD}) = 64.0 - 3.0 \times \text{OD}$ ms). The per-note jitter cap is set to $\text{max\_ms} = 0.25 \times W_{300}(\text{OD})$ (OD7~10 corresponds to $9.1\sim 10.8\text{ ms}$), with $\sigma = 0.55\times\text{max\_ms}$ and symmetric midpoint collision constraints between adjacent notes. The micro-jitter falls strictly within the player's 300 judgement window, leaving subjective playfeel completely unchanged; a robust algorithm should leave the reading unchanged ($r^* \approx 1$).
@@ -207,15 +207,17 @@ Lookup order and the two entry kinds: §5.1.2.
 
 | Mode | Sample | Use | Typical time |
 | :--- | :--- | :--- | :--- |
-| `quick` | stratified sample | development, verifying the integration works | tens of seconds |
-| `standard` | all 1106 charts | the published, comparable numbers | minutes to tens of minutes |
-| `full` | all charts + denser rate grid | investigating rate inversion | longest |
+| `quick` | up to 120 ACC charts and 40 perturbation charts, both stratified | development, verifying the integration works | tens of seconds |
+| `standard` | all 1106 ACC charts; up to 300 stratified perturbation charts | the published, comparable numbers | minutes to tens of minutes |
+| `full` | all ACC charts and all eligible perturbation charts, with a denser rate grid | investigating rate inversion | longest |
+
+Rate, jitter and short-LN injection candidates exclude `course` and `ln`. SP uses its own 33-chart dan-course probe; hold and arrangement capability gates use separate probes.
 
 ```bash
 # Development: stratified sample, results in under a minute
 ./cab_run.sh run --algorithm myalgo --mode quick --output-dir results_quick
 
-# Publication: full dataset, four-tier report
+# Publication: full ACC dataset, stratified perturbations, four-tier report
 ./cab_run.sh run --algorithm myalgo --mode standard --output-dir results_myalgo_standard
 ```
 
@@ -453,10 +455,12 @@ myalgo:
   python_path: /path/to/import/root
   class: my_algo.adapter:MyAdapter
   options:
-    model_path: models/default.bin
+    model_path: "{adapter_dir}/models/default.bin"
 ```
 
-`MyAdapter` extends `cab.adapter.in_process.InProcessAdapter` and implements `_load()` (import the model) and `_infer(path)` (return the raw reading), overriding `_adjust()` when a scale conversion is needed.
+`MyAdapter` extends `cab.adapter.in_process.InProcessAdapter`. Its constructor accepts `scale_type` and the arguments in `options`, calls the base constructor, and calls `_load()` to load the model. Implement `_infer(path)` to return the raw reading, overriding `_adjust()` when a scale conversion is needed.
+
+After placeholder substitution, registry `options` are automatically passed to both the parent and the workers. For adapters constructed directly in Python, or for additional or updated constructor state, override `worker_kwargs()` to return picklable arguments; its values take precedence over matching registry `options`.
 
 Placeholders are substituted at load time:
 

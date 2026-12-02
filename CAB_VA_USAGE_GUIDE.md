@@ -39,7 +39,7 @@ CAB-VA 是针对下落式定轨音游（VSRG，如 osu!mania、Malody、BMS、Et
 5. **维度五：算法计算速度与算力开销 (Computation Speed, 折扣 β 5%)**
    - 评估算法计算单位为 $\text{ms/s}$（计算毫秒数 / 谱面音乐秒数）。**绝对值不可跨机器比较**，因此每次评测都会在同一批探针上紧接着再跑一遍 MinaCalc 作为基线，用比值 $\rho = v_{\text{algo}} / v_{\text{MinaCalc}}$ 打分：
      $$\text{SP} = \frac{100}{1 + k \cdot \rho^{0.65}}, \qquad k = \frac{100}{90} - 1$$
-     锚点：与同批 MinaCalc 同速（$\rho \approx 1$）约 **85 分**，慢 100 倍（$\rho = 100$）约 **60 分**；100 分是「瞬间完成」的渐近线、永不可达。由于打分基于相对倍数，换机器不会改变算法之间的排序。
+     锚点：与同批 MinaCalc 同速（$\rho = 1$）为 **90 分**，慢 100 倍（$\rho = 100$）约 **31.09 分**；100 分是「瞬间完成」的渐近线、永不可达。由于打分基于相对倍数，换机器不会改变算法之间的排序。
    - **样本规则**：33 张段位，**串行单 worker** 探测取中位数（JSON 的 `median_speed_ms_per_s`）；不含短谱，也不受 `--workers` 并发度影响。
 6. **维度六：抗微观时钟抖动鲁棒性 (Anti-Jitter Perturbation, 折扣 β 5%)**
    - **OD 自适应微观时序抖动**：将抖动范围绑定到谱面的 OD 判定窗（$W_{300}(\text{OD}) = 64.0 - 3.0 \times \text{OD}$ ms），单键时间扰动上限设为 $\text{max\_ms} = 0.25 \times W_{300}(\text{OD})$（OD7~10 对应 $9.1\sim 10.8\text{ ms}$），$\sigma = 0.55\times\text{max\_ms}$，并在相邻单键中点建立对称防碰撞界限。微抖动严格落在玩家一级/二级 300 判定窗内，主观手感完全不变，优秀的算法在此项应保持读数不变（$r^* \approx 1$）。
@@ -211,15 +211,17 @@ export CAB_ALGORITHMS=/path/to/algorithms.yaml
 
 | 模式 | 样本量 | 用途 | 典型耗时 |
 | :--- | :--- | :--- | :--- |
-| `quick` | 分层抽样 | 开发调试、验证接入是否成功 | 数十秒 |
-| `standard` | 全量 1106 张 | 正式评测，产出可比较的榜单数字 | 数分钟至数十分钟 |
-| `full` | 全量 + 更密的倍速网格 | 细查倍速倒吸 | 最长 |
+| `quick` | ACC 最多 120 张；扰动最多 40 张，均分层抽样 | 开发调试、验证接入是否成功 | 数十秒 |
+| `standard` | ACC 全量 1106 张；扰动最多 300 张分层样本 | 正式评测，产出可比较的榜单数字 | 数分钟至数十分钟 |
+| `full` | ACC 全量；扰动覆盖全部符合条件的谱面，并使用更密的倍速网格 | 细查倍速倒吸 | 最长 |
+
+倍速、抖动与短面注入的候选谱面均排除 `course` 和 `ln`。SP 单独使用 33 张段位探针，长押与排列能力门控另有专用探针。
 
 ```bash
 # 开发调试：分层抽样，几十秒出结果
 ./cab_run.sh run --algorithm myalgo --mode quick --output-dir results_quick
 
-# 正式评测：全量、四档位联合报告
+# 正式评测：ACC 全量、扰动分层抽样、四档位联合报告
 ./cab_run.sh run --algorithm myalgo --mode standard --output-dir results_mysalgo_standard
 ```
 
@@ -447,10 +449,12 @@ myalgo:
   python_path: /path/to/import/root
   class: my_algo.adapter:MyAdapter
   options:
-    model_path: models/default.bin
+    model_path: "{adapter_dir}/models/default.bin"
 ```
 
-`MyAdapter` 需继承 `cab.adapter.in_process.InProcessAdapter`，实现 `_load()`（导入模型）与 `_infer(path)`（返回原始读数），必要时覆盖 `_adjust()` 做标尺换算。
+`MyAdapter` 需继承 `cab.adapter.in_process.InProcessAdapter`，在构造函数中接收 `scale_type` 与 `options` 对应的参数、调用父类构造函数，并调用 `_load()` 加载模型。实现 `_infer(path)` 返回原始读数，必要时覆盖 `_adjust()` 做标尺换算。
+
+注册表的 `options` 会在占位符替换后自动传给主进程与 worker。若直接用 Python 构造适配器，或初始化后还需补充、更新构造参数，可覆盖 `worker_kwargs()` 返回可序列化的参数字典；它的同名参数优先于注册表 `options`。
 
 占位符在加载时替换：
 

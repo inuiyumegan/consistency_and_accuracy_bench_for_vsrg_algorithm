@@ -30,6 +30,9 @@
 #     python_path: .
 #     class: my_algo.adapter:MyAdapter
 #     options:
-#       model_path: models/default.bin
+#       model_path: "{adapter_dir}/models/default.bin"
+#
+# In-process options are passed to the parent and workers automatically.
+# An adapter's worker_kwargs() may add or override constructor arguments.
 #
 # Run `cab run --algorithm <name>` once an entry exists.

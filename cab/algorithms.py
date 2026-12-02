@@ -41,6 +41,7 @@ from __future__ import annotations
 
 import os
 import sys
+from copy import deepcopy
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -117,7 +118,12 @@ class Entry:
             import importlib
 
             cls = getattr(importlib.import_module(module_name), class_name)
-            adapter = cls(scale_type=self.scale, **self._substitute_deep(self.options))
+            options = self._substitute_deep(self.options)
+            # Constructors may consume or mutate nested options. Keep the
+            # original values so spawned workers use the same configuration.
+            worker_options = deepcopy(options)
+            adapter = cls(scale_type=self.scale, **options)
+            adapter._registry_options = worker_options  # type: ignore[attr-defined]
             # The worker process is forked from a fresh interpreter and does not
             # inherit this process's sys.path, so the import root has to travel
             # with the adapter.
@@ -127,12 +133,11 @@ class Entry:
 
 
 def _candidate_files() -> List[Path]:
-    files: List[Path] = []
+    files: List[Path] = [PACKAGED]
     env = os.environ.get("CAB_ALGORITHMS")
     if env:
         files.append(Path(env).expanduser())
     files.append(Path.home() / ".config" / "cab" / "algorithms.yaml")
-    files.append(PACKAGED)
     return files
 
 
