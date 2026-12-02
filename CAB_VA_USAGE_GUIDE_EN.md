@@ -73,7 +73,7 @@ The README tables carry a one-line pointer each; the full conventions live here.
 
 #### 1.9.1 Dataset snapshot
 
-Every number in the scoreboard (ISACC included) comes from **one batch** of standard-mode runs. The current batch is **1106 charts**, produced by 21 algorithms. ISACC is re-derived by `selfcheck/scripts/refresh_isacc.py` from each run's `predictions.csv` — calibration anchors are **re-fitted inside the declared scope**, and the structural-inversion penalty is **recomputed from those in-scope anchors** (never inherited from the full run: once a declaration removes the charts responsible for a dip, the in-scope anchor sequence is usually close to monotonic, so reusing the full-run penalty would charge the same defect twice).
+Every number in the scoreboard (ISACC included) comes from **one batch** of standard-mode runs. The current batch is **1106 charts**, produced by 21 algorithms. ISACC is re-derived from each run's `predictions.csv` by a maintainer-only offline script (it lives in the private `selfcheck` submodule) — calibration anchors are **re-fitted inside the declared scope**, and the structural-inversion penalty is **recomputed from those in-scope anchors** (never inherited from the full run: once a declaration removes the charts responsible for a dip, the in-scope anchor sequence is usually close to monotonic, so reusing the full-run penalty would charge the same defect twice).
 
 "Excl. LN" excludes LN **content**, i.e. `pattern = ln` together with the LN dan courses (`pattern = course` / `subPattern = ln course`).
 

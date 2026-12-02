@@ -29,8 +29,19 @@ from cab.report.metric_ledger import export_metric_ledger  # noqa: E402
 from cab.report.probe_ledger import export_rate_curves_csv  # noqa: E402
 
 
+#: The offline rescore tool lives in the private `selfcheck` submodule, which a
+#: fresh clone of the public repository does not populate. Two tests below drive
+#: that tool end-to-end; they are skipped rather than failed when it is absent,
+#: so a public checkout still gets a green suite.
+RESCORE_TOOL = ROOT / "selfcheck/tools/rescore_from_ledger.py"
+needs_rescore_tool = pytest.mark.skipif(
+    not RESCORE_TOOL.exists(),
+    reason="requires the private selfcheck submodule (rescore_from_ledger.py)",
+)
+
+
 def _load_rescore_module():
-    path = ROOT / "selfcheck/tools/rescore_from_ledger.py"
+    path = RESCORE_TOOL
     spec = importlib.util.spec_from_file_location("rescore_from_ledger", path)
     module = importlib.util.module_from_spec(spec)
     assert spec.loader is not None
@@ -120,6 +131,7 @@ def ledger_dir(tmp_path: Path) -> Path:
     return tmp_path
 
 
+@needs_rescore_tool
 def test_ledger_reproduces_every_dimension(ledger_dir: Path):
     rescore = _load_rescore_module()
     ledger = rescore.Ledger(ledger_dir)
@@ -150,6 +162,7 @@ def test_empty_run_writes_no_ledger(tmp_path: Path):
     assert export_metric_ledger(empty, tmp_path) == []
 
 
+@needs_rescore_tool
 def test_ledger_replays_a_refused_probe_as_zero(tmp_path: Path):
     """A probe that submitted charts and got none back must replay as 0, not N/A.
 
