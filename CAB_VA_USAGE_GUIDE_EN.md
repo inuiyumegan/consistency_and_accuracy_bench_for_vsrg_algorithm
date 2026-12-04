@@ -79,7 +79,9 @@ Every number in the scoreboard (ISACC included) comes from **one batch** of stan
 
 #### 1.9.2 Algorithms that refuse LN (the † mark)
 
-A name carrying † **refuses LN charts outright** (it throws instead of returning a number), so its ACC is computed over fewer charts and is **not directly comparable** with the rest.
+A name carrying † **refuses LN charts outright** (it throws instead of returning a number), so its ACC is computed over fewer charts.
+
+**Since 2026-12-04 that shortfall is no longer free**: ACC is multiplied by the pattern-coverage discount (see [§1.10.4](#1104-pattern-coverage-discount-2026-12-04)), so a refused bucket costs its weight. A † row is therefore **scored on the same footing** as the rest and can be compared directly; † survives only as the factual note that refusals occur.
 
 **"Declaring an LN-free scope" and "refusing LN" are different things**:
 
@@ -143,6 +145,30 @@ Inside a pattern, every classified sub-pattern counts **3** and the `Unsigned` c
 #### 1.10.3 Why not the global RMSE
 
 The global RMSE is a sample-count-weighted aggregate, so the library's composition drives the score directly: a heavily populated pattern (e.g. `jack` at 258 charts) has its error amplified, while a sparse one (`unsigned`, 12 charts) barely moves the total even when it is completely wrong. Fixed pattern + sub-pattern weights remove that dependence, closing the "farm the biggest pattern" loophole and giving small buckets the attention they deserve.
+
+#### 1.10.4 Pattern-coverage discount (2026-12-04)
+
+The RMSEs above are computed over the charts the algorithm **actually answered**. A refused chart disappears before it reaches the statistics — `predictions.csv` simply has no row for it — which made "skip the subject you cannot play" free. The textbook case is a whole-bucket refusal: an algorithm that scores Rice fine but throws on holds drops all 101 LN charts and still posts a near-perfect $\rho$ over the remaining four patterns.
+
+So the score carries an extra **pattern-coverage** factor:
+
+$$\text{coverage} = \frac{\sum_{p} w_p \cdot \dfrac{n_p^{eval}}{n_p^{expect}}}{\sum_{p} w_p}, \qquad \text{ACC} = \Big(60\rho^2 + 40e^{-1.2\max(0, wRMSE-0.3)} - \text{penalty}\Big) \times \text{coverage}$$
+
+where $w_p$ reuses the very same pattern weights as §1.10.2 (jack/speed/stamina/tech 0.20 each, ln 0.15, course 0.05, unsigned 0.05), $n^{expect}$ is how many charts the run *intended* to evaluate and $n^{eval}$ how many entered the statistics. The sum runs only over buckets **present in the dataset**, so a library that simply lacks a pattern is never mistaken for a refusal.
+
+**Why linear rather than $\text{coverage}^2$**: $w_p$ is already a prior on how representative each pattern is, so missing a 0.15 bucket costs 15% by construction. Stacking an arbitrary exponent on top would be an unjustified second sharpening and would drift into "tune the exponent until the ranking looks right".
+
+**Where it applies**:
+
+| Reading | Coverage applied | Why |
+| :--- | :---: | :--- |
+| ACC backbone | **yes** | a refusal means unanswered, and it should cost that bucket's weight |
+| ISACC (in-scope secondary reading) | no | an in-scope declaration already means "part of the library is out of bounds" |
+| sub-tier ACC | no | a sub-tier is a re-reading of an existing slice; charging twice penalises one defect twice |
+
+`coverage` and its per-bucket detail `coverage_counts` are written to both JSON and the report. Historical artefacts recorded before the field existed carry `null` and are not discounted, so old results stay readable.
+
+Measured on the 2026-12-04 batch (21 algorithms): only Koishi falls below 100% — `ln 0/101`, `course 154/178`, `unsigned 10/12`, $\text{coverage}=0.8428$, ACC 91.48 → 77.04, total 72.92 → 61.40. The other 20 all sit at 1.0000 and are untouched.
 
 ---
 
@@ -774,7 +800,7 @@ Where it appears:
 - **JSON**: the top-level `declared_scope` field (`in_scope_accuracy` carries `calibrated_rmse` / `global_mae` / `spearman_rho` / `mean_wtd` / `weighted_stratified_rmse` / `sample_count` / **`score`** / **`macro_severity`** / **`macro_penalty`**; the whole block is `null` when nothing is declared);
 - **Per-map CSV**: the `ndinscope` / `deltainscope` / `deltaAbsinscope` columns (`NaN` outside the scope; see §6.3).
 
-> **Definition of the in-scope 0–100 score (`score`)**: **exactly the same formula** as the ACC dimension — `60·ρ² + 40·exp(−1.2·max(0, wRMSE − 0.3))` — minus the structural-inversion penalty. Two things differ: (1) only in-scope charts are fitted and scored (anchors re-fitted independently); and (2) the inversion severity **S is recomputed from the in-scope anchors** and **never inherited from the full run** — once a declaration removes the charts responsible for a dip, the in-scope anchor sequence is usually close to monotonic, so reusing the full-run penalty would charge the same defect twice (measured on Dan-Overlay: full-run S = 0.160 → −14.40; in-scope S = 0.003 → −0.24). The column is therefore directly comparable with ACC without double-charging.
+> **Definition of the in-scope 0–100 score (`score`)**: **exactly the same formula** as the ACC dimension — `60·ρ² + 40·exp(−1.2·max(0, wRMSE − 0.3))` — minus the structural-inversion penalty (**without** the pattern-coverage factor: an in-scope declaration already means "part of the library is out of bounds", so charging coverage again would contradict the declaration; see §1.10.4). Two things differ: (1) only in-scope charts are fitted and scored (anchors re-fitted independently); and (2) the inversion severity **S is recomputed from the in-scope anchors** and **never inherited from the full run** — once a declaration removes the charts responsible for a dip, the in-scope anchor sequence is usually close to monotonic, so reusing the full-run penalty would charge the same defect twice (measured on Dan-Overlay: full-run S = 0.160 → −14.40; in-scope S = 0.003 → −0.24). The column is therefore directly comparable with ACC without double-charging.
 
 > **Difference from dataset filtering**: filter flags (`--exclude-patterns` / `--filter-preset` / ...) genuinely **narrow the evaluation** (scores are computed on the filtered set); `--declare-scope` **never changes any score** — it only adds the in-scope reading and the usage disclosure.
 >

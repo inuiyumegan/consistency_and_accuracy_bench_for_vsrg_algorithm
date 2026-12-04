@@ -55,7 +55,7 @@ The benchmark ships without any algorithm. Point it at one in either way:
 
 | Dimension | Discount β | Key metrics |
 | :--- | :---: | :--- |
-| Ground-Truth Accuracy (ACC) | **backbone** | **Two-marginal balanced ND-RMSE** (sub-pattern marginal × difficulty-band marginal, 50/50), MAE, Spearman ρ, within-tier dispersion (WTD); includes the structural-inversion penalty |
+| Ground-Truth Accuracy (ACC) | **backbone** | **Two-marginal balanced ND-RMSE** (sub-pattern marginal × difficulty-band marginal, 50/50), MAE, Spearman ρ, within-tier dispersion (WTD); includes the structural-inversion penalty and the **pattern-coverage discount** (refused patterns cost their weight) |
 | Anti-Rate-Inversion (AIN) | 15% | Monotonicity under 1.0x–2.0x rate scaling |
 | Anti-Short-LN Inflation (ASLN) | 15% | 49–59 ms short-LN injection; **equivalent-rate deviation** (target r\* ≈ 1.0, symmetric) + **continuous Hold-Off gate** (LN-blind / brute-force tap stripping gated to 0) |
 | Local Continuity (CT) | 10% | High-density micro-stepping + local Lipschitz cliff detection |
@@ -77,29 +77,29 @@ Abbreviations: **ACC** Ground-Truth Accuracy, **ISACC** In-Scope Accuracy, **SCP
 
 | Algorithm | CAB Score | Accuracy<br>(ACC) | In-Scope Accuracy<br>(ISACC) | Scope<br>(SCP) | Anti-Inversion<br>(AIN) | Anti-Short-LN<br>(ASLN) | Continuity<br>(CT) | SP | Anti-Jitter<br>(AJ) |
 | :--- | :---: | :---: | :---: | :--- | :---: | :---: | :---: | :---: | :---: |
-| [xdc1](https://github.com/TheBagelOfMan/xdc1) | **81.86** | 85.27 | 94.44 | Excl. LN; ND ≥ 10.5 | 99.16 | **99.77** | **100.00** | 74.52 | 47.84 |
-| [Arily](https://github.com/ppy-sb/rosu-pp) | 76.96 | 81.56 | — | — | 99.91 | 75.44 | **100.00** | 81.31 | 78.19 |
-| [Star-Rating-Rebirth](https://github.com/sunnyxxy/Star-Rating-Rebirth) | 74.73 | 81.65 | — | — | **100.00** | 71.24 | **100.00** | 33.84 | **78.38** |
-| [Enissay-Experimental](https://github.com/EnissayDev/osu/tree/mania-rework-experimental) | 72.77 | 75.85 | — | — | 99.74 | 98.81 | **100.00** | 73.88 | 48.48 |
-| [Enissay-Test](https://github.com/EnissayDev/osu/tree/enissay-mania-sr-rework-test) | 72.36 | 76.10 | — | — | 99.91 | 98.64 | **100.00** | 69.65 | 35.10 |
-| [Koishi](https://github.com/AquaStoneLZS/Koishi) † | 71.50 | **91.48** | **98.63** | Excl. LN; 11 ≤ ND < 17 | 72.05 | 0.00 | 95.66 | 62.03 | 65.10 |
-| [Mixed](https://github.com/LeoBlackMT/osumania_map_analyser) | 68.46 | 81.47 | 95.11 | Excl. LN; 11 ≤ ND < 17 | 54.19 | 89.55 | 53.25 | 56.00 | 66.44 |
-| [ISOR](https://github.com/acarranzao1a-png/Dan-Overlay) | 61.07 | 69.69 | 98.60 | Excl. LN; 10.5 ≤ ND ≤ 16.5 | 74.88 | 82.50 | 75.80 | 46.18 | 69.79 |
-| [osu-star-web (Treestar)](https://github.com/sky2002/osu-star-web) | 56.30 | 73.30 | — | — | 55.16 | 42.22 | 71.32 | 19.86 | 33.85 |
-| [Daniel](https://github.com/TheBagelOfMan/Daniel) | 54.67 | 67.51 | 91.43 | Excl. LN; ND ≥ 10.5 | 93.21 | 0.00 | **100.00** | 50.28 | 73.98 |
-| [Companella](https://github.com/leyna64/companella) | 53.86 | 69.61 | 88.26 | Excl. LN; 2 < ND < 15 | 20.28 | 76.11 | 40.40 | 70.33 | 67.54 |
-| [MinaCalc-0.68.0](https://github.com/etternagame/etterna) | 47.81 | 60.15 | 83.68 | Excl. LN, jack | 92.15 | 0.00 | 85.54 | **90.85** | 29.23 |
-| [osu!mania (holds-fix)](https://github.com/molneya/osu/tree/holds-fix) | 46.50 | 52.21 | — | — | **100.00** | 64.50 | **100.00** | 73.61 | 6.68 |
-| [MinaCalc-0.70.0](https://github.com/etternagame/etterna) | 46.24 | 57.75 | 76.97 | Excl. LN, jack | 97.84 | 0.00 | 96.55 | 88.75 | 7.39 |
-| [YAVSRG-Interlude](https://github.com/YAVSRG/Interlude) | 43.63 | 53.55 | — | — | **100.00** | 0.00 | **100.00** | 88.14 | 28.63 |
-| [osu!lazer (Official)](https://github.com/ppy/osu) | 42.33 | 49.36 | — | — | **100.00** | 40.95 | **100.00** | 72.94 | 7.66 |
-| [MinaCalc-0.72.3](https://github.com/etternagame/etterna) | 39.34 | 53.62 | 78.67 | Excl. LN, jack | 47.07 | 0.00 | 63.63 | 90.00 | 55.97 |
-| [osu!mania (pre-#24109)](https://github.com/ppy/osu) | 37.22 | 44.59 | — | — | **100.00** | 25.19 | **100.00** | 72.13 | 6.95 |
-| [MinaCalc-0.74.0](https://github.com/etternagame/etterna) | 37.17 | 50.94 | 80.09 | Excl. LN, jack | 26.01 | 0.00 | 91.95 | 90.05 | 56.52 |
-| [Quaver](https://github.com/Quaver/Quaver) | 28.00 | 33.79 | — | — | 42.98 | 97.33 | 39.81 | 85.42 | 50.22 |
-| [MinaCalc-0.75.0](https://github.com/etternagame/etterna) | 27.99 | 38.14 | 80.45 | Excl. LN, jack | 27.08 | 0.00 | 93.79 | 90.48 | 60.47 |
+| [xdc1](https://github.com/TheBagelOfMan/xdc1) | **76.03** | **85.27** | 94.44 | Excl. LN; ND ≥ 10.5 | **100.00** | 53.86 | **100.00** | 74.86 | 40.32 |
+| [Arily](https://github.com/ppy-sb/rosu-pp) | 74.75 | 81.56 | — | — | 99.82 | 57.07 | **100.00** | 81.27 | 78.22 |
+| [Star-Rating-Rebirth](https://github.com/sunnyxxy/Star-Rating-Rebirth) | 73.08 | 81.64 | — | — | **100.00** | 57.18 | **100.00** | 33.84 | **78.53** |
+| [Enissay-Experimental](https://github.com/EnissayDev/osu/tree/mania-rework-experimental) | 72.49 | 75.86 | — | — | **100.00** | 94.79 | **100.00** | 70.46 | 55.11 |
+| [Enissay-Test](https://github.com/EnissayDev/osu/tree/enissay-mania-sr-rework-test) | 71.86 | 76.10 | — | — | **100.00** | 95.44 | **100.00** | 68.98 | 31.51 |
+| [Koishi](https://github.com/AquaStoneLZS/Koishi) † | 61.33 | 77.04 | **98.63** | Excl. LN; 11 ≤ ND < 17 | 87.55 | 0.00 | 92.16 | 58.53 | 64.48 |
+| [Mixed](https://github.com/LeoBlackMT/osumania_map_analyser) | 58.49 | 77.40 | 95.11 | Excl. LN; 11 ≤ ND < 17 | 53.55 | 46.43 | 18.79 | 54.73 | 67.01 |
+| [ISOR](https://github.com/acarranzao1a-png/Dan-Overlay) | 57.08 | 69.69 | 98.60 | Excl. LN; 10.5 ≤ ND ≤ 16.5 | 90.54 | 38.19 | 60.68 | 46.64 | 58.70 |
+| [osu-star-web (Treestar)](https://github.com/sky2002/osu-star-web) | 56.41 | 73.24 | — | — | 72.85 | 21.94 | 81.63 | 19.48 | 30.61 |
+| [Daniel](https://github.com/TheBagelOfMan/Daniel) | 55.28 | 67.51 | 91.43 | Excl. LN; ND ≥ 10.5 | **100.00** | 0.00 | **100.00** | 52.33 | 73.89 |
+| [MinaCalc-0.70.0](https://github.com/etternagame/etterna) | 47.54 | 57.74 | 76.97 | Excl. LN, jack | 97.47 | 0.00 | 98.70 | 86.90 | 60.02 |
+| [MinaCalc-0.68.0](https://github.com/etternagame/etterna) | 46.86 | 60.15 | 83.68 | Excl. LN, jack | 86.87 | 0.00 | 72.64 | **91.30** | 30.69 |
+| [osu!mania (holds-fix)](https://github.com/molneya/osu/tree/holds-fix) | 44.86 | 52.21 | — | — | **100.00** | 41.43 | **100.00** | 73.49 | 9.36 |
+| [YAVSRG-Interlude](https://github.com/YAVSRG/Interlude) | 43.65 | 53.55 | — | — | **100.00** | 0.00 | **100.00** | 87.21 | 30.50 |
+| [MinaCalc-0.72.3](https://github.com/etternagame/etterna) | 42.22 | 53.61 | 78.67 | Excl. LN, jack | 73.92 | 0.00 | 98.40 | 89.99 | 41.17 |
+| [osu!lazer (Official)](https://github.com/ppy/osu) | 41.98 | 49.36 | — | — | **100.00** | 33.97 | **100.00** | 75.11 | 11.56 |
+| [Companella](https://github.com/leyna64/companella) | 41.54 | 57.18 | 88.26 | Excl. LN; 2 < ND < 15 | 27.00 | 52.47 | 7.79 | 69.05 | 65.66 |
+| [MinaCalc-0.74.0](https://github.com/etternagame/etterna) | 39.20 | 50.93 | 80.09 | Excl. LN, jack | 58.75 | 0.00 | 90.86 | 90.19 | 57.79 |
+| [osu!mania (pre-#24109)](https://github.com/ppy/osu) | 36.95 | 44.59 | — | — | **100.00** | 19.71 | **100.00** | 73.57 | 9.68 |
+| [Quaver](https://github.com/Quaver/Quaver) | 30.33 | 33.80 | — | — | 66.30 | **96.06** | 76.36 | 84.67 | 62.47 |
+| [MinaCalc-0.75.0](https://github.com/etternagame/etterna) | 29.55 | 38.14 | 80.45 | Excl. LN, jack | 60.45 | 0.00 | 95.06 | 89.91 | 57.46 |
 
-> **†** = the model refuses LN charts outright, so its ACC covers fewer charts and is not directly comparable; `pre-#24109` is built from tag `2023.815.0`, `holds-fix` is an LN-fix branch. See [§1.9.2](CAB_VA_USAGE_GUIDE_EN.md#192-algorithms-that-refuse-ln-the-mark).
+> **†** = the model refuses LN charts outright; its ACC is scaled by the **pattern-coverage discount** (see [§1.10.4](CAB_VA_USAGE_GUIDE_EN.md#1104-pattern-coverage-discount-2026-12-04)), so the row is directly comparable after that correction. † now only flags that refusals happen. `pre-#24109` is built from tag `2023.815.0`, `holds-fix` is an LN-fix branch. See [§1.9.2](CAB_VA_USAGE_GUIDE_EN.md#192-algorithms-that-refuse-ln-the-mark).
 
 ### Raw metrics (pre-normalisation)
 
@@ -107,27 +107,29 @@ Abbreviations: **ACC** Ground-Truth Accuracy, **ISACC** In-Scope Accuracy, **SCP
 
 | Algorithm | ND-RMSE ↓ | MAE ↓ | Spearman ρ ↑ | Inversion idx ↓ | ITR % (diagnostic) | Short-LN RMSE ↓ | Roughness ↓ | Speed ms/s ↓ | Jitter RMSE ↓ |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| xdc1 | 0.5914 | 0.427 | 0.987 | 0.00 | 0.8 | 0.088 | 0.036 | 0.1139 | 0.949 |
-| Arily | 0.7228 | 0.464 | 0.986 | 0.00 | 6.9 | 0.443 | 0.073 | 0.0603 | 0.184 |
-| Star-Rating-Rebirth | 0.7183 | 0.460 | 0.986 | 0.00 | 7.4 | 0.461 | 0.072 | 1.9858 | 0.184 |
-| Enissay-Experimental | 0.7711 | 0.587 | 0.974 | 0.01 | 0.1 | 0.012 | 0.022 | 0.1401 | 0.522 |
-| Enissay-Test | 0.7658 | 0.594 | 0.972 | 0.01 | 1.2 | 0.128 | 0.086 | 0.1678 | 0.769 |
-| Koishi | 0.4772 | 0.284 | 0.996 | 0.03 | 0.0 | 0.000 | 0.111 | 0.3190 | 0.644 |
-| Mixed | 0.6948 | 0.477 | 0.983 | 0.10 | 5.1 | 0.658 | 0.425 | 0.4502 | 0.691 |
-| ISOR | 0.9039 | 0.520 | 0.967 | 0.15 | -1.5 | 0.533 | 0.329 | 0.7472 | 0.690 |
-| osu-star-web (Treestar) | 0.7978 | 0.631 | 0.972 | 0.04 | 17.2 | 0.887 | 0.414 | 4.6483 | 0.707 |
-| Daniel | 1.0282 | 0.670 | 0.963 | 0.01 | 0.0 | 0.000 | 0.084 | 0.5024 | 0.461 |
-| Companella | 0.9368 | 0.664 | 0.958 | 0.18 | 4.7 | 0.681 | 0.493 | 0.1519 | 0.529 |
-| MinaCalc-0.68.0 | 1.1263 | 0.770 | 0.949 | 0.03 | 0.0 | 0.000 | 0.140 | 0.0222 | 3.309 |
-| osu!mania (holds-fix) | 1.2982 | 1.048 | 0.923 | 0.00 | 13.6 | 1.258 | 0.016 | 0.1589 | 0.057 |
-| MinaCalc-0.70.0 | 1.2333 | 0.831 | 0.943 | 0.13 | 0.0 | 0.000 | 0.116 | 0.0306 | 3.639 |
-| YAVSRG-Interlude | 1.1939 | 0.910 | 0.940 | 0.00 | 0.0 | 0.000 | 0.038 | 0.0247 | 0.100 |
-| osu!lazer (Official) | 1.3439 | 1.071 | 0.918 | 0.00 | 16.9 | 1.458 | 0.016 | 0.1157 | 0.056 |
-| MinaCalc-0.72.3 | 1.2341 | 0.902 | 0.935 | 0.12 | 0.0 | 0.000 | 0.471 | 0.0181 | 2.954 |
-| osu!mania (pre-#24109) | 1.5429 | 1.172 | 0.908 | 0.00 | 21.7 | 1.648 | 0.016 | 0.1238 | 0.057 |
-| MinaCalc-0.74.0 | 1.3155 | 0.975 | 0.923 | 0.13 | 0.0 | 0.000 | 0.232 | 0.0251 | 2.992 |
-| Quaver | 2.0152 | 1.468 | 0.870 | 0.09 | 0.0 | 0.027 | 0.501 | 0.0389 | 0.937 |
-| MinaCalc-0.75.0 | 1.5553 | 1.206 | 0.891 | 0.13 | 0.0 | 0.000 | 0.256 | 0.0219 | 2.781 |
+| Algorithm | ND-RMSE ↓ | MAE ↓ | Spearman ρ ↑ | Inversion idx ↓ | ITR % (diagnostic) | Short-LN RMSE ↓ | Roughness ↓ | Speed ms/s ↓ | Jitter RMSE ↓ |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| xdc1 | 0.5914 | 0.427 | 0.987 | 0.00 | 1.6 | 0.109 | 0.052 | 0.1014 | 1.312 |
+| Arily | 0.7228 | 0.464 | 0.986 | 0.00 | 9.8 | 0.511 | 0.059 | 0.0741 | 0.164 |
+| Star-Rating-Rebirth | 0.7183 | 0.460 | 0.986 | 0.00 | 10.2 | 0.522 | 0.058 | 1.9858 | 0.165 |
+| Enissay-Experimental | 0.7711 | 0.587 | 0.974 | 0.00 | 0.2 | 0.012 | 0.019 | 0.1380 | 0.466 |
+| Enissay-Test | 0.7658 | 0.594 | 0.972 | 0.00 | 1.2 | 0.111 | 0.109 | 0.1495 | 0.678 |
+| Koishi | 0.4772 | 0.284 | 0.996 | 0.02 | 0.0 | 0.000 | 0.144 | 0.3372 | 0.736 |
+| Mixed | 0.8438 | 0.483 | 0.984 | 0.10 | 8.4 | 0.968 | 0.748 | 0.4959 | 0.829 |
+| ISOR | 0.9039 | 0.520 | 0.967 | 0.14 | 1.4 | 0.663 | 0.397 | 0.8420 | 0.888 |
+| osu-star-web (Treestar) | 0.7995 | 0.633 | 0.971 | 0.03 | 28.2 | 1.187 | 0.316 | 4.1988 | 0.669 |
+| Daniel | 1.0282 | 0.670 | 0.963 | 0.00 | 0.0 | 0.000 | 0.069 | 0.6082 | 0.474 |
+| MinaCalc-0.70.0 | 1.2333 | 0.831 | 0.943 | 0.01 | 0.0 | 0.000 | 0.110 | 0.0304 | 2.931 |
+| MinaCalc-0.68.0 | 1.1263 | 0.770 | 0.949 | 0.03 | 0.0 | 0.000 | 0.158 | 0.0147 | 2.738 |
+| osu!mania (holds-fix) | 1.2982 | 1.048 | 0.923 | 0.00 | 9.9 | 0.978 | 0.019 | 0.1059 | 0.052 |
+| YAVSRG-Interlude | 1.1939 | 0.910 | 0.940 | 0.00 | 0.0 | 0.000 | 0.041 | 0.0365 | 0.089 |
+| MinaCalc-0.72.3 | 1.2341 | 0.902 | 0.935 | 0.03 | 0.0 | 0.000 | 0.227 | 0.0225 | 2.604 |
+| osu!lazer (Official) | 1.3439 | 1.071 | 0.918 | 0.00 | 12.3 | 1.141 | 0.019 | 0.0935 | 0.051 |
+| Companella | 1.8541 | 1.151 | 0.958 | 0.14 | 7.7 | 0.881 | 0.917 | 0.1897 | 0.682 |
+| MinaCalc-0.74.0 | 1.3155 | 0.975 | 0.923 | 0.05 | 0.0 | 0.000 | 0.221 | 0.0188 | 2.583 |
+| osu!mania (pre-#24109) | 1.5429 | 1.172 | 0.908 | 0.00 | 17.0 | 1.312 | 0.019 | 0.1137 | 0.053 |
+| Quaver | 2.0152 | 1.468 | 0.870 | 0.06 | 0.0 | 0.029 | 0.349 | 0.0375 | 0.898 |
+| MinaCalc-0.75.0 | 1.5553 | 1.206 | 0.891 | 0.04 | 0.0 | 0.000 | 0.220 | 0.0198 | 2.471 |
 
 ### Evaluated Algorithms and Authors
 
@@ -143,15 +145,15 @@ Abbreviations: **ACC** Ground-Truth Accuracy, **ISACC** In-Scope Accuracy, **SCP
 | **ISOR** | [acarranzao1a-png](https://github.com/acarranzao1a-png) | [acarranzao1a-png/Dan-Overlay](https://github.com/acarranzao1a-png/Dan-Overlay) |
 | **osu-star-web (Treestar)** | [sky2002](https://github.com/sky2002) | [sky2002/osu-star-web](https://github.com/sky2002/osu-star-web) |
 | **Daniel** | [TheBagelOfMan](https://github.com/TheBagelOfMan) | [TheBagelOfMan/Daniel](https://github.com/TheBagelOfMan/Daniel) |
-| **Companella** | [Leyna (leyna64)](https://github.com/leyna64) | [leyna64/companella](https://github.com/leyna64/companella) |
+| **MinaCalc-0.70.0** | [etternagame](https://github.com/etternagame) | [etternagame/etterna](https://github.com/etternagame/etterna) |
 | **MinaCalc-0.68.0** | [etternagame](https://github.com/etternagame) | [etternagame/etterna](https://github.com/etternagame/etterna) |
 | **osu!mania (holds-fix)** | [molneya](https://github.com/molneya) (LN fix branch) | [molneya/osu](https://github.com/molneya/osu/tree/holds-fix) |
-| **MinaCalc-0.70.0** | [etternagame](https://github.com/etternagame) | [etternagame/etterna](https://github.com/etternagame/etterna) |
 | **YAVSRG-Interlude** | [YAVSRG Team / kbackend](https://github.com/YAVSRG) | [YAVSRG/Interlude](https://github.com/YAVSRG/Interlude) |
-| **osu!lazer (Official)** | [ppy / osu! team](https://github.com/ppy) | [ppy/osu](https://github.com/ppy/osu) |
 | **MinaCalc-0.72.3** | [etternagame](https://github.com/etternagame) | [etternagame/etterna](https://github.com/etternagame/etterna) |
-| **osu!mania (pre-#24109)** | [ppy / osu! team](https://github.com/ppy) (tag 2023.815.0) | [ppy/osu](https://github.com/ppy/osu) |
+| **osu!lazer (Official)** | [ppy / osu! team](https://github.com/ppy) | [ppy/osu](https://github.com/ppy/osu) |
+| **Companella** | [Leyna (leyna64)](https://github.com/leyna64) | [leyna64/companella](https://github.com/leyna64/companella) |
 | **MinaCalc-0.74.0** | [etternagame](https://github.com/etternagame) | [etternagame/etterna](https://github.com/etternagame/etterna) |
+| **osu!mania (pre-#24109)** | [ppy / osu! team](https://github.com/ppy) (tag 2023.815.0) | [ppy/osu](https://github.com/ppy/osu) |
 | **Quaver** | [Quaver team](https://github.com/Quaver) (Keys difficulty processor v0.0.5) | [Quaver/Quaver.API](https://github.com/Quaver/Quaver.API) |
 | **MinaCalc-0.75.0** | [etternagame](https://github.com/etternagame) | [etternagame/etterna](https://github.com/etternagame/etterna) |
 
@@ -167,19 +169,19 @@ Each algorithm's pattern strengths and weaknesses over the **all-range tier** ar
 | Enissay-Experimental | stamina (0.75x) | jack (1.05x)、speed (1.06x)、tech (1.00x)、course (0.92x) | ln (1.82x) |
 | Enissay-Test | — | speed (0.90x)、stamina (1.12x)、tech (1.00x)、course (0.87x) | jack (1.59x)、ln (1.59x) |
 | Koishi | stamina (0.64x) | jack (0.92x)、speed (0.98x)、tech (1.02x)、course (1.18x) | — |
-| Mixed | jack (0.79x) | speed (1.00x)、stamina (0.83x)、tech (0.84x) | ln (2.98x)、course (1.75x) |
+| Mixed | jack (0.73x)、stamina (0.47x) | speed (0.84x)、tech (1.00x) | ln (1.83x)、course (1.28x) |
 | ISOR | jack (0.70x) | speed (1.00x)、stamina (0.91x)、tech (0.81x) | ln (7.87x)、course (3.05x) |
-| osu-star-web (Treestar) | speed (0.77x)、stamina (0.66x) | jack (1.20x)、tech (0.91x)、course (1.00x) | ln (1.54x) |
+| osu-star-web (Treestar) | speed (0.77x)、stamina (0.67x) | jack (1.19x)、tech (0.91x)、course (1.00x) | ln (1.53x) |
 | Daniel | jack (0.73x)、tech (0.65x) | speed (0.80x)、stamina (1.00x) | ln (4.14x)、course (1.48x) |
-| Companella | — | jack (0.98x)、speed (0.84x)、stamina (0.92x)、tech (1.00x) | ln (1.78x)、course (1.36x) |
+| MinaCalc-0.70.0 | — | jack (0.83x)、speed (0.85x)、tech (0.85x) | stamina (1.29x)、ln (3.90x)、course (1.25x) |
 | MinaCalc-0.68.0 | — | jack (1.00x)、speed (0.91x)、stamina (0.99x)、tech (1.12x) | ln (4.51x)、course (1.52x) |
 | osu!mania (holds-fix) | jack (0.68x)、stamina (0.69x) | speed (1.00x)、tech (1.11x)、ln (1.15x) | course (1.21x) |
-| MinaCalc-0.70.0 | — | jack (0.83x)、speed (0.85x)、tech (0.85x) | stamina (1.29x)、ln (3.90x)、course (1.25x) |
 | YAVSRG-Interlude | jack (0.79x) | speed (0.93x)、stamina (1.00x)、tech (1.13x) | ln (4.01x)、course (1.55x) |
-| osu!lazer (Official) | jack (0.65x)、stamina (0.67x) | speed (1.00x)、tech (1.11x) | ln (1.21x)、course (1.29x) |
 | MinaCalc-0.72.3 | — | jack (1.00x)、speed (0.91x)、stamina (1.17x)、tech (0.94x) | ln (3.75x)、course (1.35x) |
-| osu!mania (pre-#24109) | jack (0.59x)、stamina (0.59x) | speed (1.00x)、tech (1.07x) | ln (1.86x)、course (1.59x) |
+| osu!lazer (Official) | jack (0.65x)、stamina (0.67x) | speed (1.00x)、tech (1.11x) | ln (1.21x)、course (1.29x) |
+| Companella | stamina (0.56x) | jack (1.08x)、speed (0.82x)、tech (1.02x)、ln (1.00x)、course (1.00x) | — |
 | MinaCalc-0.74.0 | speed (0.74x)、tech (0.73x) | jack (1.12x)、stamina (1.00x)、course (1.07x) | ln (3.00x) |
+| osu!mania (pre-#24109) | jack (0.59x)、stamina (0.59x) | speed (1.00x)、tech (1.07x) | ln (1.86x)、course (1.59x) |
 | Quaver | tech (0.66x) | stamina (0.89x)、course (1.00x) | jack (1.65x)、speed (1.30x)、ln (2.31x) |
 | MinaCalc-0.75.0 | — | speed (0.85x)、stamina (1.00x)、tech (0.81x)、course (1.00x) | jack (1.21x)、ln (2.46x) |
 
