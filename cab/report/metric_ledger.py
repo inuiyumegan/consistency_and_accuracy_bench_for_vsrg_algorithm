@@ -175,6 +175,7 @@ def build_scalar_rows(result: Any) -> List[Dict[str, Any]]:
     sln = getattr(result, "short_ln", None)
     spd = getattr(result, "speed", None)
 
+    cfg = getattr(result, "config", None)
     pairs: List[Tuple[str, Any]] = [
         ("schema_version", LEDGER_SCHEMA_VERSION),
         ("algorithm", result.algorithm_name),
@@ -183,6 +184,10 @@ def build_scalar_rows(result: Any) -> List[Dict[str, Any]]:
         ("is_subtier", bool(getattr(score, "is_subtier", False))),
         ("is_out_of_domain", bool(getattr(score, "is_out_of_domain", False))),
         ("is_evaluated", bool(getattr(score, "is_evaluated", True))),
+        ("tier_rate_bounds", bool(getattr(cfg, "tier_rate_bounds", False))),
+        ("rate_max", float(getattr(cfg, "rate_max", 2.00))),
+        ("rate_max_greek", float(getattr(cfg, "rate_max_greek", 1.50))),
+        ("rate_max_inhuman", float(getattr(cfg, "rate_max_inhuman", 1.25))),
         # --- conversion constants (what a rescore would be testing) ---
         ("beta_accuracy", 0.0),
         ("beta_ain", BETA["Anti-Rate-Inversion"]),
@@ -220,6 +225,11 @@ def build_scalar_rows(result: Any) -> List[Dict[str, Any]]:
         ("sln_ln_excluded", bool(getattr(sln, "ln_excluded", False))),
         ("sln_rstar_median", getattr(sln, "rstar_median", None)),
         ("sln_rstar_coverage", getattr(sln, "rstar_coverage", 0.0)),
+        ("sln_duration_cliff_count", getattr(sln, "duration_cliff_count", None)),
+        ("sln_duration_cliff_rate", getattr(sln, "duration_cliff_rate", None)),
+        ("sln_duration_cliff_deficit", getattr(sln, "duration_cliff_deficit", None)),
+        ("sln_duration_evaluated_maps", getattr(sln, "duration_evaluated_maps", None)),
+        ("sln_duration_expected_maps", getattr(sln, "duration_expected_maps", None)),
         # --- speed provenance (used when per-sample speeds are unavailable,
         #     e.g. an inherited --sp-source archive) ---
         ("sp_evaluated_count", getattr(spd, "evaluated_count", 0) if spd else 0),

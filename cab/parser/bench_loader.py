@@ -14,6 +14,7 @@ Loading policy:
 from __future__ import annotations
 
 import csv
+import json
 import math
 from dataclasses import dataclass
 from pathlib import Path
@@ -465,3 +466,93 @@ class BenchmarkDataset:
             return hits[0]
 
         return None
+
+
+DEFAULT_PROBE_MANIFEST_NAME: str = "probe_manifest.json"
+
+
+def resolve_sample_relpath(sample: BenchmarkSample, samples_root: Path) -> str:
+    """Return canonical forward-slash path of *sample* relative to *samples_root*."""
+    root = Path(samples_root).resolve()
+    resolved = Path(sample.file_path).resolve()
+    try:
+        return resolved.relative_to(root).as_posix()
+    except ValueError:
+        return str(sample.file_path).replace("\\", "/")
+
+
+def _normalize_manifest_paths(raw_list: Any, field_name: str, source: Path) -> Tuple[str, ...]:
+    if raw_list is None:
+        return ()
+    if not isinstance(raw_list, list) or not all(isinstance(x, str) for x in raw_list):
+        raise ValueError(f"{source}: '{field_name}' must be a list of relative path strings")
+    out: List[str] = []
+    seen: set[str] = set()
+    for item in raw_list:
+        norm = item.replace("\\", "/").strip()
+        if not norm:
+            raise ValueError(f"{source}: '{field_name}' contains an empty path")
+        if norm in seen:
+            raise ValueError(f"{source}: '{field_name}' contains duplicate path {norm!r}")
+        seen.add(norm)
+        out.append(norm)
+    return tuple(out)
+
+
+@dataclass(frozen=True)
+class ProbeManifest:
+    """Pinned beatmap manifest for perturbation probes (AIN, CT, AJ, ASLN)."""
+
+    perturbation_paths: Tuple[str, ...]
+    ho_probe_paths: Tuple[str, ...] = ()
+    duration_probe_paths: Tuple[str, ...] = ()
+    source_csv: Optional[str] = None
+    version: int = 1
+    path: Optional[Path] = None
+
+
+def load_probe_manifest(path: Union[str, Path]) -> ProbeManifest:
+    """Load and validate a pinned probe manifest JSON file."""
+    manifest_file = Path(path).resolve()
+    if not manifest_file.is_file():
+        raise FileNotFoundError(f"Probe manifest not found: {manifest_file}")
+    raw = json.loads(manifest_file.read_text(encoding="utf-8"))
+    if not isinstance(raw, dict):
+        raise ValueError(f"{manifest_file}: probe manifest root must be a JSON object")
+    src_csv = raw.get("source_csv")
+    if src_csv is not None and not isinstance(src_csv, str):
+        raise ValueError(f"{manifest_file}: 'source_csv' must be a string or null")
+    return ProbeManifest(
+        perturbation_paths=_normalize_manifest_paths(
+            raw.get("perturbation_paths"), "perturbation_paths", manifest_file
+        ),
+        ho_probe_paths=_normalize_manifest_paths(
+            raw.get("ho_probe_paths"), "ho_probe_paths", manifest_file
+        ),
+        duration_probe_paths=_normalize_manifest_paths(
+            raw.get("duration_probe_paths"), "duration_probe_paths", manifest_file
+        ),
+        source_csv=src_csv.strip() if isinstance(src_csv, str) and src_csv.strip() else None,
+        version=int(raw.get("version", 1) or 1),
+        path=manifest_file,
+    )
+
+
+def discover_probe_manifest(
+    csv_path: Optional[Union[str, Path]],
+    explicit_manifest: Optional[Union[str, Path]] = None,
+) -> Optional[ProbeManifest]:
+    """Resolve an explicit manifest or auto-discover a sibling ``probe_manifest.json``."""
+    if explicit_manifest:
+        return load_probe_manifest(explicit_manifest)
+    if not csv_path:
+        return None
+    csv_file = Path(csv_path).resolve()
+    candidate = csv_file.parent / DEFAULT_PROBE_MANIFEST_NAME
+    if not candidate.is_file():
+        return None
+    manifest = load_probe_manifest(candidate)
+    # Prevent sibling CSVs (e.g. signicials_bench.csv) from picking up uuzs_bench.csv's pin.
+    if manifest.source_csv and manifest.source_csv != csv_file.name:
+        return None
+    return manifest

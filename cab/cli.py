@@ -108,6 +108,19 @@ def build_parser() -> argparse.ArgumentParser:
         help="Path to uuzs_bench.csv benchmark ground-truth file",
     )
     run_parser.add_argument(
+        "--probe-manifest",
+        default=None,
+        help=(
+            "Path to pinned probe manifest JSON (default: auto-discover matching "
+            "probe_manifest.json alongside --csv in standard mode)"
+        ),
+    )
+    run_parser.add_argument(
+        "--no-probe-manifest",
+        action="store_true",
+        help="Disable pinned probe manifest and draw perturbation probes dynamically from --csv",
+    )
+    run_parser.add_argument(
         "--workers",
         "-w",
         type=int,
@@ -119,6 +132,14 @@ def build_parser() -> argparse.ArgumentParser:
         type=float,
         default=None,
         help="Clock rate step size (e.g. 0.05, 0.02, 0.01)",
+    )
+    run_parser.add_argument(
+        "--no-tier-rate-bounds",
+        action="store_true",
+        help=(
+            "Disable tier-aware rate caps (Number<=2.0x, Greek<=1.5x, Inhuman r*-only<=1.25x) "
+            "and sweep every chart to 2.0x for AIN/CT"
+        ),
     )
     run_parser.add_argument(
         "--output-dir",
@@ -407,6 +428,12 @@ def main():
         config_kwargs["rate_step"] = args.rate_step
     if args.csv:
         config_kwargs["csv_path"] = args.csv
+    if getattr(args, "probe_manifest", None):
+        config_kwargs["probe_manifest"] = args.probe_manifest
+    if getattr(args, "no_probe_manifest", False):
+        config_kwargs["use_probe_manifest"] = False
+    if getattr(args, "no_tier_rate_bounds", False):
+        config_kwargs["tier_rate_bounds"] = False
     if args.output_dir:
         config_kwargs["output_dir"] = args.output_dir
     sp_source = getattr(args, "sp_source", None)

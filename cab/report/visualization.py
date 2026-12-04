@@ -183,15 +183,41 @@ def plot_calibration_curve(result: BenchmarkRunResult, output_path: Path):
 
 
 def plot_inversion_profiles(result: BenchmarkRunResult, output_path: Path):
+    from cab.runner.config import resolve_tier_rate_policy
+
     curves = result.rate_curves
     if not curves:
         return
 
+    cfg = getattr(result, "config", None)
+    tier_bounds = bool(getattr(cfg, "tier_rate_bounds", False))
+    expected_by_name = {
+        s.name: float(s.expected)
+        for s in (getattr(result, "samples", None) or ())
+    }
+    eligible_names = [
+        name
+        for name in curves
+        if (
+            not tier_bounds
+            or name not in expected_by_name
+            or resolve_tier_rate_policy(
+                expected_by_name[name],
+                rate_min=float(getattr(cfg, "rate_min", 1.0)),
+                rate_max=float(getattr(cfg, "rate_max", 2.0)),
+                rate_max_greek=float(getattr(cfg, "rate_max_greek", 1.5)),
+                rate_max_inhuman=float(getattr(cfg, "rate_max_inhuman", 1.25)),
+                tier_rate_bounds=True,
+            ).evaluate_dynamic_rates
+        )
+    ]
+    pool_names = eligible_names if eligible_names else list(curves.keys())
+
     fig, ax = plt.subplots(figsize=(8, 5), dpi=150)
 
-    # Pick up to 5 interesting curves
+    # Pick up to 5 interesting curves from the AIN/CT-eligible pool
     worst_names = [m.map_name for m in result.inversion.worst_maps[:3]] if result.inversion is not None else []
-    other_names = [k for k in curves if k not in worst_names][:3]
+    other_names = [k for k in pool_names if k not in worst_names][:3]
     selected_names = worst_names + other_names
 
     for name in selected_names[:6]:
@@ -205,7 +231,12 @@ def plot_inversion_profiles(result: BenchmarkRunResult, output_path: Path):
 
     ax.set_xlabel("Clock Rate Scaling Factor (r)", fontsize=10, fontweight="bold")
     ax.set_ylabel(f"Calculated Difficulty ({result.algorithm_name})", fontsize=10, fontweight="bold")
-    ax.set_title("Clock Rate Scaling Profiles (1.0x - 2.0x)", fontsize=12, fontweight="bold")
+    title = (
+        "Clock Rate Scaling Profiles (<10.5: 2.0x, 10.5-15.5: 1.5x)"
+        if tier_bounds
+        else "Clock Rate Scaling Profiles (1.0x - 2.0x)"
+    )
+    ax.set_title(title, fontsize=12, fontweight="bold")
     ax.grid(True, linestyle=":", alpha=0.6)
     ax.legend(fontsize=8, frameon=True, facecolor="white", edgecolor="#E5E7EB")
     plt.tight_layout()

@@ -692,6 +692,160 @@ class TestSubPatternBalancing(unittest.TestCase):
         )
 
 
+class TestShortLNDurationContinuity(unittest.TestCase):
+    def test_smooth_and_piecewise_linear_hinge_unpenalized(self):
+        from cab.metrics.short_ln_metric import (
+            LN_DURATION_SWEEP_GRID_MS,
+            evaluate_short_ln_continuity,
+            ln_duration_continuity_gate,
+            short_ln_score,
+        )
+
+        # 1. Smooth saturating release curve + 2. C^0 linear hinge at 94ms (Quaver-style)
+        curves = {
+            "smooth_map": [
+                (d, 5.0 + 0.8 * (1.0 - math.exp(-(d - 30.0) / 45.0)))
+                for d in LN_DURATION_SWEEP_GRID_MS
+            ],
+            "hinge_map": [
+                (d, 5.0 + max(0.0, d - 94.0) * 0.03)
+                for d in LN_DURATION_SWEEP_GRID_MS
+            ],
+        }
+        cont = evaluate_short_ln_continuity(curves)
+        self.assertEqual(cont.cliff_count, 0)
+        self.assertEqual(cont.evaluated_maps, 2)
+        self.assertAlmostEqual(cont.gate, 1.0, places=9)
+        self.assertAlmostEqual(
+            short_ln_score(
+                0.0,
+                ho_delta_pct=20.0,
+                rstar_median=1.0,
+                duration_cliff_rate=cont.cliff_rate,
+                duration_cliff_deficit=cont.cliff_deficit,
+                duration_evaluated_maps=cont.evaluated_maps,
+                duration_expected_maps=cont.expected_maps,
+            ),
+            99.8,  # gated only by HO(20%) ~ 0.969 -> > 96
+            delta=4.0,
+        )
+        # Legacy omitted fields stay at gate = 1.0
+        self.assertEqual(ln_duration_continuity_gate(), 1.0)
+
+    def test_hard_cutoff_step_penalized_proportionally(self):
+        from cab.metrics.short_ln_metric import (
+            LN_DURATION_SWEEP_GRID_MS,
+            evaluate_short_ln,
+            evaluate_short_ln_continuity,
+        )
+
+        # Simulate xdc1-style hard tap/LN cutoff between 80 ms and 85 ms
+        curves = {
+            f"map_{idx}": [
+                (d, (5.0 if d <= 80.0 else 7.2 + 0.01 * (d - 85.0)))
+                for d in LN_DURATION_SWEEP_GRID_MS
+            ]
+            for idx in range(4)
+        }
+        cont = evaluate_short_ln_continuity(curves)
+        self.assertEqual(cont.cliff_count, 4)
+        self.assertEqual(cont.evaluated_maps, 4)
+        self.assertGreater(cont.cliff_rate or 0.0, 0.04)
+        self.assertGreater(cont.cliff_deficit or 0.0, 0.1)
+        self.assertLess(cont.gate, 0.55)
+        self.assertGreater(cont.gate, 0.15)
+        self.assertEqual(cont.cliffs[0]["dur_before_ms"], 80.0)
+        self.assertEqual(cont.cliffs[0]["dur_after_ms"], 85.0)
+
+        ungated = evaluate_short_ln(
+            [5.0, 6.0],
+            [5.35, 6.42],
+            ho_delta_pct=25.0,
+            rstar_median=1.0,
+        )
+        gated = evaluate_short_ln(
+            [5.0, 6.0],
+            [5.35, 6.42],
+            ho_delta_pct=25.0,
+            rstar_median=1.0,
+            duration_continuity=cont,
+        )
+        self.assertLess(gated.score, ungated.score * 0.55)
+        self.assertIn("Cutoff Discontinuity", gated.immunity_grade)
+
+    def test_refusal_and_nonfinite_duration_gate_return_zero(self):
+        from cab.metrics.short_ln_metric import (
+            evaluate_short_ln,
+            evaluate_short_ln_continuity,
+            ln_duration_continuity_gate,
+        )
+
+        refused = evaluate_short_ln_continuity({"c0": [(40.0, None), (45.0, None)]}, expected_maps=4)
+        self.assertEqual(refused.evaluated_maps, 0)
+        self.assertEqual(refused.expected_maps, 4)
+        self.assertEqual(refused.gate, 0.0)
+
+        res = evaluate_short_ln(
+            [5.0],
+            [5.2],
+            ho_delta_pct=25.0,
+            rstar_median=1.0,
+            duration_continuity=refused,
+        )
+        self.assertEqual(res.score, 0.0)
+        self.assertIn("Refused LN-Duration Sweep", res.immunity_grade)
+        self.assertEqual(ln_duration_continuity_gate(float("nan"), 0.0, 4, 4), 0.0)
+
+    def test_sweep_batch_keeps_converted_note_set_fixed(self):
+        from unittest.mock import patch
+        from cab.metrics.short_ln_metric import LN_DURATION_MIN_GAP_MS
+        from cab.runner.worker import run_calc_short_ln_sweep_batch
+
+        # Two columns with clean 200ms gaps (>165ms) and one 100ms burst (<165ms)
+        osu_content = "\n".join([
+            "osu file format v14",
+            "[General]",
+            "Mode: 3",
+            "[Metadata]",
+            "Title: SweepFixture",
+            "[Difficulty]",
+            "CircleSize: 4",
+            "[TimingPoints]",
+            "0,500,4,2,0,100,1,0",
+            "[HitObjects]",
+            "64,192,1000,1,0,0:0:0:0:",
+            "64,192,1200,1,0,0:0:0:0:",
+            "64,192,1300,1,0,0:0:0:0:",
+            "64,192,1500,1,0,0:0:0:0:",
+            "192,192,1000,1,0,0:0:0:0:",
+            "192,192,1250,1,0,0:0:0:0:",
+            "192,192,1500,1,0,0:0:0:0:",
+        ])
+        durations_seen = []
+
+        def fake_calc(content: str) -> float:
+            lns = []
+            for line in content.splitlines():
+                parts = line.split(",")
+                if len(parts) >= 6 and parts[3] == "128":
+                    start = int(parts[2])
+                    end = int(parts[5].split(":")[0])
+                    lns.append((int(parts[0]), start, end - start))
+            durations_seen.append(lns)
+            max_dur = max((dur for _, _, dur in lns), default=0)
+            return 4.5 + (2.5 if max_dur > 80 else 0.0)
+
+        with patch("cab.runner.worker.run_calc_content", side_effect=fake_calc):
+            name, curve = run_calc_short_ln_sweep_batch(
+                ("fixture", osu_content, (50.0, 80.0, 90.0, 140.0), LN_DURATION_MIN_GAP_MS, 42)
+            )
+        self.assertEqual(name, "fixture")
+        self.assertEqual(curve, [(50.0, 4.5), (80.0, 4.5), (90.0, 7.0), (140.0, 7.0)])
+        starts_per_step = [[(x, s) for x, s, _ in step] for step in durations_seen]
+        self.assertTrue(all(st == starts_per_step[0] for st in starts_per_step))
+        self.assertEqual([[d for _, _, d in step] for step in durations_seen], [[50]*len(starts_per_step[0]), [80]*len(starts_per_step[0]), [90]*len(starts_per_step[0]), [140]*len(starts_per_step[0])])
+
+
 if __name__ == "__main__":
     unittest.main()
 

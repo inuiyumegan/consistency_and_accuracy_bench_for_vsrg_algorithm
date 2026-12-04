@@ -45,6 +45,7 @@ class ContinuityResult:
     #: ``None`` means "not recorded" (hand-built results, e.g. test fixtures)
     #: and is treated as evaluated.
     evaluated_maps: Optional[int] = None
+    mean_cliff_deficit: float = 0.0
 
 
 def evaluate_continuity(
@@ -243,4 +244,5 @@ def evaluate_continuity(
         mean_roughness=mean_roughness,
         max_normalized_lipschitz=max_norm_lip,
         evaluated_maps=valid_maps,
+        mean_cliff_deficit=mean_cliff_deficit,
     )

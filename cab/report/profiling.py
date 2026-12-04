@@ -63,11 +63,11 @@ VERDICT_LABELS_EN: Dict[str, str] = {
 
 _PATTERN_DESCRIPTIONS: Dict[str, str] = {
     "course": "段位 (Course)",
-    "jack": "连打 (Jack)",
-    "ln": "长条 (LN)",
-    "speed": "高速 (Speed)",
+    "jack": "叠键 (Jack)",
+    "ln": "长键 (LN)",
+    "speed": "乱键 (Speed)",
     "stamina": "切换 (Stamina)",
-    "tech": "技术 (Tech)",
+    "tech": "技巧 (Tech)",
     "unsigned": "未分类 (Unsigned)",
 }
 

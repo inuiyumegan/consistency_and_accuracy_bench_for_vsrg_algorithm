@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Optional, Sequence
+from typing import Dict, List, Mapping, Optional, Sequence, Tuple
 
 
 # ---------------------------------------------------------------------------
@@ -90,6 +90,19 @@ class TierDefinition:
     max_inclusive: bool = True
     description: str = ""
 
+    def contains(self, value: float) -> bool:
+        """Return whether ``value`` (expected ND) falls within this tier."""
+        val = float(value)
+        if self.min_val != -float("inf"):
+            min_ok = (val >= self.min_val) if self.min_inclusive else (val > self.min_val)
+        else:
+            min_ok = True
+        if self.max_val != float("inf"):
+            max_ok = (val <= self.max_val) if self.max_inclusive else (val < self.max_val)
+        else:
+            max_ok = True
+        return min_ok and max_ok
+
 
 TIER_ALL = "all"
 TIER_NUMBER = "number"
@@ -140,6 +153,78 @@ TIER_DEFINITIONS: dict[str, TierDefinition] = {
 }
 
 DEFAULT_TIERS = (TIER_ALL, TIER_NUMBER, TIER_GREEK, TIER_INHUMAN)
+DEFAULT_RATE_MAX_GREEK: float = 1.50
+DEFAULT_RATE_MAX_INHUMAN: float = 1.25
+
+
+@dataclass(frozen=True)
+class TierRatePolicy:
+    """Rate-sweep ceiling and AIN/CT eligibility for one difficulty tier."""
+
+    tier_id: str
+    rate_max: float
+    evaluate_dynamic_rates: bool
+
+
+def resolve_tier_rate_policy(
+    expected_nd: float,
+    *,
+    rate_min: float = 1.0,
+    rate_max: float = 2.00,
+    rate_max_greek: float = DEFAULT_RATE_MAX_GREEK,
+    rate_max_inhuman: float = DEFAULT_RATE_MAX_INHUMAN,
+    tier_rate_bounds: bool = True,
+) -> TierRatePolicy:
+    """Return the clock-rate ceiling and AIN/CT eligibility for a chart's ND tier."""
+    full_max = float(rate_max)
+    if not tier_rate_bounds:
+        return TierRatePolicy(tier_id=TIER_ALL, rate_max=full_max, evaluate_dynamic_rates=True)
+
+    nd = float(expected_nd)
+    floor_cap = float(rate_min)
+    if TIER_DEFINITIONS[TIER_INHUMAN].contains(nd):
+        cap = max(floor_cap, min(full_max, float(rate_max_inhuman)))
+        return TierRatePolicy(tier_id=TIER_INHUMAN, rate_max=cap, evaluate_dynamic_rates=False)
+    if TIER_DEFINITIONS[TIER_GREEK].contains(nd):
+        cap = max(floor_cap, min(full_max, float(rate_max_greek)))
+        return TierRatePolicy(tier_id=TIER_GREEK, rate_max=cap, evaluate_dynamic_rates=True)
+    return TierRatePolicy(tier_id=TIER_NUMBER, rate_max=full_max, evaluate_dynamic_rates=True)
+
+
+def filter_dynamic_rate_curves(
+    rate_curves: Mapping[str, Sequence[Tuple[float, float]]],
+    expected_by_name: Mapping[str, float],
+    *,
+    rate_min: float = 1.0,
+    rate_max: float = 2.00,
+    rate_max_greek: float = DEFAULT_RATE_MAX_GREEK,
+    rate_max_inhuman: float = DEFAULT_RATE_MAX_INHUMAN,
+    tier_rate_bounds: bool = True,
+) -> Dict[str, List[Tuple[float, float]]]:
+    """Filter ``rate_curves`` to the tier-bounded AIN/CT evaluation domain."""
+    if not tier_rate_bounds:
+        return {name: list(pts) for name, pts in rate_curves.items()}
+
+    filtered: Dict[str, List[Tuple[float, float]]] = {}
+    for name, pts in rate_curves.items():
+        exp = expected_by_name.get(name)
+        if exp is None:
+            filtered[name] = list(pts)
+            continue
+        policy = resolve_tier_rate_policy(
+            exp,
+            rate_min=rate_min,
+            rate_max=rate_max,
+            rate_max_greek=rate_max_greek,
+            rate_max_inhuman=rate_max_inhuman,
+            tier_rate_bounds=True,
+        )
+        if not policy.evaluate_dynamic_rates:
+            continue
+        kept = [(float(r), float(d)) for r, d in pts if float(r) <= policy.rate_max + 1e-6]
+        if kept:
+            filtered[name] = kept
+    return filtered
 
 
 @dataclass
@@ -172,6 +257,9 @@ class BenchConfig:
     # origin anchor is what makes "drops the moment you speed it up" visible.
     rate_min: float = 1.0
     rate_max: float = 2.00
+    rate_max_greek: float = DEFAULT_RATE_MAX_GREEK
+    rate_max_inhuman: float = DEFAULT_RATE_MAX_INHUMAN
+    tier_rate_bounds: bool = True
     # Sub-unity probe points (rate_floor .. rate_min) are sampled so that a
     # "which rate would reproduce this reading" inversion (r*) can be solved by
     # interpolation instead of linear extrapolation.  AIN/CT themselves never
@@ -204,6 +292,8 @@ class BenchConfig:
     # None = process all matching samples in dataset
     sample_limit_accuracy: Optional[int] = None
     sample_limit_perturbation: Optional[int] = None
+    probe_manifest: Optional[str] = None
+    use_probe_manifest: bool = True
 
     # Sample Filtering & Domain Slicing (for debugging & targeted scope testing)
     patterns: Optional[Sequence[str]] = None
@@ -276,6 +366,8 @@ class BenchConfig:
             raise ValueError(
                 f"rate_floor ({self.rate_floor}) must be in (0, rate_min={self.rate_min}]"
             )
+        if float(self.rate_max_greek) <= 0 or float(self.rate_max_inhuman) <= 0:
+            raise ValueError("tier rate caps must be positive")
 
     def get_tier_list(self) -> list[TierDefinition]:
         """Return the list of TierDefinitions to evaluate."""

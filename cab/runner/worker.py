@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import atexit
+import math
 import os
 import signal
 from pathlib import Path
@@ -247,3 +248,42 @@ def run_calc_ho_probe_job(args: Tuple[str, str]) -> Tuple[float, float]:
     diff_orig = run_calc_path(file_path)
     diff_ho = run_calc_content(ho_content)
     return (diff_orig, diff_ho)
+
+
+def run_calc_short_ln_sweep_batch(
+    args: Tuple[str, str, Sequence[float], int, int],
+) -> Tuple[str, List[Tuple[float, Optional[float]]]]:
+    """Sweep LN durations on one beatmap with a fixed convertible note set.
+
+    args: ``(map_name, content_str, durations_ms, min_gap_ms, seed)``
+
+    Parsing the beatmap once and keeping ``min_gap_ms >= max(durations_ms)``
+    with a fixed seed guarantees the exact same subset of Rice notes becomes
+    short LNs across every duration step, isolating pure LN-duration routing
+    discontinuities from topological differences.
+    """
+    from cab.mutator.short_ln import inject_short_ln
+
+    map_name, content_str, durations_ms, min_gap_ms, seed = args
+    try:
+        bm = Beatmap.parse(content_str)
+    except Exception:
+        return (map_name, [(float(d), None) for d in durations_ms])
+
+    out: List[Tuple[float, Optional[float]]] = []
+    for dur_ms in durations_ms:
+        d_val = float(dur_ms)
+        try:
+            mutated = inject_short_ln(
+                bm.clone(),
+                min_duration_ms=d_val,
+                max_duration_ms=d_val,
+                min_gap_ms=int(min_gap_ms),
+                seed=int(seed),
+            )
+            diff = run_calc_content(mutated.serialize())
+            val = float(diff) if diff is not None and math.isfinite(float(diff)) else None
+            out.append((d_val, val))
+        except Exception:
+            out.append((d_val, None))
+    return (map_name, out)

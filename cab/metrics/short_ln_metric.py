@@ -21,9 +21,11 @@ without artificial release-tail inflation, coupled with a continuous Hold-Off
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Optional, Sequence
+from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 import math
 import numpy as np
+
+from cab.metrics.continuity import evaluate_continuity
 
 #: Inflation (in %) a faithful release model is expected to show when 20-100ms
 #: LNs are injected into a rice chart. Centred on the observed "realistic
@@ -63,6 +65,46 @@ SLN_TOL: float = 0.10
 #: Steepness exponent of the continuous HO capability gate.
 HO_PROBE_EXPONENT: float = 2.5
 
+# ---------------------------------------------------------------------------
+# LN-duration routing discontinuity gate (ASLN anti-hard-cutoff safeguard)
+# ---------------------------------------------------------------------------
+# Algorithms that route holds shorter than an empirical cutoff T (e.g. 80 ms,
+# 90 ms, 110 ms) directly to tap notes achieve near-100 on the 49-59 ms fixed
+# short-LN probe while introducing a severe discrete difficulty cliff at T.
+# We sweep duration L in [40, 145] ms at 5 ms steps using fixed convertible
+# tap subsets (same-column next gap >= 165 ms) and score continuity via the
+# bilateral cliff impulse detector from evaluate_continuity().
+LN_DURATION_SWEEP_GRID_MS: Tuple[float, ...] = tuple(range(40, 150, 5))
+_LN_DURATION_NORM_MS: float = 250.0  # 5 ms step -> 0.02 reference rate step
+LN_DURATION_MIN_GAP_MS: int = 165
+LN_DURATION_PROBE_CHARTS: int = 8
+
+#: Exponential decay weights on LN-duration routing discontinuity gate:
+#:   G_dur = exp(-SLN_CLIFF_RATE_K * cliff_rate - SLN_CLIFF_DEFICIT_K * cliff_deficit)
+SLN_CLIFF_RATE_K: float = 3.5
+SLN_CLIFF_DEFICIT_K: float = 2.0
+
+
+@dataclass(frozen=True)
+class DurationContinuityResult:
+    """Summary of the LN-duration (40-145 ms) continuity probe inside ASLN."""
+
+    cliff_count: int
+    cliff_rate: Optional[float]
+    cliff_deficit: Optional[float]
+    evaluated_maps: int
+    expected_maps: int
+    cliffs: Tuple[Dict[str, Any], ...] = ()
+
+    @property
+    def gate(self) -> float:
+        return ln_duration_continuity_gate(
+            duration_cliff_rate=self.cliff_rate,
+            duration_cliff_deficit=self.cliff_deficit,
+            duration_evaluated_maps=self.evaluated_maps,
+            duration_expected_maps=self.expected_maps,
+        )
+
 
 def ln_capability_gate(
     ho_delta_pct: Optional[float] = None,
@@ -80,11 +122,111 @@ def ln_capability_gate(
     return 1.0
 
 
+def ln_duration_continuity_gate(
+    duration_cliff_rate: Optional[float] = None,
+    duration_cliff_deficit: Optional[float] = None,
+    duration_evaluated_maps: Optional[int] = None,
+    duration_expected_maps: Optional[int] = None,
+) -> float:
+    """Continuous [0, 1] gate penalising LN-duration routing discontinuities.
+
+    * Legacy / unprobed runs (``cliff_rate`` and ``cliff_deficit`` both
+      ``None``, and not a complete refusal) return ``1.0`` so historical
+      artefacts and synthetic unit fixtures retain backward compatibility.
+    * Refusal of all intended high-LN duration-sweep probe maps
+      (``expected > 0`` while ``evaluated == 0``) yields ``0.0``.
+    * C^0 piecewise-linear hinges (0 detected step cliffs) yield ``1.0``.
+    """
+    if duration_expected_maps is not None and int(duration_expected_maps) > 0:
+        if duration_evaluated_maps is not None and int(duration_evaluated_maps) <= 0:
+            return 0.0
+    if duration_cliff_rate is None or duration_cliff_deficit is None:
+        return 1.0
+    cr = float(duration_cliff_rate)
+    mcd = float(duration_cliff_deficit)
+    if not (math.isfinite(cr) and math.isfinite(mcd)):
+        return 0.0
+    return float(
+        max(
+            0.0,
+            min(1.0, math.exp(-SLN_CLIFF_RATE_K * max(0.0, cr) - SLN_CLIFF_DEFICIT_K * max(0.0, mcd))),
+        )
+    )
+
+
+def evaluate_short_ln_continuity(
+    duration_curves: Mapping[str, Sequence[Tuple[float, Optional[float]]]],
+    *,
+    expected_maps: Optional[int] = None,
+    z_threshold: float = 3.5,
+    rel_jump_threshold: float = 0.06,
+) -> DurationContinuityResult:
+    """Detect discrete routing cutoffs across fixed-topology LN durations."""
+    total_expected = len(duration_curves) if expected_maps is None else max(0, int(expected_maps))
+    normalized_curves: Dict[str, List[Tuple[float, float]]] = {}
+    for map_name, pts in duration_curves.items():
+        clean_pts = sorted(
+            (float(dur_ms) / _LN_DURATION_NORM_MS, float(diff))
+            for dur_ms, diff in pts
+            if diff is not None and math.isfinite(float(dur_ms)) and math.isfinite(float(diff))
+        )
+        if len(clean_pts) >= 3:
+            normalized_curves[map_name] = clean_pts
+
+    if not normalized_curves:
+        if total_expected > 0:
+            return DurationContinuityResult(
+                cliff_count=0,
+                cliff_rate=0.0,
+                cliff_deficit=0.0,
+                evaluated_maps=0,
+                expected_maps=total_expected,
+            )
+        return DurationContinuityResult(
+            cliff_count=0,
+            cliff_rate=None,
+            cliff_deficit=None,
+            evaluated_maps=0,
+            expected_maps=0,
+        )
+
+    cont = evaluate_continuity(
+        normalized_curves,
+        z_threshold=z_threshold,
+        rel_jump_threshold=rel_jump_threshold,
+        min_rate=0.0,
+    )
+    evaluated = int(cont.evaluated_maps or 0)
+    cliffs = tuple(
+        {
+            "map_name": ev.map_name,
+            "dur_before_ms": round(ev.rate_before * _LN_DURATION_NORM_MS, 2),
+            "dur_after_ms": round(ev.rate_after * _LN_DURATION_NORM_MS, 2),
+            "diff_before": round(ev.diff_before, 4),
+            "diff_after": round(ev.diff_after, 4),
+            "relative_jump_pct": round(ev.relative_jump * 100.0, 2),
+        }
+        for ev in cont.cliff_events
+    )
+    return DurationContinuityResult(
+        cliff_count=int(cont.cliff_events_count),
+        cliff_rate=float(cont.cliff_rate),
+        cliff_deficit=float(cont.mean_cliff_deficit),
+        evaluated_maps=evaluated,
+        expected_maps=max(total_expected, evaluated),
+        cliffs=cliffs,
+    )
+
+
 def short_ln_score(
     inflation_pct: float,
     ho_delta_pct: Optional[float] = None,
     is_brute_force_tap: bool = False,
     rstar_median: Optional[float] = None,
+    duration_cliff_rate: Optional[float] = None,
+    duration_cliff_deficit: Optional[float] = None,
+    duration_evaluated_maps: Optional[int] = None,
+    duration_expected_maps: Optional[int] = None,
 ) -> float:
     """Score the short-LN response.
 
@@ -97,9 +239,9 @@ def short_ln_score(
       band around ``TARGET_INFLATION_PCT``, keeping historical artefacts
       scorable.
 
-    In both modes the result is multiplied by the Hold-Off capability gate: an
-    algorithm that cannot rate LNs at all is not "perfectly stable", it simply
-    never saw the perturbation.
+    In both modes the result is multiplied by both the Hold-Off capability
+    gate (anti-LN-blindness) and the LN-duration continuity gate
+    (anti-hard-cutoff routing).
     """
     # Non-finite inputs are measurement failures, not perfect stability:
     # ``min(100.0, nan)`` evaluates to 100.0.
@@ -108,8 +250,14 @@ def short_ln_score(
     if rstar_median is not None and not math.isfinite(float(rstar_median)):
         return 0.0
 
-    gate = ln_capability_gate(ho_delta_pct, is_brute_force_tap=is_brute_force_tap)
-    if not math.isfinite(float(gate)):
+    ho_gate = ln_capability_gate(ho_delta_pct, is_brute_force_tap=is_brute_force_tap)
+    dur_gate = ln_duration_continuity_gate(
+        duration_cliff_rate=duration_cliff_rate,
+        duration_cliff_deficit=duration_cliff_deficit,
+        duration_evaluated_maps=duration_evaluated_maps,
+        duration_expected_maps=duration_expected_maps,
+    )
+    if not (math.isfinite(float(ho_gate)) and math.isfinite(float(dur_gate))):
         return 0.0
 
     if rstar_median is None:
@@ -119,7 +267,7 @@ def short_ln_score(
         delta = float(rstar_median) - SLN_TARGET_RSTAR
         base = 100.0 / (1.0 + (delta / SLN_TOL) ** 2)
 
-    return max(0.0, min(100.0, base * gate))
+    return max(0.0, min(100.0, base * ho_gate * dur_gate))
 
 
 def short_ln_grade(
@@ -127,12 +275,32 @@ def short_ln_grade(
     ln_excluded: bool = False,
     ho_delta_pct: Optional[float] = None,
     is_brute_force_tap: bool = False,
+    duration_cliff_count: Optional[int] = None,
+    duration_continuity_gate: Optional[float] = None,
+    duration_evaluated_maps: Optional[int] = None,
+    duration_expected_maps: Optional[int] = None,
 ) -> str:
-    """Grade label for the two-sided band + HO capability probe."""
+    """Grade label for the two-sided band + HO & duration-continuity gates."""
     if ln_excluded:
         return "F (LN Excluded by Tester / Rice-Only Domain)"
     if is_brute_force_tap or (ho_delta_pct is not None and float(ho_delta_pct) < 2.0):
         return "F (Brute-Force LN Stripping / LN-Blind)"
+    if (
+        duration_expected_maps is not None
+        and int(duration_expected_maps) > 0
+        and duration_evaluated_maps is not None
+        and int(duration_evaluated_maps) <= 0
+    ):
+        return "F (Refused LN-Duration Sweep)"
+    if (
+        duration_cliff_count is not None
+        and int(duration_cliff_count) > 0
+        and duration_continuity_gate is not None
+        and float(duration_continuity_gate) < 0.70
+    ):
+        if float(duration_continuity_gate) < 0.40:
+            return "F (Severe LN-Duration Cutoff Discontinuity)"
+        return "C (LN-Duration Cutoff Discontinuity)"
     deviation = abs(float(inflation_pct) - TARGET_INFLATION_PCT)
     if deviation <= 2.0:
         return "S (On Target / Realistic Release Overhead)"
@@ -176,6 +344,13 @@ class ShortLNResult:
     num_expected_maps: int = 0
     #: Names of the probe charts that produced no reading.
     dropped_maps: Sequence[str] = ()
+    #: LN-duration (40-145 ms) continuity probe summaries (routing cutoff check).
+    duration_cliff_count: Optional[int] = None
+    duration_cliff_rate: Optional[float] = None
+    duration_cliff_deficit: Optional[float] = None
+    duration_evaluated_maps: Optional[int] = None
+    duration_expected_maps: Optional[int] = None
+    duration_cliffs: Sequence[Dict[str, Any]] = ()
 
     @property
     def probe_coverage(self) -> Optional[float]:
@@ -185,8 +360,18 @@ class ShortLNResult:
         return self.num_evaluated_maps / self.num_expected_maps
 
     @property
+    def duration_continuity_gate(self) -> float:
+        """Continuous [0, 1] multiplier from the LN-duration continuity probe."""
+        return ln_duration_continuity_gate(
+            duration_cliff_rate=self.duration_cliff_rate,
+            duration_cliff_deficit=self.duration_cliff_deficit,
+            duration_evaluated_maps=self.duration_evaluated_maps,
+            duration_expected_maps=self.duration_expected_maps,
+        )
+
+    @property
     def score(self) -> float:
-        """0-100 sub-score on the two-sided band x HO capability gate."""
+        """0-100 sub-score on the two-sided band x HO & duration-continuity gates."""
         if self.num_evaluated_maps == 0 or self.ln_excluded:
             return 0.0
         return short_ln_score(
@@ -194,6 +379,10 @@ class ShortLNResult:
             ho_delta_pct=self.ho_delta_pct,
             is_brute_force_tap=self.is_brute_force_tap,
             rstar_median=self.rstar_median,
+            duration_cliff_rate=self.duration_cliff_rate,
+            duration_cliff_deficit=self.duration_cliff_deficit,
+            duration_evaluated_maps=self.duration_evaluated_maps,
+            duration_expected_maps=self.duration_expected_maps,
         )
 
 
@@ -207,6 +396,13 @@ def evaluate_short_ln(
     rstar_coverage: float = 0.0,
     num_expected_maps: int = 0,
     dropped_maps: Sequence[str] = (),
+    duration_cliff_count: Optional[int] = None,
+    duration_cliff_rate: Optional[float] = None,
+    duration_cliff_deficit: Optional[float] = None,
+    duration_evaluated_maps: Optional[int] = None,
+    duration_expected_maps: Optional[int] = None,
+    duration_cliffs: Sequence[Dict[str, Any]] = (),
+    duration_continuity: Optional[DurationContinuityResult] = None,
 ) -> ShortLNResult:
     """Evaluate algorithmic sensitivity to short LN injection (20ms-100ms).
 
@@ -217,7 +413,16 @@ def evaluate_short_ln(
     is_brute_force_tap : True if algorithm naively strips all LNs to tap notes (HO probe)
     ln_excluded : True if tester completely excluded LN folder from benchmark
     ho_delta_pct : Mean relative change (%) on full-LN maps when LNs are converted to taps
+    duration_continuity : Optional result from evaluate_short_ln_continuity()
     """
+    if duration_continuity is not None:
+        duration_cliff_count = duration_continuity.cliff_count
+        duration_cliff_rate = duration_continuity.cliff_rate
+        duration_cliff_deficit = duration_continuity.cliff_deficit
+        duration_evaluated_maps = duration_continuity.evaluated_maps
+        duration_expected_maps = duration_continuity.expected_maps
+        duration_cliffs = duration_continuity.cliffs
+
     orig = np.array(orig_difficulties, dtype=float)
     sln = np.array(short_ln_difficulties, dtype=float)
 
@@ -229,6 +434,12 @@ def evaluate_short_ln(
             is_brute_force_tap, ln_excluded, ho_delta_pct,
             num_expected_maps=max(0, int(num_expected_maps)),
             dropped_maps=tuple(dropped_maps),
+            duration_cliff_count=duration_cliff_count,
+            duration_cliff_rate=duration_cliff_rate,
+            duration_cliff_deficit=duration_cliff_deficit,
+            duration_evaluated_maps=duration_evaluated_maps,
+            duration_expected_maps=duration_expected_maps,
+            duration_cliffs=tuple(duration_cliffs),
         )
 
     if len(orig) != len(sln):
@@ -262,11 +473,22 @@ def evaluate_short_ln(
     inflation_share = float(np.sum(deltas > 1e-9)) / n_maps
     deflation_share = float(np.sum(deltas < -1e-9)) / n_maps
 
+    dur_gate = ln_duration_continuity_gate(
+        duration_cliff_rate=duration_cliff_rate,
+        duration_cliff_deficit=duration_cliff_deficit,
+        duration_evaluated_maps=duration_evaluated_maps,
+        duration_expected_maps=duration_expected_maps,
+    )
+
     grade = short_ln_grade(
         itr,
         ln_excluded=ln_excluded,
         ho_delta_pct=ho_delta_pct,
         is_brute_force_tap=is_brute_force_tap,
+        duration_cliff_count=duration_cliff_count,
+        duration_continuity_gate=dur_gate,
+        duration_evaluated_maps=duration_evaluated_maps,
+        duration_expected_maps=duration_expected_maps,
     )
 
     return ShortLNResult(
@@ -285,5 +507,11 @@ def evaluate_short_ln(
         rstar_coverage=rstar_coverage,
         num_expected_maps=max(num_expected_maps, 0),
         dropped_maps=tuple(dropped_maps),
+        duration_cliff_count=duration_cliff_count,
+        duration_cliff_rate=duration_cliff_rate,
+        duration_cliff_deficit=duration_cliff_deficit,
+        duration_evaluated_maps=duration_evaluated_maps,
+        duration_expected_maps=duration_expected_maps,
+        duration_cliffs=tuple(duration_cliffs),
     )
 
