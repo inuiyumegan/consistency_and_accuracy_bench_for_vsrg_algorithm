@@ -278,6 +278,22 @@ class AccuracyResult:
     num_samples: Optional[int] = None
     #: Samples dropped because their prediction (or truth) was NaN/inf.
     num_rejected_nonfinite: int = 0
+    #: Weighted pattern-bucket coverage in [0, 1] (2026-12-04).
+    #:
+    #: The accuracy backbone used to be computed over whatever the algorithm
+    #: chose to answer: a map it refused simply vanished from the pool, so
+    #: refusing a whole pattern bucket (e.g. all 101 LN charts) cost nothing
+    #: and the surviving buckets still produced a near-perfect rho.  This
+    #: field records, per PATTERN_WEIGHTS bucket, the share of the expected
+    #: charts that actually entered the statistics, weighted by that bucket's
+    #: family weight.  score_accuracy multiplies the score by it, so an
+    #: algorithm that skips a bucket pays in proportion to its weight.
+    #:
+    #: None means "not recorded" (hand-built fixtures); scoring then does not
+    #: discount, which keeps unit tests and historical artefacts readable.
+    coverage: Optional[float] = None
+    #: Per-bucket detail behind coverage: {pattern: (got, expected)}.
+    coverage_counts: Dict[str, Tuple[int, int]] = field(default_factory=dict)
 
 
 def compute_within_tier_dispersion(
@@ -328,10 +344,62 @@ def compute_within_tier_dispersion(
     return mean_wtd, wtd_dict
 
 
+def compute_pattern_coverage(
+    expected_samples: Sequence[BenchmarkSample],
+    evaluated_samples: Sequence[BenchmarkSample],
+) -> Tuple[float, Dict[str, Tuple[int, int]]]:
+    """Weighted share of the expected charts that actually entered the stats.
+
+    ``expected_samples`` is the pool the run *intended* to evaluate;
+    ``evaluated_samples`` is what survived (refusals, crashes and
+    non-finite readings are all gone by the time accuracy sees them).
+
+    Weighting mirrors :func:`balanced_stratified_rmse`: each pattern bucket
+    contributes its ``PATTERN_WEIGHTS`` family weight, scaled by the fraction
+    of that bucket's charts that were answered.  Buckets absent from the
+    dataset are not counted at all, so a dataset without ``ln`` charts is
+    not penalised for lacking them -- only refusal is.
+
+    Returns ``(coverage, detail)`` where ``detail`` maps each bucket to
+    ``(got, expected)``.  ``coverage`` is ``1.0`` when there is nothing to
+    measure (no expected samples, or no weighted bucket present), which keeps
+    degenerate fixtures from being scored as total refusal.
+    """
+    def _bucket(sample: BenchmarkSample) -> str:
+        return (getattr(sample, "pattern", "") or "").strip().lower()
+
+    expected_counts: Dict[str, int] = {}
+    for sample in expected_samples:
+        key = _bucket(sample)
+        expected_counts[key] = expected_counts.get(key, 0) + 1
+
+    evaluated_counts: Dict[str, int] = {}
+    for sample in evaluated_samples:
+        key = _bucket(sample)
+        evaluated_counts[key] = evaluated_counts.get(key, 0) + 1
+
+    weighted_total = 0.0
+    weighted_covered = 0.0
+    detail: Dict[str, Tuple[int, int]] = {}
+    for pattern, expected_n in expected_counts.items():
+        if expected_n <= 0:
+            continue
+        got_n = min(int(evaluated_counts.get(pattern, 0)), expected_n)
+        weight = float(PATTERN_WEIGHTS.get(pattern, DEFAULT_PATTERN_WEIGHT))
+        detail[pattern] = (got_n, int(expected_n))
+        weighted_total += weight
+        weighted_covered += weight * (got_n / expected_n)
+
+    if weighted_total <= 0.0:
+        return 1.0, detail
+    coverage = weighted_covered / weighted_total
+    return max(0.0, min(1.0, coverage)), detail
+
 def evaluate_accuracy(
     samples: Sequence[BenchmarkSample],
     raw_predictions: Sequence[float],
     scale_type: str = "auto",
+    expected_samples: Optional[Sequence[BenchmarkSample]] = None,
 ) -> AccuracyResult:
     """Evaluate accuracy dimension across all benchmark samples (including course).
 
@@ -471,6 +539,17 @@ def evaluate_accuracy(
     if weighted_rmse is None:
         weighted_rmse = family_weighted
 
+    # Pattern-bucket coverage: what share of the *intended* pool survived.
+    # ``expected_samples`` is None for hand-built fixtures -> not recorded ->
+    # scoring leaves the score untouched (backwards compatible).
+    if expected_samples is None:
+        _coverage: Optional[float] = None
+        _coverage_counts: Dict[str, Tuple[int, int]] = {}
+    else:
+        _coverage, _coverage_counts = compute_pattern_coverage(
+            expected_samples, samples
+        )
+
     # Within-Tier Dispersion
     anchors_to_use = calib_res.raw_anchors if calib_res.raw_anchors else calib_res.pava_anchors
     mean_wtd, wtd_dict = compute_within_tier_dispersion(expected_arr, predicted_arr, anchors_to_use)
@@ -497,4 +576,6 @@ def evaluate_accuracy(
         weighted_segment_rmse=float(seg_weighted) if seg_weighted is not None else 0.0,
         num_samples=int(len(samples)),
         num_rejected_nonfinite=rejected,
+        coverage=_coverage,
+        coverage_counts=_coverage_counts,
     )

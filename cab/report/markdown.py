@@ -301,6 +301,25 @@ def generate_markdown_report(
             t(f"- **键型加权 RMSE（诊断值，仅键型层）**: `{family_rmse:.4f}`",
               f"- **Pattern-weighted RMSE (diagnostic, pattern level only)**: `{family_rmse:.4f}`")
         )
+    coverage = getattr(acc, "coverage", None)
+    if coverage is not None and coverage < 0.9999:
+        _cov_detail = getattr(acc, "coverage_counts", {}) or {}
+        _skipped = [
+            f"{pat} {g}/{t}"
+            for pat, (g, t) in _cov_detail.items()
+            if t and g < t
+        ]
+        md_lines.append(
+            t(
+                f"- **键型覆盖率折扣 (Pattern-Coverage Discount, 已计入 ACC 分)**: `{coverage:.4f}` "
+                f"*(×{coverage:.4f}；未评测的键型按权重扣分，缺：{'、'.join(_skipped)}。"
+                f"算法拒绝的谱面不再凭空消失，而是按该键型的权重折算减分)*",
+                f"- **Pattern-coverage discount (already inside ACC)**: `{coverage:.4f}` "
+                f"*(x{coverage:.4f}; skipped buckets cost their family weight — "
+                f"{' ; '.join(_skipped)}. Refused charts no longer vanish from the pool)*",
+            )
+        )
+
     macro_penalty = getattr(score, "macro_penalty", 0.0)
     if macro_penalty > 0:
         macro_severity = getattr(score, "macro_severity", 0.0)
@@ -456,7 +475,7 @@ def generate_markdown_report(
         md_lines.append(f"![PAVA Calibration Curve]({_rel_img(images['calibration'], out_file.parent)})\n")
 
     # Dimension 2
-    if inv is not None:
+    if inv is not None and getattr(inv, "total_maps_evaluated", 0) > 0:
         md_lines.append(
             t(f"### 2.2 维度二：抗倒吸测试 (Anti-Rate-Inversion Monotonicity, 折扣 β {BETA_INVERSION*100:g}%)",
               f"### 2.2 Dimension 2: anti-rate-inversion monotonicity (discount β {BETA_INVERSION*100:g}%)")
@@ -497,6 +516,15 @@ def generate_markdown_report(
         md_lines.append("")
         if "inversion" in images:
             md_lines.append(f"![Rate Inversion Profiles]({_rel_img(images['inversion'], out_file.parent)})\n")
+    elif inv is not None:
+        md_lines.append(
+            t(f"### 2.2 维度二：抗倒吸测试 (Anti-Rate-Inversion Monotonicity, 折扣 β {BETA_INVERSION*100:g}%)",
+              f"### 2.2 Dimension 2: anti-rate-inversion monotonicity (discount β {BETA_INVERSION*100:g}%)")
+        )
+        md_lines.append(
+            t("- **评测状态**: `未计分` *(所选样本均处于 `> 15.5` 非人类段动态倍速豁免域)*\n",
+              "- **Status**: `N/A` *(selected charts all lie in the `> 15.5` Inhuman exemption domain)*\n")
+        )
 
     # Dimension 3
     md_lines.append(
@@ -516,6 +544,26 @@ def generate_markdown_report(
             t(f"- **全长条剥离敏感度探针 (HO Probe Delta)**: `{sln.ho_delta_pct:.2f}%`",
               f"- **Full-LN hold-off probe delta (HO)**: `{sln.ho_delta_pct:.2f}%`")
         )
+    if (
+        getattr(sln, "duration_cliff_rate", None) is not None
+        or (getattr(sln, "duration_expected_maps", None) or 0) > 0
+    ):
+        _dur_cnt = getattr(sln, "duration_cliff_count", 0) or 0
+        _dur_cr = getattr(sln, "duration_cliff_rate", 0.0) or 0.0
+        _dur_mcd = getattr(sln, "duration_cliff_deficit", 0.0) or 0.0
+        _dur_eval = getattr(sln, "duration_evaluated_maps", 0) or 0
+        _dur_exp = getattr(sln, "duration_expected_maps", 0) or 0
+        _dur_gate = getattr(sln, "duration_continuity_gate", 1.0)
+        md_lines.append(
+            t(
+                f"- **短面时长路由连续性门控 (40–145ms LN-Duration Continuity Gate)**: "
+                f"`{_dur_cnt}` 次断崖 (CR `{_dur_cr*100:.2f}%`, MCD `{_dur_mcd:.4f}`, "
+                f"样本 `{_dur_eval}/{_dur_exp}`, 门控倍率 `×{_dur_gate:.3f}`)",
+                f"- **LN-duration routing continuity gate (40–145ms)**: "
+                f"`{_dur_cnt}` cliffs (CR `{_dur_cr*100:.2f}%`, MCD `{_dur_mcd:.4f}`, "
+                f"maps `{_dur_eval}/{_dur_exp}`, gate `×{_dur_gate:.3f}`)",
+            )
+        )
     md_lines.append(
         t(f"- **零响应判定 (Zero-Response Probe)**: `{'是 (输出完全未变化)' if sln.has_native_immunity else '否 (输出有变化)'}`",
           f"- **Zero-response probe**: `{'yes (output never moved)' if sln.has_native_immunity else 'no (output moved)'}`")
@@ -525,12 +573,12 @@ def generate_markdown_report(
           f"- **Two-sided band + HO gate grade**: **`{sln.immunity_grade}`**")
     )
     md_lines.append(
-        t(f"- **抗短面得分 (ASLN)**: **`{sln.score:.2f}`** / 100 *(目标 ITR 7%，耦合连续 HO 长条能力门控)*\n",
-          f"- **Anti-short-LN score (ASLN)**: **`{sln.score:.2f}`** / 100 *(ITR target 7%, gated by continuous HO sensitivity)*\n")
+        t(f"- **抗短面得分 (ASLN)**: **`{sln.score:.2f}`** / 100 *(目标 ITR 7%，耦合 HO 能力与长条时长连续性门控)*\n",
+          f"- **Anti-short-LN score (ASLN)**: **`{sln.score:.2f}`** / 100 *(ITR target 7%, gated by HO capability & LN-duration continuity)*\n")
     )
 
     # Dimension 4
-    if cont is not None:
+    if cont is not None and (getattr(cont, "evaluated_maps", None) is None or cont.evaluated_maps > 0):
         md_lines.append(
             t(f"### 2.4 维度四：局部连续性与断崖测试 (Local Continuity & Cliffing, 折扣 β {BETA_CONTINUITY*100:g}%)",
               f"### 2.4 Dimension 4: local continuity and cliffing (discount β {BETA_CONTINUITY*100:g}%)")
@@ -558,6 +606,15 @@ def generate_markdown_report(
         md_lines.append(
             t(f"- **平滑度得分 (Smoothness Score)**: `{cont.smoothness_score:.2f}` / 100\n",
               f"- **Smoothness score**: `{cont.smoothness_score:.2f}` / 100\n")
+        )
+    elif cont is not None:
+        md_lines.append(
+            t(f"### 2.4 维度四：局部连续性与断崖测试 (Local Continuity & Cliffing, 折扣 β {BETA_CONTINUITY*100:g}%)",
+              f"### 2.4 Dimension 4: local continuity and cliffing (discount β {BETA_CONTINUITY*100:g}%)")
+        )
+        md_lines.append(
+            t("- **评测状态**: `未计分` *(所选样本均处于 `> 15.5` 非人类段动态倍速豁免域)*\n",
+              "- **Status**: `N/A` *(selected charts all lie in the `> 15.5` Inhuman exemption domain)*\n")
         )
 
     # Dimension 5
@@ -634,6 +691,32 @@ def generate_markdown_report(
               f"> **LN blindness / zero response**: `{result.algorithm_name}` does not really react to the full-LN "
               "hold-off probe or to 20-100 ms short-LN injection, which means it does not model LN release. The "
               "continuous HO gate has already charged that.")
+        )
+        md_lines.append("")
+
+    if (getattr(sln, "duration_cliff_count", None) or 0) > 0:
+        _dur_cnt = getattr(sln, "duration_cliff_count", 0) or 0
+        _dur_gate = getattr(sln, "duration_continuity_gate", 1.0)
+        _cliffs = list(getattr(sln, "duration_cliffs", ()) or ())
+        _ex = ""
+        if _cliffs:
+            _top = _cliffs[0]
+            _ex = (
+                f"（例如 `{_top['map_name']}` 在 `{_top['dur_before_ms']:.0f}→{_top['dur_after_ms']:.0f} ms` "
+                f"跳变 `{_top['relative_jump_pct']:+.1f}%`）"
+                if lang != "en"
+                else f" (e.g. `{_top['map_name']}` jumped `{_top['relative_jump_pct']:+.1f}%` across "
+                f"`{_top['dur_before_ms']:.0f}->{_top['dur_after_ms']:.0f} ms`)"
+            )
+        md_lines.append("> [!WARNING]")
+        md_lines.append(
+            t(
+                f"> **短面时长硬截断断崖**: 在 40–145ms 长条时长连续扫描中检测到 `{_dur_cnt}` 次离散跳变{_ex}，"
+                f"ASLN 时长连续性门控倍率 `×{_dur_gate:.3f}`。建议将低于阈值的长条“米键化”硬路由改为连续渐变过渡，避免在截止阈值附近出现难度的阶跃。",
+                f"> **LN-duration hard-cutoff cliff**: detected `{_dur_cnt}` discrete step jumps across the "
+                f"40–145 ms LN duration sweep{_ex} (ASLN duration gate `×{_dur_gate:.3f}`). Replace hard tap/LN "
+                f"threshold cutoffs with a C0-continuous transition.",
+            )
         )
         md_lines.append("")
 

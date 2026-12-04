@@ -39,6 +39,13 @@ from cab.metrics import (
     evaluate_short_ln,
     evaluate_speed,
 )
+from cab.metrics.short_ln_metric import (
+    DurationContinuityResult,
+    LN_DURATION_MIN_GAP_MS,
+    LN_DURATION_PROBE_CHARTS,
+    LN_DURATION_SWEEP_GRID_MS,
+    evaluate_short_ln_continuity,
+)
 from cab.metrics.abstention import (
     AbstentionDeclaration,
     ScopeReport,
@@ -46,9 +53,17 @@ from cab.metrics.abstention import (
 )
 from cab.mutator.hold_off import apply_hold_off
 from cab.parser.osu_parser import Beatmap
-from cab.parser.bench_loader import BenchmarkDataset, BenchmarkSample
+from cab.parser.bench_loader import (
+    BenchmarkDataset,
+    BenchmarkSample,
+    ProbeManifest,
+    discover_probe_manifest,
+    resolve_sample_relpath,
+)
 from cab.runner.config import (
     BenchConfig,
+    DEFAULT_RATE_MAX_GREEK,
+    DEFAULT_RATE_MAX_INHUMAN,
     TierDefinition,
     TIER_DEFINITIONS,
     DEFAULT_TIERS,
@@ -56,7 +71,9 @@ from cab.runner.config import (
     TIER_NUMBER,
     TIER_GREEK,
     TIER_INHUMAN,
+    filter_dynamic_rate_curves,
     preset_excludes_pattern,
+    resolve_tier_rate_policy,
 )
 from cab.runner.worker import (
     init_worker,
@@ -69,6 +86,7 @@ from cab.runner.worker import (
     run_calc_rate_job,
     run_calc_rate_batch,
     run_calc_short_ln_job,
+    run_calc_short_ln_sweep_batch,
     run_measure_overhead,
     run_ping,
 )
@@ -129,6 +147,7 @@ class BenchmarkRunResult:
     # Post-calibration predictions restricted to ``scope_report.in_scope_samples``,
     # index-aligned with that list. NaN-free; empty when no scope is declared.
     in_scope_predictions: List[float] = field(default_factory=list)
+    probe_manifest_path: Optional[str] = None
 
 
 @dataclass
@@ -240,16 +259,7 @@ def _dotted_path(cls: type) -> str:
 
 
 def _matches_tier(sample: BenchmarkSample, tier: TierDefinition) -> bool:
-    val = float(sample.expected)
-    if tier.min_val != -float("inf"):
-        min_ok = (val >= tier.min_val) if tier.min_inclusive else (val > tier.min_val)
-    else:
-        min_ok = True
-    if tier.max_val != float("inf"):
-        max_ok = (val <= tier.max_val) if tier.max_inclusive else (val < tier.max_val)
-    else:
-        max_ok = True
-    return min_ok and max_ok
+    return tier.contains(float(sample.expected))
 
 
 #: Algorithms that may legitimately inherit each other's speed reading.
@@ -556,6 +566,78 @@ def _find_suspicious_intervals(curve) -> list:
     return sorted(suspicious)
 
 
+def _count_convertible_short_ln_notes(bm: Beatmap, min_gap_ms: int) -> Tuple[int, int]:
+    """Return ``(convertible_circles, total_circles)`` for same-column LN injection."""
+    per_col: Dict[int, List[Tuple[int, bool]]] = {}
+    circles = 0
+    for ho in bm.hit_objects:
+        if ho.is_circle:
+            circles += 1
+        per_col.setdefault(ho.column, []).append((int(ho.time), bool(ho.is_ln)))
+    convertible = 0
+    for objs in per_col.values():
+        objs.sort(key=lambda item: item[0])
+        for idx, (t_ms, is_ln) in enumerate(objs):
+            if is_ln or idx + 1 >= len(objs):
+                continue
+            if objs[idx + 1][0] - t_ms >= min_gap_ms:
+                convertible += 1
+    return convertible, circles
+
+
+def _select_short_ln_duration_samples(
+    pert_samples: Sequence[BenchmarkSample],
+    beatmap_contents: Dict[str, str],
+    *,
+    max_charts: int = LN_DURATION_PROBE_CHARTS,
+    min_gap_ms: int = LN_DURATION_MIN_GAP_MS,
+) -> List[BenchmarkSample]:
+    """Select diverse Rice probe charts with plenty of fixed-topology LN gaps."""
+    candidates: List[Tuple[float, int, BenchmarkSample]] = []
+    for s in pert_samples:
+        c_str = beatmap_contents.get(s.name)
+        if not c_str:
+            continue
+        try:
+            bm = Beatmap.parse(c_str)
+        except Exception:
+            continue
+        conv, circles = _count_convertible_short_ln_notes(bm, min_gap_ms)
+        if conv <= 0:
+            continue
+        ratio = conv / max(circles, 1)
+        candidates.append((ratio, conv, s))
+
+    if not candidates:
+        return []
+
+    dense = [item for item in candidates if item[1] >= 10]
+    pool = dense if dense else candidates
+    pool.sort(key=lambda item: (-round(item[0], 6), -item[1], item[2].name))
+
+    selected: List[BenchmarkSample] = []
+    seen_names: set[str] = set()
+    per_pattern: Dict[str, int] = {}
+    for _, _, s in pool:
+        pat = (getattr(s, "pattern", "") or "").lower()
+        if per_pattern.get(pat, 0) >= 2:
+            continue
+        selected.append(s)
+        seen_names.add(s.name)
+        per_pattern[pat] = per_pattern.get(pat, 0) + 1
+        if len(selected) >= max_charts:
+            return selected
+
+    for _, _, s in pool:
+        if s.name in seen_names:
+            continue
+        selected.append(s)
+        seen_names.add(s.name)
+        if len(selected) >= max_charts:
+            break
+    return selected
+
+
 class BenchmarkSuite:
     """Master benchmark coordinator."""
 
@@ -713,6 +795,61 @@ class BenchmarkSuite:
 
         return selected[:limit]
 
+    def _samples_root_dir(self) -> Path:
+        raw_root = getattr(self.config, "samples_root", None)
+        if raw_root:
+            return Path(raw_root).resolve()
+        src_csv = getattr(self.dataset, "source_csv", None)
+        if src_csv:
+            return Path(src_csv).resolve().parent
+        return Path(self.config.csv_path).resolve().parent
+
+    def _resolve_active_probe_manifest(self) -> Optional[ProbeManifest]:
+        """Load and validate the pinned probe manifest when applicable."""
+        if not getattr(self.config, "use_probe_manifest", True):
+            return None
+        if self.config.has_filters():
+            return None
+        explicit = getattr(self.config, "probe_manifest", None)
+        if explicit is None:
+            # Auto-discover only in standard-shaped runs (full ACC + capped perturbation);
+            # full evaluates every chart, and quick only computes ACC on 120 samples.
+            if (
+                (self.config.mode or "").lower() == "full"
+                or getattr(self.config, "sample_limit_accuracy", None) is not None
+                or getattr(self.config, "sample_limit_perturbation", None) is None
+            ):
+                return None
+            manifest = discover_probe_manifest(getattr(self.dataset, "source_csv", None))
+        else:
+            manifest = discover_probe_manifest(None, explicit_manifest=explicit)
+
+        if manifest is None:
+            return None
+
+        root = self._samples_root_dir()
+        dataset_rice = {
+            resolve_sample_relpath(s, root): s
+            for s in self.dataset.samples
+            if not s.is_course and not s.is_ln
+        }
+        dataset_ln = {
+            resolve_sample_relpath(s, root): s
+            for s in self.dataset.samples
+            if s.is_ln
+        }
+        missing = (
+            [p for p in manifest.perturbation_paths if p not in dataset_rice]
+            + [p for p in manifest.duration_probe_paths if p not in dataset_rice]
+            + [p for p in manifest.ho_probe_paths if p not in dataset_ln]
+        )
+        if missing:
+            raise RuntimeError(
+                f"Probe manifest {manifest.path} references {len(missing)} chart(s) "
+                f"absent from dataset: {', '.join(missing[:5])}"
+            )
+        return manifest
+
     def _evaluate_scope_accuracy(
         self,
         acc_samples: Sequence[BenchmarkSample],
@@ -774,7 +911,7 @@ class BenchmarkSuite:
         rate >= 1.0 and a 3.0/4.0 point would silently change them.
         """
         low_ladder = (0.8, 0.7)
-        high_ladder = (3.0, 4.0)
+        high_ladder = (1.5, 2.0, 3.0, 4.0)
 
         resolved: Dict[str, float] = {}
         pending: Dict[str, float] = {}
@@ -788,6 +925,11 @@ class BenchmarkSuite:
             else:
                 pending[name] = target
 
+        # Local working copy per pending map so ladder readings bracket cleanly
+        # across sequential rungs without mutating caller's ``curves``.
+        work_curves: Dict[str, List[Tuple[float, float]]] = {
+            n: list(curves[n]) for n in pending
+        }
         probed = 0
         for ladder in (low_ladder, high_ladder):
             if not pending:
@@ -803,13 +945,19 @@ class BenchmarkSuite:
             for rung in ladder:
                 if not group:
                     break
+                rung_f = float(rung)
                 tasks = [
-                    (n, [float(rung)], contents[n])
+                    (n, [rung_f], contents[n])
                     for n in group
                     if n in contents
+                    and (
+                        rung_f < min(r for r, _ in work_curves[n]) - 1e-6
+                        if ladder is low_ladder
+                        else rung_f > max(r for r, _ in work_curves[n]) + 1e-6
+                    )
                 ]
                 if not tasks:
-                    break
+                    continue
                 out = self._map(pool, run_calc_rate_batch, tasks, chunksize=1)
                 got: Dict[str, float] = {}
                 for chunk in out:
@@ -822,7 +970,8 @@ class BenchmarkSuite:
                     if name not in got:
                         still[name] = target
                         continue
-                    extended = sorted(list(curves[name]) + [(float(rung), got[name])])
+                    extended = sorted(work_curves[name] + [(rung_f, got[name])])
+                    work_curves[name] = extended
                     star = _invert_rate_curve(extended, target)
                     if star is not None:
                         resolved[name] = star
@@ -867,6 +1016,8 @@ class BenchmarkSuite:
         elapsed: float,
         arrangement_sensitivity_pct: Optional[float] = None,
         ho_delta_pct: Optional[float] = None,
+        duration_continuity: Optional[DurationContinuityResult] = None,
+        probe_manifest_path: Optional[str] = None,
     ) -> BenchmarkRunResult:
         """Slice evaluated pool predictions and compute metrics for a single tier."""
         is_subtier = (tier.tier_id != TIER_ALL)
@@ -902,11 +1053,19 @@ class BenchmarkSuite:
             tier_cont_res: Optional[ContinuityResult] = None
         else:
             tier_pert_samples = [s for s in pert_samples if _matches_tier(s, tier)]
-            tier_rate_curves = {
-                s.name: rate_curves[s.name]
-                for s in tier_pert_samples
-                if s.name in rate_curves
-            }
+            tier_rate_curves = filter_dynamic_rate_curves(
+                {
+                    s.name: rate_curves[s.name]
+                    for s in tier_pert_samples
+                    if s.name in rate_curves
+                },
+                {s.name: float(s.expected) for s in tier_pert_samples},
+                rate_min=self.config.rate_min,
+                rate_max=self.config.rate_max,
+                rate_max_greek=getattr(self.config, "rate_max_greek", DEFAULT_RATE_MAX_GREEK),
+                rate_max_inhuman=getattr(self.config, "rate_max_inhuman", DEFAULT_RATE_MAX_INHUMAN),
+                tier_rate_bounds=getattr(self.config, "tier_rate_bounds", True),
+            )
             tier_inv_res = evaluate_rate_inversion(tier_rate_curves)
             tier_cont_res = evaluate_continuity(tier_rate_curves)
 
@@ -964,6 +1123,7 @@ class BenchmarkSuite:
             rstar_coverage=tier_sln_cov,
             num_expected_maps=len(tier_pert_samples),
             dropped_maps=[s.name for s in tier_pert_samples if s.name not in sln_map],
+            duration_continuity=duration_continuity,
         )
 
         tier_score = calculate_cab_score(
@@ -1010,6 +1170,7 @@ class BenchmarkSuite:
             raw_predictions=list(tier_raw_preds),
             jitter_ledger=dict(jitter_map),
             sln_ledger=dict(sln_map),
+            probe_manifest_path=probe_manifest_path,
         )
 
     def run_all(self, verbose: bool = True) -> BenchmarkRunResult | MultiTierBenchmarkResult:
@@ -1029,6 +1190,10 @@ class BenchmarkSuite:
                 "samples. SP would otherwise silently fall back to this "
                 "algorithm's own speed."
             )
+        probe_manifest = self._resolve_active_probe_manifest()
+        probe_manifest_label = (
+            str(probe_manifest.path) if probe_manifest and probe_manifest.path else None
+        )
         adapter_type, adapter_kwargs = self._get_worker_spec()
         ctx = mp.get_context("spawn")
 
@@ -1038,6 +1203,14 @@ class BenchmarkSuite:
             print(f"Target Algorithm: {self.adapter.name} (Scale: {self.adapter.scale_type})")
             print(f"Execution Mode:   {self.config.mode.upper()} (Workers: {self.config.workers})")
             print(f"Tier Evaluation:  {self.config.tier_mode.upper()} (Default 4-Tiers Slicing)")
+            if probe_manifest is not None:
+                _pm_name = probe_manifest.path.name if probe_manifest.path else "probe_manifest"
+                print(
+                    f"Probe Pool:       Pinned manifest ({_pm_name}: "
+                    f"{len(probe_manifest.perturbation_paths)} pert / "
+                    f"{len(probe_manifest.duration_probe_paths)} dur / "
+                    f"{len(probe_manifest.ho_probe_paths)} HO)"
+                )
             if self.config.has_filters():
                 stats = self.dataset.get_stats_summary()
                 pat_str = ", ".join(f"{k}: {v}" for k, v in sorted(stats['patterns'].items()))
@@ -1075,6 +1248,11 @@ class BenchmarkSuite:
             acc_samples = self._select_stratified_samples(
                 all_acc_samples, self.config.sample_limit_accuracy
             )
+
+            # Snapshot the intended pool *before* failures are stripped, so the
+            # accuracy coverage penalty can see what the algorithm refused
+            # rather than only what it answered (2026-12-04).
+            expected_acc_samples = list(acc_samples)
 
             file_paths = [str(s.file_path) for s in acc_samples]
             calc_outputs = self._map(pool, run_calc_path_timed, file_paths)
@@ -1143,6 +1321,7 @@ class BenchmarkSuite:
                 samples=acc_samples,
                 raw_predictions=raw_predictions,
                 scale_type=self.adapter.scale_type,
+                expected_samples=expected_acc_samples,
             )
 
             # Declared difficulty scope: a *secondary* Accuracy reading over the
@@ -1194,9 +1373,20 @@ class BenchmarkSuite:
 
             acc_pert_candidates = [s for s in acc_samples if not s.is_course and not s.is_ln]
             all_pert_samples = acc_pert_candidates if acc_pert_candidates else self.dataset.get_perturbation_samples()
-            pert_samples = self._select_stratified_samples(
-                all_pert_samples, self.config.sample_limit_perturbation
-            )
+            if probe_manifest is not None and probe_manifest.perturbation_paths:
+                _samples_root = self._samples_root_dir()
+                _valid_by_rel = {
+                    resolve_sample_relpath(s, _samples_root): s for s in all_pert_samples
+                }
+                pert_samples = [
+                    _valid_by_rel[p]
+                    for p in probe_manifest.perturbation_paths
+                    if p in _valid_by_rel
+                ]
+            else:
+                pert_samples = self._select_stratified_samples(
+                    all_pert_samples, self.config.sample_limit_perturbation
+                )
 
             # Pre-read beatmap contents for perturbation samples.  An I/O error
             # here used to abort the whole run *after* the accuracy stage had
@@ -1217,41 +1407,70 @@ class BenchmarkSuite:
             pert_samples = [s for s in pert_samples if s.name in beatmap_contents]
 
             rate_curves: Dict[str, List[Tuple[float, float]]] = {}
+            tier_bounds_on = bool(getattr(self.config, "tier_rate_bounds", True))
+            greek_cap = float(getattr(self.config, "rate_max_greek", DEFAULT_RATE_MAX_GREEK))
+            inhuman_cap = float(getattr(self.config, "rate_max_inhuman", DEFAULT_RATE_MAX_INHUMAN))
+            expected_by_name = {s.name: float(s.expected) for s in pert_samples}
+            policy_by_name = {
+                s.name: resolve_tier_rate_policy(
+                    s.expected,
+                    rate_min=self.config.rate_min,
+                    rate_max=self.config.rate_max,
+                    rate_max_greek=greek_cap,
+                    rate_max_inhuman=inhuman_cap,
+                    tier_rate_bounds=tier_bounds_on,
+                )
+                for s in pert_samples
+            }
+            _grid_cache: Dict[Tuple[float, float], List[float]] = {}
+
+            def _rates_for(max_r: float, step_val: float) -> List[float]:
+                key = (round(float(max_r), 3), round(float(step_val), 4))
+                if key not in _grid_cache:
+                    _grid_cache[key] = [
+                        float(r)
+                        for r in _build_rate_grid(
+                            self.config.rate_min,
+                            max_r,
+                            step_val,
+                            getattr(self.config, "rate_floor", None),
+                        )
+                        if abs(r - 1.0) > 1e-9
+                    ]
+                return _grid_cache[key]
 
             if self.config.adaptive_rate:
                 # ---------------------------------------------------------
                 # Adaptive two-phase rate sweep:
                 #   Phase 1: coarse scan on a tidy decade ladder
-                #            (1.0, 1.1, 1.2, ... 2.0)
-                #   Phase 2: fine refinement only on suspicious maps/intervals
+                #            (Number <=2.0x, Greek <=1.5x, Inhuman <=1.25x r*-only)
+                #   Phase 2: fine refinement only on AIN/CT-eligible maps/intervals
                 # ---------------------------------------------------------
                 # 1.0x is skipped here: the accuracy stage already produced that
                 # exact reading, so it is re-injected from base_diff_map below
                 # instead of paying for an identical evaluation.
-                coarse_rates = [
-                    r
-                    for r in _build_rate_grid(
-                        self.config.rate_min,
-                        self.config.rate_max,
-                        0.1,
-                        getattr(self.config, "rate_floor", None),
-                    )
-                    if abs(r - 1.0) > 1e-9
-                ]
-                # One task per chart: the chart is parsed once inside the worker
-                # and re-scaled for every rate (see run_calc_rate_batch).  The
-                # sweep used to build one task per (chart, rate), which paid the
-                # 3.9 ms parse 12,140 times instead of 600.
                 coarse_tasks = [
-                    (s.name, [float(r) for r in coarse_rates], beatmap_contents[s.name])
+                    (
+                        s.name,
+                        _rates_for(policy_by_name[s.name].rate_max, 0.1),
+                        beatmap_contents[s.name],
+                    )
                     for s in pert_samples
                 ]
+                _total_coarse_evals = sum(len(t[1]) for t in coarse_tasks)
                 if verbose:
-                    print(
-                        f"  -> [Adaptive] Phase 1 coarse scan: {len(pert_samples)} maps x "
-                        f"{len(coarse_rates)} rates "
-                        f"({len(pert_samples) * len(coarse_rates)} evaluations)..."
-                    )
+                    if tier_bounds_on:
+                        print(
+                            f"  -> [Adaptive] Phase 1 coarse scan (tier-bounded): {len(pert_samples)} maps, "
+                            f"{_total_coarse_evals} evaluations "
+                            f"(Number<={self.config.rate_max:.2f}x, Greek<={greek_cap:.2f}x, Inhuman r*<={inhuman_cap:.2f}x)..."
+                        )
+                    else:
+                        _n_rates = len(coarse_tasks[0][1]) if coarse_tasks else 0
+                        print(
+                            f"  -> [Adaptive] Phase 1 coarse scan: {len(pert_samples)} maps x "
+                            f"{_n_rates} rates ({_total_coarse_evals} evaluations)..."
+                        )
                 coarse_outputs = self._map(
                     pool,
                     run_calc_rate_batch,
@@ -1274,6 +1493,8 @@ class BenchmarkSuite:
                 refine_tasks = []
                 refined_maps = 0
                 for s in pert_samples:
+                    if not policy_by_name[s.name].evaluate_dynamic_rates:
+                        continue
                     intervals = _find_suspicious_intervals(rate_curves.get(s.name))
                     if not intervals:
                         continue
@@ -1317,27 +1538,25 @@ class BenchmarkSuite:
                     for map_name in rate_curves:
                         rate_curves[map_name].sort(key=lambda pt: pt[0])
             else:
-                # Plain uniform rate sweep (legacy behavior / quick mode).
-                # Uses the same grid builder, so quick mode also reaches 2.0.
+                # Plain uniform rate sweep (quick / full).
                 # 1.0x reused from the accuracy stage (see the adaptive branch).
-                rates = [
-                    r
-                    for r in _build_rate_grid(
-                        self.config.rate_min,
-                        self.config.rate_max,
-                        self.config.rate_step,
-                        getattr(self.config, "rate_floor", None),
-                    )
-                    if abs(r - 1.0) > 1e-9
-                ]
-
                 rate_tasks = [
-                    (s.name, [float(r) for r in rates], beatmap_contents[s.name])
+                    (
+                        s.name,
+                        _rates_for(
+                            policy_by_name[s.name].rate_max,
+                            self.config.rate_step
+                            if policy_by_name[s.name].evaluate_dynamic_rates
+                            else max(0.1, float(self.config.rate_step)),
+                        ),
+                        beatmap_contents[s.name],
+                    )
                     for s in pert_samples
                 ]
+                _total_uniform_evals = sum(len(t[1]) for t in rate_tasks)
 
                 if verbose:
-                    print(f"  -> Evaluating {len(pert_samples)} maps across {len(rates)} rates ({len(pert_samples) * len(rates)} evaluations)...")
+                    print(f"  -> Evaluating {len(pert_samples)} maps ({_total_uniform_evals} rate evaluations)...")
 
                 rate_outputs = self._map(pool, run_calc_rate_batch, rate_tasks, chunksize=1)
 
@@ -1370,6 +1589,9 @@ class BenchmarkSuite:
             round_lookup: Dict[str, Dict[float, float]] = {}
             for map_name, curve in rate_curves.items():
                 curve.sort(key=lambda pt: pt[0])
+                _pol = policy_by_name.get(map_name)
+                if _pol is not None and not _pol.evaluate_dynamic_rates:
+                    continue
                 round_lookup[map_name] = {float(r): float(d) for r, d in curve}
                 for (r0, d0), (r1, d1) in zip(curve, curve[1:]):
                     if d1 >= d0 - 1e-12:
@@ -1402,20 +1624,33 @@ class BenchmarkSuite:
                         f"re-evaluated with floor() on {len(noise_floors)} maps"
                     )
 
-            inv_result = evaluate_rate_inversion(rate_curves, noise_floors=noise_floors or None)
-            cont_result = evaluate_continuity(rate_curves)
+            ain_ct_rate_curves = filter_dynamic_rate_curves(
+                rate_curves,
+                expected_by_name,
+                rate_min=self.config.rate_min,
+                rate_max=self.config.rate_max,
+                rate_max_greek=greek_cap,
+                rate_max_inhuman=inhuman_cap,
+                tier_rate_bounds=tier_bounds_on,
+            )
+            inv_result = evaluate_rate_inversion(ain_ct_rate_curves, noise_floors=noise_floors or None)
+            cont_result = evaluate_continuity(ain_ct_rate_curves)
 
             if verbose:
-                print(
-                    f"  -> Inversion Frequency (IF): {inv_result.inversion_frequency*100:.2f}% | "
-                    f"IDA Deficit: {inv_result.auc_deficit:.5f} | "
-                    f"Max Drop: {inv_result.max_relative_drop*100:.2f}%"
-                )
-                print(
-                    f"  -> Cliff Events: {cont_result.cliff_events_count} | "
-                    f"Max Lipschitz: {cont_result.max_lipschitz:.1f} | "
-                    f"Smoothness Score: {cont_result.smoothness_score:.1f}/100"
-                )
+                if inv_result.total_maps_evaluated == 0:
+                    print("  -> AIN / CT skipped (all perturbation charts lie in the Inhuman >15.5 r*-only band)")
+                else:
+                    print(
+                        f"  -> Inversion Frequency (IF): {inv_result.inversion_frequency*100:.2f}% | "
+                        f"IDA Deficit: {inv_result.auc_deficit:.5f} | "
+                        f"Max Drop: {inv_result.max_relative_drop*100:.2f}% "
+                        f"({inv_result.total_maps_evaluated}/{len(rate_curves)} maps in AIN/CT)"
+                    )
+                    print(
+                        f"  -> Cliff Events: {cont_result.cliff_events_count} | "
+                        f"Max Lipschitz: {cont_result.max_lipschitz:.1f} | "
+                        f"Smoothness Score: {cont_result.smoothness_score:.1f}/100"
+                    )
 
             # -------------------------------------------------------------
             # Dimension 4: Anti-Jitter Benchmark (Strictly EXCLUDES Course & LN)
@@ -1561,12 +1796,25 @@ class BenchmarkSuite:
                 ln_excluded = True
 
             # If not excluded, probe whether algorithm performs brute-force LN-to-tap stripping (HO probe)
+            # and check LN-duration continuity (40-145 ms) to catch hard tap/LN routing cutoffs.
             is_brute_force_tap = False
             mean_ho_delta_pct: Optional[float] = None
+            duration_continuity: Optional[DurationContinuityResult] = None
             if not ln_excluded:
                 ln_samples = [s for s in self.dataset.samples if s.is_ln]
                 if ln_samples:
-                    probe_samples = ln_samples[:5]
+                    if probe_manifest is not None and probe_manifest.ho_probe_paths:
+                        _samples_root = self._samples_root_dir()
+                        _ln_by_rel = {
+                            resolve_sample_relpath(s, _samples_root): s for s in ln_samples
+                        }
+                        probe_samples = [
+                            _ln_by_rel[p]
+                            for p in probe_manifest.ho_probe_paths
+                            if p in _ln_by_rel
+                        ]
+                    else:
+                        probe_samples = ln_samples[:5]
                     ho_tasks = []
                     for s in probe_samples:
                         bm = Beatmap.parse(s.file_path)
@@ -1591,6 +1839,54 @@ class BenchmarkSuite:
                             is_brute_force_tap = True
                             if verbose:
                                 print(f"  [!] Brute-Force Tap Stripping Detected: LN vs HO delta = {mean_ho_delta_pct:.2f}% (< 2.0%)")
+
+                if probe_manifest is not None and probe_manifest.duration_probe_paths:
+                    _samples_root = self._samples_root_dir()
+                    _pert_by_rel = {
+                        resolve_sample_relpath(s, _samples_root): s for s in pert_samples
+                    }
+                    dur_probe_samples = [
+                        _pert_by_rel[p]
+                        for p in probe_manifest.duration_probe_paths
+                        if p in _pert_by_rel
+                    ]
+                    if len(dur_probe_samples) < len(probe_manifest.duration_probe_paths):
+                        _ds_by_rel = {
+                            resolve_sample_relpath(s, _samples_root): s
+                            for s in self.dataset.samples
+                            if not s.is_course and not s.is_ln
+                        }
+                        dur_probe_samples = []
+                        for p in probe_manifest.duration_probe_paths:
+                            _cand = _ds_by_rel.get(p)
+                            if _cand is None:
+                                continue
+                            if _cand.name not in beatmap_contents:
+                                try:
+                                    beatmap_contents[_cand.name] = Path(_cand.file_path).read_text(
+                                        encoding="utf-8", errors="replace"
+                                    )
+                                except OSError:
+                                    continue
+                            dur_probe_samples.append(_cand)
+                else:
+                    dur_probe_samples = _select_short_ln_duration_samples(pert_samples, beatmap_contents)
+                if dur_probe_samples:
+                    dur_tasks = [
+                        (
+                            s.name,
+                            beatmap_contents[s.name],
+                            LN_DURATION_SWEEP_GRID_MS,
+                            LN_DURATION_MIN_GAP_MS,
+                            self.config.seed,
+                        )
+                        for s in dur_probe_samples
+                    ]
+                    dur_outputs = self._map(pool, run_calc_short_ln_sweep_batch, dur_tasks)
+                    duration_continuity = evaluate_short_ln_continuity(
+                        dict(dur_outputs),
+                        expected_maps=len(dur_probe_samples),
+                    )
 
             # Express the short-LN delta as an equivalent clock rate, exactly
             # as the jitter dimension does.  r* = 1 means "shortening the LNs
@@ -1622,6 +1918,7 @@ class BenchmarkSuite:
                 rstar_coverage=sln_rstar_coverage,
                 num_expected_maps=len(sln_sample_pairs),
                 dropped_maps=sln_dropped,
+                duration_continuity=duration_continuity,
             )
             _check_probe_coverage(
                 "Anti-Short-LN",
@@ -1639,6 +1936,20 @@ class BenchmarkSuite:
                         f"  [!] Algorithm strips LN to tap (LN-blind): gated by continuous HO capability probe "
                         f"(HO delta = {mean_ho_delta_pct or 0.0:.2f}%)"
                     )
+                if duration_continuity is not None:
+                    if duration_continuity.evaluated_maps == 0 and duration_continuity.expected_maps > 0:
+                        print(
+                            f"  [!] LN-Duration Sweep Refused: 0/{duration_continuity.expected_maps} "
+                            f"probe charts evaluated -> duration gate = 0.000"
+                        )
+                    elif duration_continuity.cliff_count > 0:
+                        _cr = duration_continuity.cliff_rate or 0.0
+                        _mcd = duration_continuity.cliff_deficit or 0.0
+                        print(
+                            f"  [!] LN-Duration Cutoff Cliffs: {duration_continuity.cliff_count} events "
+                            f"({duration_continuity.evaluated_maps}/{duration_continuity.expected_maps} maps, "
+                            f"CR {_cr*100:.2f}%, MCD {_mcd:.4f}) -> gate x{duration_continuity.gate:.3f}"
+                        )
                 print(
                     f"  -> Short-LN Self-RMSE: {sln_result.short_ln_rmse:.5f} | "
                     f"Inflation (ITR): {sln_result.inflation_tendency_ratio:+.3f}% | "
@@ -1849,6 +2160,7 @@ class BenchmarkSuite:
             scope_report=scope_report,
             in_scope_accuracy=in_scope_accuracy,
             in_scope_predictions=in_scope_predictions,
+            probe_manifest_path=probe_manifest_label,
         )
 
         tier_mode = (self.config.tier_mode or "multi").lower().strip()
@@ -1871,6 +2183,8 @@ class BenchmarkSuite:
                     elapsed=elapsed,
                     arrangement_sensitivity_pct=arrangement_sensitivity_pct,
                     ho_delta_pct=mean_ho_delta_pct,
+                    duration_continuity=duration_continuity,
+                    probe_manifest_path=probe_manifest_label,
                 )
                 tier_results[t_id] = tier_res
 
@@ -1980,4 +2294,6 @@ class BenchmarkSuite:
             elapsed=elapsed,
             arrangement_sensitivity_pct=arrangement_sensitivity_pct,
             ho_delta_pct=mean_ho_delta_pct,
+            duration_continuity=duration_continuity,
+            probe_manifest_path=probe_manifest_label,
         )

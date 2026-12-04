@@ -130,6 +130,8 @@ def export_to_json(result: BenchmarkRunResult, output_path: str | Path) -> Path:
             "max_expected": result.config.max_expected,
             "name_filter": result.config.name_filter,
             "filter_preset": result.config.filter_preset,
+            "probe_manifest": getattr(result, "probe_manifest_path", None),
+            "tier_rate_bounds": bool(getattr(result.config, "tier_rate_bounds", True)),
             "sample_stats": result.sample_stats,
         },
         "score_summary": {
@@ -168,6 +170,19 @@ def export_to_json(result: BenchmarkRunResult, output_path: str | Path) -> Path:
             "num_rejected_nonfinite": int(
                 getattr(result.accuracy, "num_rejected_nonfinite", 0) or 0
             ),
+            # Weighted pattern-bucket coverage of the intended pool (2026-12-04).
+            # < 1.0 means the algorithm refused part of a bucket, and the ACC
+            # score was scaled down by exactly this factor.  null for
+            # historical artefacts recorded before the field existed.
+            "coverage": (
+                round(float(result.accuracy.coverage), 4)
+                if getattr(result.accuracy, "coverage", None) is not None
+                else None
+            ),
+            "coverage_counts": {
+                k: [int(g), int(t)]
+                for k, (g, t) in (getattr(result.accuracy, "coverage_counts", {}) or {}).items()
+            },
             "domain_profile": _build_domain_profile(result.accuracy),
             "weighted_stratified_rmse": round(result.accuracy.weighted_stratified_rmse, 4),
             # Family-level balanced RMSE kept as a diagnostic; the scoring value
@@ -331,6 +346,28 @@ def export_to_json(result: BenchmarkRunResult, output_path: str | Path) -> Path:
                 else None
             ),
             "dropped_probe_maps": list(getattr(result.short_ln, "dropped_maps", ()) or ()),
+            "duration_cliff_count": getattr(result.short_ln, "duration_cliff_count", None),
+            "duration_cliff_rate": (
+                round(result.short_ln.duration_cliff_rate, 6)
+                if getattr(result.short_ln, "duration_cliff_rate", None) is not None
+                else None
+            ),
+            "duration_cliff_deficit": (
+                round(result.short_ln.duration_cliff_deficit, 6)
+                if getattr(result.short_ln, "duration_cliff_deficit", None) is not None
+                else None
+            ),
+            "duration_evaluated_maps": getattr(result.short_ln, "duration_evaluated_maps", None),
+            "duration_expected_maps": getattr(result.short_ln, "duration_expected_maps", None),
+            "duration_continuity_gate": (
+                round(result.short_ln.duration_continuity_gate, 6)
+                if (
+                    getattr(result.short_ln, "duration_cliff_rate", None) is not None
+                    or (getattr(result.short_ln, "duration_expected_maps", None) or 0) > 0
+                )
+                else None
+            ),
+            "duration_cliffs": list(getattr(result.short_ln, "duration_cliffs", ()) or ()),
         },
         "dimension_6_speed": {
             "average_speed_ms_per_s": round(result.speed.average_speed_ms_per_s, 4) if hasattr(result, "speed") and result.speed else 0.0,

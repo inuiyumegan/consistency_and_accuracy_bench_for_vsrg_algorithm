@@ -167,6 +167,17 @@ def score_accuracy(accuracy: AccuracyResult) -> Tuple[float, float, float]:
     )
     score = max(0.0, min(100.0, rho_score + rmse_score))
 
+    # Pattern-bucket coverage (2026-12-04): the score above is computed over
+    # the charts the algorithm *answered*, so refusing a whole bucket used to
+    # cost nothing -- the survivors still produced a near-perfect rho.  Scale
+    # the score by the weighted share of intended charts that were actually
+    # evaluated, so skipping a bucket costs in proportion to its family
+    # weight.  ``None`` (hand-built fixtures / historical artefacts) means
+    # "not recorded" and leaves the score untouched.
+    coverage = _finite(getattr(accuracy, "coverage", None))
+    if coverage is not None:
+        score = score * max(0.0, min(1.0, coverage))
+
     calib = getattr(accuracy, "calibration", None)
     anchors = getattr(calib, "raw_anchors", None) or {}
     severity = macro_inversion_severity(anchors)
@@ -333,6 +344,10 @@ def calculate_cab_score(
                 ho_delta_pct=getattr(short_ln, "ho_delta_pct", None),
                 is_brute_force_tap=getattr(short_ln, "is_brute_force_tap", False),
                 rstar_median=getattr(short_ln, "rstar_median", None),
+                duration_cliff_rate=getattr(short_ln, "duration_cliff_rate", None),
+                duration_cliff_deficit=getattr(short_ln, "duration_cliff_deficit", None),
+                duration_evaluated_maps=getattr(short_ln, "duration_evaluated_maps", None),
+                duration_expected_maps=getattr(short_ln, "duration_expected_maps", None),
             )
             s_sln = max(0.0, min(100.0, s_sln))
 
