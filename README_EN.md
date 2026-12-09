@@ -107,8 +107,6 @@ Abbreviations: **ACC** Ground-Truth Accuracy, **ISACC** In-Scope Accuracy, **SCP
 
 | Algorithm | ND-RMSE ↓ | MAE ↓ | Spearman ρ ↑ | Inversion idx ↓ | ITR % (diagnostic) | Short-LN RMSE ↓ | Roughness ↓ | Speed ms/s ↓ | Jitter RMSE ↓ |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| Algorithm | ND-RMSE ↓ | MAE ↓ | Spearman ρ ↑ | Inversion idx ↓ | ITR % (diagnostic) | Short-LN RMSE ↓ | Roughness ↓ | Speed ms/s ↓ | Jitter RMSE ↓ |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | xdc1 | 0.5914 | 0.427 | 0.987 | 0.00 | 1.6 | 0.109 | 0.052 | 0.1014 | 1.312 |
 | Arily | 0.7228 | 0.464 | 0.986 | 0.00 | 9.8 | 0.511 | 0.059 | 0.0741 | 0.164 |
 | Star-Rating-Rebirth | 0.7183 | 0.460 | 0.986 | 0.00 | 10.2 | 0.522 | 0.058 | 1.9858 | 0.165 |
