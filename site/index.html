@@ -1748,10 +1748,10 @@
   <script src="i18n.js?v=28"></script>
   <script src="algo_picker.js?v=30"></script>
   <script src="home.js?v=29"></script>
-  <script src="ain.js?v=28"></script>
-  <script src="aj_asln.js?v=31"></script>
-  <script src="ct.js?v=28"></script>
-  <script src="sp.js?v=32"></script>
+  <script src="ain.js?v=29"></script>
+  <script src="aj_asln.js?v=32"></script>
+  <script src="ct.js?v=29"></script>
+  <script src="sp.js?v=33"></script>
   <script>
     const PAT_META = {
       jack:    { label: "Jack",    short: "JACK",    color: "#c84b31" },
@@ -2362,7 +2362,7 @@
       renderAll();
     }
 
-    fetch("data.json")
+    fetch("data.json?v=20261215b")
       .then(res => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return res.json();

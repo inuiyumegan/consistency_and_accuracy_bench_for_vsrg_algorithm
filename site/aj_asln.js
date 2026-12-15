@@ -1112,7 +1112,7 @@
     if (S2.loaded || S2.loading) return;
     S2.loading = true;
     try {
-      const res = await fetch("aj_asln_data.json");
+      const res = await fetch("aj_asln_data.json?v=20261215b");
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const d = await res.json();
       initAjAslnUI(d);

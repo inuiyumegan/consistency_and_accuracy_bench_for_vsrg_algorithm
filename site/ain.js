@@ -771,7 +771,7 @@
     if (tabName === "ain" && !AIN_STATE.loaded && !AIN_STATE.loading) {
       AIN_STATE.loading = true;
       try {
-        const res = await fetch("ain_data.json");
+        const res = await fetch("ain_data.json?v=20261215b");
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const d = await res.json();
         initAinUI(d);
