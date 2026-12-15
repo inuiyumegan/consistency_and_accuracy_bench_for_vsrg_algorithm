@@ -1,4 +1,7 @@
 (() => {
+  const _t = (zh, en) => window.CAB_I18N ? window.CAB_I18N.t(zh, en) : zh;
+  const _rate = (v, d = 2) => window.CAB_I18N ? window.CAB_I18N.fmtRate(v, d) : `${Number(v).toFixed(d)}倍速`;
+
   const AIN_PAT_META = {
     jack:     { label: "Jack",     short: "Jack",     color: "#c84b31" },
     tech:     { label: "Tech",     short: "Tech",     color: "#2563eb" },
@@ -138,7 +141,9 @@
     const cellW = PW / nBins;
 
     const scaleMax = metric === "dd_pct" ? 45 : (metric === "inv_pct" ? 25 : 22);
-    const metricLabel = metric === "dd_pct" ? "处于回撤谱面占比" : (metric === "inv_pct" ? "步进倒吸占比" : "槽内最大回撤");
+    const metricLabel = metric === "dd_pct"
+      ? _t("处于回撤谱面占比", "Drawdown Chart Share")
+      : (metric === "inv_pct" ? _t("步进倒吸占比", "Step Inversion Rate") : _t("槽内最大回撤", "Max Drawdown in Bin"));
 
     const parts = [];
     parts.push(`<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`);
@@ -151,7 +156,7 @@
       parts.push(`<line x1="${x.toFixed(1)}" y1="${PAD.top}" x2="${x.toFixed(1)}" y2="${PAD.top + PH}" stroke="#e7e4dc" stroke-width="0.8"/>`);
       parts.push(`<text x="${x.toFixed(1)}" y="${PAD.top + PH + 20}" text-anchor="middle" font-size="15" fill="#646a73">${r.toFixed(1)}</text>`);
     }
-    parts.push(`<text x="${PAD.left + PW / 2}" y="${H - 6}" text-anchor="middle" font-size="15.5" font-weight="600" fill="#4b5563">倍速槽（1.00倍速 → 2.00倍速，每格步长 0.02倍速）</text>`);
+    parts.push(`<text x="${PAD.left + PW / 2}" y="${H - 6}" text-anchor="middle" font-size="15.5" font-weight="600" fill="#4b5563">${_t("倍速槽（1.00倍速 → 2.00倍速，每格步长 0.02倍速）", "Rate Bins (1.00x → 2.00x, 0.02x step)")}</text>`);
 
     for (let rIdx = 0; rIdx < algos.length; rIdx++) {
       const a = algos[rIdx];
@@ -192,7 +197,10 @@
     }
 
     // Protocol rate cap vertical dashed reference lines (1.25x & 1.50x)
-    for (const [capR, lbl] of [[1.25, "1.25倍速（Inhuman 上限）"], [1.50, "1.50倍速（Greek 上限）"]]) {
+    for (const [capR, lbl] of [
+      [1.25, _t("1.25倍速（Inhuman 上限）", "1.25x (Inhuman Cap)")],
+      [1.50, _t("1.50倍速（Greek 上限）", "1.50x (Greek Cap)")],
+    ]) {
       const cx = PAD.left + ((capR - 1.0) / 0.02) * cellW;
       parts.push(`<line x1="${cx.toFixed(1)}" y1="${PAD.top}" x2="${cx.toFixed(1)}" y2="${PAD.top + PH}" stroke="#334155" stroke-width="1.2" stroke-dasharray="4 3" pointer-events="none"/>`);
       parts.push(`<text x="${cx.toFixed(1)}" y="${PAD.top - 9}" text-anchor="middle" font-size="14.5" font-weight="650" fill="#475569">${lbl}</text>`);
@@ -203,14 +211,19 @@
     wrap.innerHTML = parts.join("");
 
     const curAlgo = getAinAlgo();
-    document.getElementById("ain-matrix-badge").textContent =
-      `已选中 ${curAlgo.name} · AIN ${curAlgo.ain ?? "—"} · 倒吸 ${curAlgo.inverted_maps}/${curAlgo.total_maps} 张`;
+    document.getElementById("ain-matrix-badge").textContent = _t(
+      `已选中 ${curAlgo.name} · AIN ${curAlgo.ain ?? "—"} · 倒吸 ${curAlgo.inverted_maps}/${curAlgo.total_maps} 张`,
+      `Selected ${curAlgo.name} · AIN ${curAlgo.ain ?? "—"} · Inverted ${curAlgo.inverted_maps}/${curAlgo.total_maps}`
+    );
     const ainSideStat = document.getElementById("side-stat-ain");
     if (ainSideStat) {
-      ainSideStat.innerHTML = `<div>已选：<strong>${escHtml(curAlgo.name)}</strong></div><div>AIN <strong>${curAlgo.ain ?? "—"}</strong> · 倒吸 <strong>${curAlgo.inverted_maps}/${curAlgo.total_maps}</strong> · 最大 <strong>-${curAlgo.max_rel_drop_pct.toFixed(1)}%</strong></div>`;
+      ainSideStat.innerHTML = _t(
+        `<div>已选：<strong>${escHtml(curAlgo.name)}</strong></div><div>AIN <strong>${curAlgo.ain ?? "—"}</strong> · 倒吸 <strong>${curAlgo.inverted_maps}/${curAlgo.total_maps}</strong> · 最大 <strong>-${curAlgo.max_rel_drop_pct.toFixed(1)}%</strong></div>`,
+        `<div>Selected: <strong>${escHtml(curAlgo.name)}</strong></div><div>AIN <strong>${curAlgo.ain ?? "—"}</strong> · Inv. <strong>${curAlgo.inverted_maps}/${curAlgo.total_maps}</strong> · Max <strong>-${curAlgo.max_rel_drop_pct.toFixed(1)}%</strong></div>`
+      );
     }
     document.getElementById("ain-cb-matrix").innerHTML = colorbarHtml(
-      `0% 正常`,
+      _t("0% 正常", "0% Monotonic"),
       `≥${scaleMax}% (${metricLabel})`,
       "linear-gradient(90deg, #f1f5f9 0%, #fef3c7 18%, #fb923c 48%, #dc2626 78%, #881337 100%)"
     );
@@ -221,12 +234,12 @@
         const b = parseInt(el.dataset.bin, 10);
         const [r0, r1] = bins[b];
         showAinTooltip(evt, `
-          <div class="tt-name">${escHtml(algo.name)} · [${r0.toFixed(2)}倍速, ${r1.toFixed(2)}倍速)</div>
-          <div class="tt-sub">AIN ${algo.ain ?? "—"} · CAB ${algo.total ?? "—"} · 共 ${algo.inverted_maps}/${algo.total_maps} 张倒吸</div>
-          <div class="tt-row"><span>处于包络回撤谱面占比</span><strong>${algo.bin_dd_pct[b].toFixed(1)}%</strong></div>
-          <div class="tt-row"><span>本步负斜率倒吸占比</span><strong>${algo.bin_inv_pct[b].toFixed(1)}%</strong></div>
-          <div class="tt-row"><span>槽内单张谱面最大回撤</span><strong>${algo.bin_max_drop_pct[b].toFixed(2)}%</strong></div>
-          <div class="tt-row"><span>槽内平均回撤深度</span><strong>${algo.bin_mean_drop_pct[b].toFixed(3)}%</strong></div>
+          <div class="tt-name">${escHtml(algo.name)} · [${_rate(r0)}, ${_rate(r1)})</div>
+          <div class="tt-sub">${_t(`AIN ${algo.ain ?? "—"} · CAB ${algo.total ?? "—"} · 共 ${algo.inverted_maps}/${algo.total_maps} 张倒吸`, `AIN ${algo.ain ?? "—"} · CAB ${algo.total ?? "—"} · ${algo.inverted_maps}/${algo.total_maps} inverted`)}</div>
+          <div class="tt-row"><span>${_t("处于包络回撤谱面占比", "Charts in Envelope Drawdown")}</span><strong>${algo.bin_dd_pct[b].toFixed(1)}%</strong></div>
+          <div class="tt-row"><span>${_t("本步负斜率倒吸占比", "Step Negative-Slope Rate")}</span><strong>${algo.bin_inv_pct[b].toFixed(1)}%</strong></div>
+          <div class="tt-row"><span>${_t("槽内单张谱面最大回撤", "Max Single-Chart Drawdown")}</span><strong>${algo.bin_max_drop_pct[b].toFixed(2)}%</strong></div>
+          <div class="tt-row"><span>${_t("槽内平均回撤深度", "Mean Drawdown Depth")}</span><strong>${algo.bin_mean_drop_pct[b].toFixed(3)}%</strong></div>
         `);
       });
       el.addEventListener("mousemove", moveAinTooltip);
@@ -326,8 +339,8 @@
     }
     const x150 = PAD.left + 25 * cellW;
     parts.push(`<line x1="${x150.toFixed(1)}" y1="${PAD.top}" x2="${x150.toFixed(1)}" y2="${PAD.top + PH}" stroke="#475569" stroke-width="1" stroke-dasharray="4 3"/>`);
-    parts.push(`<text x="${x150.toFixed(1)}" y="${PAD.top - 9}" text-anchor="middle" font-size="14.5" fill="#475569">1.50倍速（Greek 协议上限）</text>`);
-    parts.push(`<text x="${PAD.left + PW / 2}" y="${H - 6}" text-anchor="middle" font-size="15.5" font-weight="600" fill="#4b5563">倍速（1.00倍速 → 2.00倍速）</text>`);
+    parts.push(`<text x="${x150.toFixed(1)}" y="${PAD.top - 9}" text-anchor="middle" font-size="14.5" fill="#475569">${_t("1.50倍速（Greek 协议上限）", "1.50x (Greek Cap)")}</text>`);
+    parts.push(`<text x="${PAD.left + PW / 2}" y="${H - 6}" text-anchor="middle" font-size="15.5" font-weight="600" fill="#4b5563">${_t("倍速（1.00倍速 → 2.00倍速）", "Rate (1.00x → 2.00x)")}</text>`);
 
     // Invisible interactive overlay rows so every row is easy to hover/click
     for (let pos = 0; pos < indices.length; pos++) {
@@ -342,11 +355,11 @@
     const wrap = document.getElementById("ain-chart-phase");
     wrap.innerHTML = parts.join("");
 
-    document.getElementById("ain-phase-title").textContent = `B. ${algo.name}：倍速 × 探针谱面 倒吸相图`;
-    document.getElementById("ain-phase-badge").textContent = `倒吸 ${algo.inverted_maps} / ${algo.total_maps} 张 · IF ${algo.inv_freq_pct.toFixed(2)}%`;
+    document.getElementById("ain-phase-title").textContent = _t(`B. ${algo.name}：倍速 × 探针谱面 倒吸相图`, `B. ${algo.name}: Rate × Probe Charts Inversion Phase Map`);
+    document.getElementById("ain-phase-badge").textContent = _t(`倒吸 ${algo.inverted_maps} / ${algo.total_maps} 张 · IF ${algo.inv_freq_pct.toFixed(2)}%`, `Inverted ${algo.inverted_maps} / ${algo.total_maps} · IF ${algo.inv_freq_pct.toFixed(2)}%`);
     document.getElementById("ain-cb-phase").innerHTML = colorbarHtml(
-      "0% 回撤",
-      `≥${maxScale.toFixed(0)}% 回撤`,
+      _t("0% 回撤", "0% Drawdown"),
+      _t(`≥${maxScale.toFixed(0)}% 回撤`, `≥${maxScale.toFixed(0)}% Drawdown`),
       "linear-gradient(90deg, #f1f5f9 0%, #fef3c7 18%, #fb923c 50%, #dc2626 80%, #881337 100%)"
     );
 
@@ -363,15 +376,15 @@
         const stepDrop = algo.inv_steps[String(cIdx)]?.[String(b)];
         const pm = AIN_PAT_META[ch.pattern] || AIN_PAT_META.Unsigned;
         const statusStr = !ddArr
-          ? "该算法未评测该谱面"
+          ? _t("该算法未评测该谱面", "Not evaluated by this model")
           : ddVal < 0
-            ? `超出协议上限（≤ ${ch.rate_max.toFixed(2)}倍速）`
-            : `${(ddVal / 100).toFixed(2)}%${stepDrop ? `（本步跌 -${(stepDrop / 100).toFixed(2)}%）` : ""}`;
+            ? _t(`超出协议上限（≤ ${_rate(ch.rate_max)}）`, `Beyond protocol cap (≤ ${_rate(ch.rate_max)})`)
+            : `${(ddVal / 100).toFixed(2)}%${stepDrop ? _t(`（本步跌 -${(stepDrop / 100).toFixed(2)}%）`, ` (step drop -${(stepDrop / 100).toFixed(2)}%)`) : ""}`;
         showAinTooltip(evt, `
           <div class="tt-name">${escHtml(ch.name)}</div>
-          <div class="tt-sub"><span style="color:${pm.color};font-weight:700">${pm.label}</span> · ND ${ch.expected.toFixed(1)} · 上限 ${ch.rate_max.toFixed(2)}倍速</div>
-          <div class="tt-row"><span>当前倍速槽</span><strong>[${r0.toFixed(2)}倍速, ${r1.toFixed(2)}倍速)</strong></div>
-          <div class="tt-row"><span>峰谷回撤深度</span><strong>${statusStr}</strong></div>
+          <div class="tt-sub"><span style="color:${pm.color};font-weight:700">${pm.label}</span> · ND ${ch.expected.toFixed(1)} · ${_t("上限", "Cap")} ${_rate(ch.rate_max)}</div>
+          <div class="tt-row"><span>${_t("当前倍速槽", "Rate Bin")}</span><strong>[${_rate(r0)}, ${_rate(r1)})</strong></div>
+          <div class="tt-row"><span>${_t("峰谷回撤深度", "Peak-to-Trough Drawdown")}</span><strong>${statusStr}</strong></div>
         `);
       });
       el.addEventListener("mouseleave", hideAinTooltip);
@@ -394,13 +407,13 @@
       const cand = [...allowed].filter(i => algo.dd_matrix[i]);
       const picks = [0, 0.35, 0.7, 0.92].map(q => cand[Math.min(cand.length - 1, Math.floor(cand.length * q))]).filter(v => v !== undefined);
       const uniq = [...new Set(picks)];
-      box.innerHTML = `<span style="font-size:14.5px;color:#15803d;font-weight:650;align-self:center">当前键型 0 倒吸 · 抽样查看：</span>` +
+      box.innerHTML = `<span style="font-size:14.5px;color:#15803d;font-weight:650;align-self:center">${_t("当前键型 0 倒吸 · 抽样查看：", "0 inversions in filter · Samples: ")}</span>` +
         uniq.map(i => {
           const ch = AIN_STATE.data.charts[i];
           return `<button class="ain-chip ${i === AIN_STATE.chartIdx ? "active" : ""}" data-cidx="${i}">${escHtml(ch.name.slice(0, 22))} · ND ${ch.expected.toFixed(1)}</button>`;
         }).join("");
     } else {
-      box.innerHTML = `<span style="font-size:14.5px;color:var(--muted);font-weight:600;align-self:center">倒吸最严重：</span>` +
+      box.innerHTML = `<span style="font-size:14.5px;color:var(--muted);font-weight:600;align-self:center">${_t("倒吸最严重：", "Worst inversions: ")}</span>` +
         items.map(w => `
           <button class="ain-chip ${w.idx === AIN_STATE.chartIdx ? "active" : ""}" data-cidx="${w.idx}">
             <span>${escHtml(w.name.length > 20 ? w.name.slice(0, 20) + "…" : w.name)}</span>
@@ -433,13 +446,13 @@
       mainCurves = await ensureCurves(algo.id);
       if (refAlgo) refCurves = await ensureCurves(refAlgo.id);
     } catch (err) {
-      wrap.innerHTML = `<div style="padding:24px;color:#b91c1c">加载倍速曲线失败：${escHtml(err.message)}</div>`;
+      wrap.innerHTML = `<div style="padding:24px;color:#b91c1c">${_t("加载倍速曲线失败：", "Failed to load rate curve: ")}${escHtml(err.message)}</div>`;
       return;
     }
 
     const entry = mainCurves[String(cIdx)];
     if (!entry) {
-      wrap.innerHTML = `<div style="padding:24px;color:var(--muted)">${escHtml(algo.name)} 未收录该谱面的倍速曲线。</div>`;
+      wrap.innerHTML = `<div style="padding:24px;color:var(--muted)">${escHtml(algo.name)} ${_t("未收录该谱面的倍速曲线。", "has no rate curve for this chart.")}</div>`;
       detailBox.innerHTML = "";
       return;
     }
@@ -508,7 +521,7 @@
     // 1.00x baseline vertical guide (label above top border to avoid curve/legend overlap)
     const x10 = sx(1.0);
     parts.push(`<line x1="${x10.toFixed(1)}" y1="${PAD.top}" x2="${x10.toFixed(1)}" y2="${PAD.top + PH}" stroke="#94a3b8" stroke-width="1.1" stroke-dasharray="4 3"/>`);
-    parts.push(`<text x="${x10.toFixed(1)}" y="${PAD.top - 9}" text-anchor="middle" font-size="14.5" font-weight="600" fill="#64748b">1.00倍速起评线</text>`);
+    parts.push(`<text x="${x10.toFixed(1)}" y="${PAD.top - 9}" text-anchor="middle" font-size="14.5" font-weight="600" fill="#64748b">${_t("1.00倍速起评线", "1.00x Start")}</text>`);
 
     // Red shaded IDA area between running_max and eval_d
     if (entry.eval_r.length >= 2) {
@@ -550,10 +563,10 @@
     // Stacked top-left legend (width/name-length safe)
     const legRows = [
       { label: algo.name, color: "#1f2328", dash: "", w: 2.3 },
-      { label: "单调峰值包络 M(r)", color: "#64748b", dash: "4 3", w: 1.4 },
+      { label: _t("单调峰值包络 M(r)", "Monotonic Peak M(r)"), color: "#64748b", dash: "4 3", w: 1.4 },
     ];
     if (refEntry && (!AIN_STATE.normMode || canRefNorm)) {
-      legRows.push({ label: `对比：${refAlgo.name}`, color: "#2563eb", dash: "5 3", w: 2.0 });
+      legRows.push({ label: `${_t("对比：", "Ref: ")}${refAlgo.name}`, color: "#2563eb", dash: "5 3", w: 2.0 });
     }
     const legX = PAD.left + 10;
     const legY0 = PAD.top + 8;
@@ -566,23 +579,23 @@
       parts.push(`<text x="${legX + 29}" y="${ly}" font-size="14.5" fill="${lr.color === "#64748b" ? "#475569" : lr.color}" font-weight="650" pointer-events="none">${escHtml(lr.label)}</text>`);
     });
 
-    parts.push(`<text x="${PAD.left + PW / 2}" y="${H - 8}" text-anchor="middle" font-size="16" font-weight="600" fill="#4b5563">倍速（${xMin.toFixed(2)}倍速 ~ ${xMax.toFixed(2)}倍速）</text>`);
-    parts.push(`<text transform="rotate(-90)" x="${-(PAD.top + PH / 2)}" y="19" text-anchor="middle" font-size="16" font-weight="600" fill="#4b5563">${canNorm ? "相对 1.00倍速难度倍率 D(r)/D(1.0)" : "原始算法读数 D(r)"}</text>`);
+    parts.push(`<text x="${PAD.left + PW / 2}" y="${H - 8}" text-anchor="middle" font-size="16" font-weight="600" fill="#4b5563">${_t(`倍速（${_rate(xMin)} ~ ${_rate(xMax)}）`, `Rate (${_rate(xMin)} – ${_rate(xMax)})`)}</text>`);
+    parts.push(`<text transform="rotate(-90)" x="${-(PAD.top + PH / 2)}" y="19" text-anchor="middle" font-size="16" font-weight="600" fill="#4b5563">${canNorm ? _t("相对 1.00倍速难度倍率 D(r)/D(1.0)", "Normalized Ratio D(r)/D(1.0x)") : _t("原始算法读数 D(r)", "Raw Rating D(r)")}</text>`);
     parts.push(`</svg>`);
 
     wrap.innerHTML = parts.join("");
     document.getElementById("ain-curve-title").textContent = `C. ${ch.name}`;
     const cBadge = document.getElementById("ain-curve-badge");
-    if (cBadge) cBadge.textContent = canNorm ? "相对 1.0倍速倍率" : "原始读数";
+    if (cBadge) cBadge.textContent = canNorm ? _t("相对 1.0倍速倍率", "Relative to 1.0x") : _t("原始读数", "Raw Scale");
 
     wrap.querySelectorAll(".ain-cnode").forEach(el => {
       el.addEventListener("mouseenter", evt => {
         const r = parseFloat(el.dataset.r), d = parseFloat(el.dataset.d), m = parseFloat(el.dataset.m), dd = el.dataset.dd;
         showAinTooltip(evt, `
-          <div class="tt-name">${escHtml(algo.name)} @ ${r.toFixed(2)}倍速</div>
-          <div class="tt-row"><span>实测读数 D(r)</span><strong>${d.toFixed(3)}</strong></div>
-          <div class="tt-row"><span>当前峰值包络 M(r)</span><strong>${m.toFixed(3)}</strong></div>
-          <div class="tt-row"><span>相对峰谷回撤</span><strong>${dd}%</strong></div>
+          <div class="tt-name">${escHtml(algo.name)} @ ${_rate(r)}</div>
+          <div class="tt-row"><span>${_t("实测读数 D(r)", "Observed D(r)")}</span><strong>${d.toFixed(3)}</strong></div>
+          <div class="tt-row"><span>${_t("当前峰值包络 M(r)", "Running Peak M(r)")}</span><strong>${m.toFixed(3)}</strong></div>
+          <div class="tt-row"><span>${_t("相对峰谷回撤", "Peak Drawdown")}</span><strong>${dd}%</strong></div>
         `);
       });
       el.addEventListener("mousemove", moveAinTooltip);
@@ -591,18 +604,18 @@
 
     const pm = AIN_PAT_META[ch.pattern] || AIN_PAT_META.Unsigned;
     const structStr = ch.span !== null
-      ? `span ${ch.span.toFixed(3)} · 熵 H ${ch.entropy.toFixed(3)} bit · 相对密度 ${ch.rel_density.toFixed(3)}x`
-      : `非 RC 主池探针 (ND ${ch.expected.toFixed(1)})`;
+      ? _t(`span ${ch.span.toFixed(3)} · 熵 H ${ch.entropy.toFixed(3)} bit · 相对密度 ${ch.rel_density.toFixed(3)}x`, `span ${ch.span.toFixed(3)} · H ${ch.entropy.toFixed(3)} bit · rel. density ${ch.rel_density.toFixed(3)}x`)
+      : _t(`非 RC 主池探针 (ND ${ch.expected.toFixed(1)})`, `Non-RC probe (ND ${ch.expected.toFixed(1)})`);
 
     detailBox.innerHTML = `
       <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;align-items:center">
-        <div><strong style="color:${pm.color}">${pm.label}</strong> · ${escHtml(ch.sub_pattern)} · 真值 ND <strong>${ch.expected.toFixed(1)}</strong> · 协议上限 <strong>${ch.rate_max.toFixed(2)}倍速</strong></div>
+        <div><strong style="color:${pm.color}">${pm.label}</strong> · ${escHtml(ch.sub_pattern)} · ${_t("真值 ND", "Truth ND")} <strong>${ch.expected.toFixed(1)}</strong> · ${_t("协议上限", "Cap")} <strong>${_rate(ch.rate_max)}</strong></div>
         <div style="font-size:14.5px;color:var(--muted)">${structStr}</div>
       </div>
       <div class="detail-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-top:8px">
-        <div class="detail-kv"><span>最大回撤：</span><strong style="color:${entry.max_dd_pct > 0 ? "#dc2626" : "#15803d"}">-${entry.max_dd_pct.toFixed(2)}%</strong></div>
-        <div class="detail-kv"><span>AUC 缺口：</span><strong>${entry.auc_pct.toFixed(3)}%</strong></div>
-        <div class="detail-kv"><span>倒吸步数：</span><strong>${entry.inv_step_idx.length} 步</strong></div>
+        <div class="detail-kv"><span>${_t("最大回撤：", "Max Drawdown: ")}</span><strong style="color:${entry.max_dd_pct > 0 ? "#dc2626" : "#15803d"}">-${entry.max_dd_pct.toFixed(2)}%</strong></div>
+        <div class="detail-kv"><span>${_t("AUC 缺口：", "IDA Gap: ")}</span><strong>${entry.auc_pct.toFixed(3)}%</strong></div>
+        <div class="detail-kv"><span>${_t("倒吸步数：", "Inv. Steps: ")}</span><strong>${_t(`${entry.inv_step_idx.length} 步`, `${entry.inv_step_idx.length}`)}</strong></div>
       </div>
     `;
   }
@@ -635,12 +648,12 @@
     const sel = document.getElementById("ain-algo-select");
     const refSel = document.getElementById("ain-ref-select");
     sel.innerHTML = "";
-    refSel.innerHTML = `<option value="none">不叠加对比算法</option>`;
+    refSel.innerHTML = `<option value="none">${_t("不叠加对比算法", "No reference overlay")}</option>`;
 
     for (const a of sortedAlgos()) {
       const o1 = document.createElement("option");
       o1.value = a.id;
-      o1.textContent = `${a.name}（AIN ${a.ain?.toFixed(1) ?? "—"} / 倒吸 ${a.inverted_maps} 张）`;
+      o1.textContent = _t(`${a.name}（AIN ${a.ain?.toFixed(1) ?? "—"} / 倒吸 ${a.inverted_maps} 张）`, `${a.name} (AIN ${a.ain?.toFixed(1) ?? "—"} / ${a.inverted_maps} inv.)`);
       sel.appendChild(o1);
 
       const o2 = document.createElement("option");
@@ -677,12 +690,20 @@
     const counts = { all: data.charts.length };
     for (const c of data.charts) counts[c.pattern] = (counts[c.pattern] || 0) + 1;
     const patKeys = ["all", "jack", "tech", "speed", "stamina", "Unsigned"];
+    function refreshAinPatButtons() {
+      patBox.querySelectorAll(".pat-btn").forEach(b => {
+        const pk = b.dataset.pat;
+        const meta = AIN_PAT_META[pk];
+        const lbl = pk === "all" ? _t("全部", "All") : meta.short;
+        b.innerHTML = `${meta ? `<span class="pat-dot" style="background:${meta.color}"></span>` : ""}${lbl} (${counts[pk]})`;
+      });
+    }
     for (const pk of patKeys) {
       if (!counts[pk]) continue;
       const btn = document.createElement("button");
       btn.className = "pat-btn" + (pk === AIN_STATE.patFilter ? "" : " off");
       const meta = AIN_PAT_META[pk];
-      const lbl = pk === "all" ? "全部" : meta.short;
+      const lbl = pk === "all" ? _t("全部", "All") : meta.short;
       btn.innerHTML = `${meta ? `<span class="pat-dot" style="background:${meta.color}"></span>` : ""}${lbl} (${counts[pk]})`;
       btn.dataset.pat = pk;
       btn.addEventListener("click", () => {
@@ -699,6 +720,16 @@
     renderMatrix();
     renderPhaseHeatmap();
     renderCurveChart();
+
+    window.addEventListener("cab:lang-change", () => {
+      if (!AIN_STATE.loaded) return;
+      const noneOpt = refSel.querySelector('option[value="none"]');
+      if (noneOpt) noneOpt.textContent = _t("不叠加对比算法", "No reference overlay");
+      refreshAinPatButtons();
+      renderMatrix();
+      renderPhaseHeatmap();
+      renderCurveChart();
+    });
 
     window.addEventListener("ain-reset", () => {
       AIN_STATE.patFilter = "all";
@@ -747,7 +778,7 @@
       } catch (err) {
         const banner = document.getElementById("error-banner");
         banner.style.display = "block";
-        banner.textContent = `无法加载 ain_data.json（${err.message}）`;
+        banner.textContent = _t(`无法加载 ain_data.json（${err.message}）`, `Failed to load ain_data.json (${err.message})`);
       } finally {
         AIN_STATE.loading = false;
       }

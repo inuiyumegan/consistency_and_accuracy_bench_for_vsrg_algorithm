@@ -128,6 +128,36 @@
       color: #cbd5e1;
     }
     .top-meta .pill strong { color: #ffffff; }
+    .lang-switch {
+      display: inline-flex;
+      align-items: center;
+      align-self: center;
+      background: rgba(255,255,255,0.07);
+      border: 1px solid rgba(255,255,255,0.16);
+      border-radius: 8px;
+      padding: 3px;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+    .lang-opt {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: #94a3b8;
+      font-size: 13.5px;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.14s ease;
+      line-height: 1.1;
+    }
+    .lang-opt:hover { color: #ffffff; }
+    .lang-opt.active {
+      background: #2563eb;
+      color: #ffffff;
+      box-shadow: 0 1px 4px rgba(37, 99, 235, 0.35);
+    }
     @media (max-width: 1180px) {
       .topbar-inner { flex-wrap: wrap; padding-bottom: 6px; }
       .tabs-bar { flex-wrap: wrap; }
@@ -615,6 +645,51 @@
       height: auto;
       display: block;
     }
+    circle.sp-hpt, circle.sp-ppt, circle.aj-qpt, circle.asln-pt, circle.asln-cnode,
+    circle.aj-bpt, circle.aj-spt, circle.ain-cnode, circle.ct-snode, circle.pt {
+      transform-box: fill-box;
+      transform-origin: center;
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), fill-opacity 0.14s ease, stroke-width 0.14s ease, filter 0.16s ease;
+    }
+    circle.sp-hpt:hover, circle.sp-hpt.is-hover,
+    circle.aj-qpt:hover, circle.aj-qpt.is-hover {
+      transform: scale(1.48);
+      fill-opacity: 1 !important;
+      stroke: #0f172a !important;
+      stroke-width: 2px !important;
+      filter: drop-shadow(0 0 5px rgba(15, 23, 42, 0.35));
+    }
+    circle.sp-ppt:hover, circle.asln-pt:hover, circle.asln-cnode:hover,
+    circle.aj-bpt:hover, circle.aj-spt:hover, circle.ain-cnode:hover,
+    circle.ct-snode:hover, circle.pt:hover {
+      transform: scale(1.45);
+      fill-opacity: 1 !important;
+      stroke: #0f172a !important;
+      stroke-width: 1.5px !important;
+      filter: drop-shadow(0 0 4px rgba(15, 23, 42, 0.28));
+    }
+    line.sp-hline, line.aj-qline {
+      transition: stroke 0.14s ease, stroke-width 0.14s ease;
+    }
+    line.sp-hline.is-hover, line.aj-qline.is-hover {
+      stroke: #2563eb !important;
+      stroke-width: 2px !important;
+    }
+    text.sp-hpt.is-hover, text.aj-qpt.is-hover {
+      fill: #1d4ed8 !important;
+    }
+    @keyframes dotPulseRing {
+      0%   { transform: scale(1); opacity: 0.78; }
+      100% { transform: scale(2.45); opacity: 0; }
+    }
+    circle.hover-pulse-ring {
+      pointer-events: none;
+      transform-box: fill-box;
+      transform-origin: center;
+      fill: none;
+      stroke-width: 2;
+      animation: dotPulseRing 0.9s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    }
     .card-foot {
       margin-top: 9px;
       padding-top: 9px;
@@ -931,34 +1006,38 @@
     <div class="topbar-inner">
       <nav class="tabs-bar" aria-label="视图切换">
         <button class="tab-btn active" data-tab="leaderboard">
-          <span class="t-zh">排行总榜</span>
+          <span class="t-zh" data-en="Leaderboard">排行总榜</span>
           <span class="t-en">LEADERBOARD</span>
         </button>
         <button class="tab-btn" data-tab="acc">
-          <span class="t-zh">基准准确性</span>
+          <span class="t-zh" data-en="Accuracy">基准准确性</span>
           <span class="t-en">ACC</span>
         </button>
         <button class="tab-btn" data-tab="ain">
-          <span class="t-zh">抗倍速倒吸</span>
+          <span class="t-zh" data-en="Rate Inversion">抗倍速倒吸</span>
           <span class="t-en">AIN</span>
         </button>
         <button class="tab-btn" data-tab="asln">
-          <span class="t-zh">抗短面虚高</span>
+          <span class="t-zh" data-en="Anti-Short LN">抗短面虚高</span>
           <span class="t-en">ASLN</span>
         </button>
         <button class="tab-btn" data-tab="ct">
-          <span class="t-zh">局部连续性</span>
+          <span class="t-zh" data-en="Continuity">局部连续性</span>
           <span class="t-en">CT</span>
         </button>
         <button class="tab-btn" data-tab="sp">
-          <span class="t-zh">计算速度</span>
+          <span class="t-zh" data-en="Speed">计算速度</span>
           <span class="t-en">SP</span>
         </button>
         <button class="tab-btn" data-tab="aj">
-          <span class="t-zh">抗抖动与排列</span>
+          <span class="t-zh" data-en="Anti-Jitter">抗抖动与排列</span>
           <span class="t-en">AJ</span>
         </button>
       </nav>
+      <div class="lang-switch" role="group" aria-label="Language">
+        <button class="lang-opt active" data-lang="zh" aria-pressed="true">中文</button>
+        <button class="lang-opt" data-lang="en" aria-pressed="false">EN</button>
+      </div>
     </div>
   </header>
 
@@ -971,17 +1050,17 @@
           <div class="tree-top">
             <div>
               <div class="tree-eyebrow">ALGORITHMS</div>
-              <div class="tree-title">全部算法</div>
+              <div class="tree-title" data-en="All Algorithms">全部算法</div>
               <div class="tree-sub" id="tree-sub-count">43 个模型</div>
             </div>
-            <button class="bulk-link" id="algo-bulk-toggle">全部收起</button>
+            <button class="bulk-link" id="algo-bulk-toggle" data-en="Collapse all">全部收起</button>
           </div>
           <div id="algo-tree"></div>
         </div>
 
         <div class="side-head" style="padding-top:6px;border-top:1px solid var(--border)">
-          <span class="side-head-title">筛选与参数</span>
-          <button class="side-reset" id="side-reset-btn" title="恢复当前视图默认筛选">重置</button>
+          <span class="side-head-title" data-en="Filters & Parameters">筛选与参数</span>
+          <button class="side-reset" id="side-reset-btn" title="恢复当前视图默认筛选" data-en="Reset" data-en-title="Reset current view filters">重置</button>
         </div>
 
         <div style="display:none">
@@ -995,61 +1074,61 @@
 
         <div class="side-panel" id="sidebar-leaderboard">
           <div class="side-sec">
-            <span class="side-sec-title">排行榜横向对比条</span>
+            <span class="side-sec-title" data-en="Leaderboard Bar Metric">排行榜横向对比条</span>
             <div class="side-field">
               <select id="home-bar-metric">
-                <option value="total">CAB 综合总分</option>
-                <option value="acc">ACC 基准准确性</option>
-                <option value="isacc">ISACC 范围内准确性</option>
-                <option value="ain">AIN 抗倍速倒吸</option>
-                <option value="asln">ASLN 抗短面虚高</option>
-                <option value="ct">CT 局部连续性</option>
-                <option value="sp">SP 计算速度</option>
-                <option value="aj">AJ 抗抖动与排列</option>
+                <option value="total" data-en="CAB Total Score">CAB 综合总分</option>
+                <option value="acc" data-en="ACC Ground-Truth Accuracy">ACC 基准准确性</option>
+                <option value="isacc" data-en="ISACC In-Scope Accuracy">ISACC 范围内准确性</option>
+                <option value="ain" data-en="AIN Anti-Rate-Inversion">AIN 抗倍速倒吸</option>
+                <option value="asln" data-en="ASLN Anti-Short LN">ASLN 抗短面虚高</option>
+                <option value="ct" data-en="CT Local Continuity">CT 局部连续性</option>
+                <option value="sp" data-en="SP Computation Speed">SP 计算速度</option>
+                <option value="aj" data-en="AJ Anti-Jitter & Arrangement">AJ 抗抖动与排列</option>
               </select>
             </div>
           </div>
 
           <div class="side-sec">
-            <span class="side-sec-title">榜单算法池与搜索</span>
+            <span class="side-sec-title" data-en="Algorithm Filter & Search">榜单筛选与搜索</span>
             <div class="side-field">
               <select id="home-pool-filter">
-                <option value="all">全部收录算法 (39)</option>
-                <option value="readme21">README 主表正式榜单 (21)</option>
-                <option value="no_refuse">仅完整评测 LN 算法</option>
+                <option value="all" data-en="All Algorithms">全部算法</option>
+                <option value="family_best" data-en="Best per Family">每个体系最优算法</option>
+                <option value="latest" data-en="Latest Versions">最新算法</option>
               </select>
             </div>
-            <input class="search-input" id="home-search-input" type="search" placeholder="筛选算法、体系或范围..." />
+            <input class="search-input" id="home-search-input" type="search" placeholder="筛选算法、体系或范围..." data-en-placeholder="Search algorithm, family, or scope..." />
           </div>
 
           <div class="side-sec">
-            <span class="side-sec-title">RC 地形图键型筛选</span>
+            <span class="side-sec-title" data-en="RC Landscape Pattern Filter">RC 地形图键型筛选</span>
             <div class="pat-grid" id="home-pattern-toggles"></div>
           </div>
 
-          <div class="side-stat" id="side-stat-leaderboard">排行榜：加载中...</div>
+          <div class="side-stat" id="side-stat-leaderboard" data-en="Leaderboard: Loading...">排行榜：加载中...</div>
         </div>
 
         <div class="side-panel" id="sidebar-acc" style="display:none">
           <div class="side-sec">
-            <span class="side-sec-title">校准地形着色指标</span>
+            <span class="side-sec-title" data-en="Landscape Color Metric">校准地形着色指标</span>
             <div class="side-field">
               <select id="metric-select">
-                <option value="delta">校准偏差 Δ = 预测 - 真值</option>
-                <option value="abs_delta">绝对偏差 |Δ| (ND)</option>
-                <option value="rstar_jitter">微抖动偏移 r* (AJ)</option>
-                <option value="inv_drop">倍速倒吸最大跌幅 (%)</option>
+                <option value="delta" data-en="Calibrated Error Δ = Pred − Truth">校准偏差 Δ = 预测 - 真值</option>
+                <option value="abs_delta" data-en="Absolute Error |Δ| (ND)">绝对偏差 |Δ| (ND)</option>
+                <option value="rstar_jitter" data-en="Jitter Shift r* (AJ)">微抖动偏移 r* (AJ)</option>
+                <option value="inv_drop" data-en="Max Rate Inversion Drop (%)">倍速倒吸最大跌幅 (%)</option>
               </select>
             </div>
           </div>
 
           <div class="side-sec">
-            <span class="side-sec-title">键型筛选（至少保留 1 类）</span>
+            <span class="side-sec-title" data-en="Patterns (keep at least 1)">键型筛选（至少保留 1 类）</span>
             <div class="pat-grid" id="pattern-toggles"></div>
           </div>
 
           <div class="side-sec">
-            <span class="side-sec-title">ND 难度区间</span>
+            <span class="side-sec-title" data-en="ND Difficulty Range">ND 难度区间</span>
             <div class="nd-row">
               <input class="nd-input" id="nd-min" type="number" step="0.5" value="1.0" />
               <span style="color:var(--muted)">–</span>
@@ -1058,193 +1137,193 @@
           </div>
 
           <div class="side-sec">
-            <span class="side-sec-title">样本集与搜索</span>
-            <button class="toggle-btn" id="probe-only-btn" style="width:100%" title="仅显示 probe_manifest.json 内的均匀探针样本">仅看均匀探针集</button>
-            <input class="search-input" id="search-input" type="search" placeholder="搜索曲名高亮..." />
+            <span class="side-sec-title" data-en="Sample Set & Search">样本集与搜索</span>
+            <button class="toggle-btn" id="probe-only-btn" style="width:100%" title="仅显示 probe_manifest.json 内的均匀探针样本" data-en="Uniform Probes Only" data-en-title="Show only charts from the uniform probe_manifest.json set">仅看均匀探针集</button>
+            <input class="search-input" id="search-input" type="search" placeholder="搜索曲名高亮..." data-en-placeholder="Highlight chart by title..." />
           </div>
 
-          <div class="side-stat" id="side-stat-acc">当前显示：加载中...</div>
+          <div class="side-stat" id="side-stat-acc" data-en="Showing: Loading...">当前显示：加载中...</div>
         </div>
 
         <div class="side-panel" id="sidebar-sp" style="display:none">
           <div class="side-sec">
-            <span class="side-sec-title">算力榜纵坐标对比</span>
+            <span class="side-sec-title" data-en="Speed Ranking Metric">算力榜纵坐标对比</span>
             <div class="side-field">
               <select id="sp-rank-metric">
-                <option value="ratio">相对 MinaCalc 0.72.3 倍率 ρ</option>
-                <option value="ms_per_s">34 探针中位耗时 (ms/s)</option>
+                <option value="ratio" data-en="Relative Ratio ρ vs MinaCalc 0.72.3">相对 MinaCalc 0.72.3 倍率 ρ</option>
+                <option value="ms_per_s" data-en="Median Time across 34 Probes (ms/s)">34 探针中位耗时 (ms/s)</option>
               </select>
             </div>
           </div>
 
           <div class="side-sec">
-            <span class="side-sec-title">单张谱面探针剖面</span>
+            <span class="side-sec-title" data-en="Per-Chart Probe Profile">单张谱面探针剖面</span>
             <div class="side-field">
-              <span class="ctrl-label" style="font-size:13.5px">横轴特征</span>
+              <span class="ctrl-label" style="font-size:13.5px" data-en="X-Axis Feature">横轴特征</span>
               <select id="sp-probe-x">
-                <option value="notes">谱面总音符数 Notes</option>
-                <option value="nps">平均音符密度 NPS</option>
-                <option value="idx">探针序列编号 (0–33)</option>
+                <option value="notes" data-en="Total Notes">谱面总音符数 Notes</option>
+                <option value="nps" data-en="Average Note Density (NPS)">平均音符密度 NPS</option>
+                <option value="idx" data-en="Probe Index (0–33)">探针序列编号 (0–33)</option>
               </select>
             </div>
             <div class="side-field">
-              <span class="ctrl-label" style="font-size:13.5px">纵轴耗时口径</span>
+              <span class="ctrl-label" style="font-size:13.5px" data-en="Y-Axis Runtime Metric">纵轴耗时口径</span>
               <select id="sp-probe-y">
-                <option value="ms_per_s">单位耗时 (ms/s 音频)</option>
-                <option value="total_ms">谱面总耗时 (ms)</option>
+                <option value="ms_per_s" data-en="Normalized Time (ms/s audio)">单位耗时 (ms/s 音频)</option>
+                <option value="total_ms" data-en="Total Chart Runtime (ms)">谱面总耗时 (ms)</option>
               </select>
             </div>
             <div class="side-field">
-              <span class="ctrl-label" style="font-size:13.5px">探针段位来源</span>
+              <span class="ctrl-label" style="font-size:13.5px" data-en="Dan Probe Source">探针段位来源</span>
               <select id="sp-group-filter">
-                <option value="all">全部 34 张段位探针</option>
+                <option value="all" data-en="All 34 Dan Course Probes">全部 34 张段位探针</option>
                 <option value="LN Dan v2">4K LN Dan Courses v2</option>
                 <option value="REFORM Dan">Dan ~ REFORM ~</option>
               </select>
             </div>
           </div>
 
-          <div class="side-stat" id="side-stat-sp">当前选中：加载中...</div>
+          <div class="side-stat" id="side-stat-sp" data-en="Selected: Loading...">当前选中：加载中...</div>
         </div>
 
         <div class="side-panel" id="sidebar-ain" style="display:none">
           <div class="side-sec">
-            <span class="side-sec-title">曲线叠加对照</span>
+            <span class="side-sec-title" data-en="Reference Curve Overlay">曲线叠加对照</span>
             <div class="side-field">
               <select id="ain-ref-select"></select>
             </div>
           </div>
 
           <div class="side-sec">
-            <span class="side-sec-title">矩阵与曲线视图</span>
+            <span class="side-sec-title" data-en="Matrix & Curve Controls">矩阵与曲线视图</span>
             <div class="side-field">
-              <span class="ctrl-label" style="font-size:13.5px">矩阵着色指标</span>
+              <span class="ctrl-label" style="font-size:13.5px" data-en="Matrix Color Metric">矩阵着色指标</span>
               <select id="ain-matrix-metric">
-                <option value="dd_pct">处于回撤谱面占比 (%)</option>
-                <option value="inv_pct">瞬时负斜率触发占比 (%)</option>
-                <option value="max_drop">槽内最大回撤深度 (%)</option>
+                <option value="dd_pct" data-en="Charts in Drawdown (%)">处于回撤谱面占比 (%)</option>
+                <option value="inv_pct" data-en="Step Inversion Rate (%)">瞬时负斜率触发占比 (%)</option>
+                <option value="max_drop" data-en="Max Drawdown Depth in Bin (%)">槽内最大回撤深度 (%)</option>
               </select>
             </div>
             <div class="side-field">
-              <span class="ctrl-label" style="font-size:13.5px">矩阵排序方式</span>
+              <span class="ctrl-label" style="font-size:13.5px" data-en="Matrix Sort Order">矩阵排序方式</span>
               <select id="ain-sort-select">
-                <option value="ain_asc">按倒吸严重度 (AIN 升序)</option>
-                <option value="cab_desc">按 CAB 总分降序</option>
+                <option value="ain_asc" data-en="By Inversion Severity (AIN Asc)">按倒吸严重度 (AIN 升序)</option>
+                <option value="cab_desc" data-en="By CAB Total Score (Desc)">按 CAB 总分降序</option>
               </select>
             </div>
-            <button class="toggle-btn active" id="ain-norm-btn" style="width:100%;margin-top:2px" title="除以各自 1.00倍速 读数，便于跨量纲同图对比">相对 1.0倍速 比值 D(r)/D(1.0)</button>
+            <button class="toggle-btn active" id="ain-norm-btn" style="width:100%;margin-top:2px" title="除以各自 1.00倍速 读数，便于跨量纲同图对比" data-en="Normalized Ratio D(r)/D(1.0x)" data-en-title="Divide by each algorithm's 1.00x reading for cross-scale comparison">相对 1.0倍速 比值 D(r)/D(1.0)</button>
           </div>
 
           <div class="side-sec">
-            <span class="side-sec-title">相图键型筛选</span>
+            <span class="side-sec-title" data-en="Phase Map Pattern Filter">相图键型筛选</span>
             <div class="pat-grid pat-6" id="ain-pattern-filter"></div>
           </div>
 
-          <div class="side-stat" id="side-stat-ain">当前选中：加载中...</div>
+          <div class="side-stat" id="side-stat-ain" data-en="Selected: Loading...">当前选中：加载中...</div>
         </div>
 
         <div class="side-panel" id="sidebar-asln" style="display:none">
           <div class="side-sec">
-            <span class="side-sec-title">列表排序与筛选</span>
+            <span class="side-sec-title" data-en="List Sort & Filter">列表排序与筛选</span>
             <div class="side-field">
-              <span class="ctrl-label" style="font-size:13.5px">算法列表排序</span>
+              <span class="ctrl-label" style="font-size:13.5px" data-en="Sort Algorithms">算法列表排序</span>
               <select id="asln-sort-select">
-                <option value="asln_desc">按 ASLN 得分降序</option>
-                <option value="rstar_dev">按 |r*_sln - 1| 偏离降序</option>
-                <option value="cab_desc">按 CAB 总分降序</option>
+                <option value="asln_desc" data-en="By ASLN Score (Desc)">按 ASLN 得分降序</option>
+                <option value="rstar_dev" data-en="By |r*_sln − 1| Deviation (Desc)">按 |r*_sln - 1| 偏离降序</option>
+                <option value="cab_desc" data-en="By CAB Total Score (Desc)">按 CAB 总分降序</option>
               </select>
             </div>
             <div class="side-field">
-              <span class="ctrl-label" style="font-size:13.5px">算法池筛选</span>
+              <span class="ctrl-label" style="font-size:13.5px" data-en="Algorithm Pool">算法池筛选</span>
               <select id="asln-gate-filter">
-                <option value="all">全部算法</option>
-                <option value="no_bf">隐藏无长条响应算法</option>
-                <option value="cliffs_only">仅看存在时长断崖算法</option>
+                <option value="all" data-en="All Algorithms">全部算法</option>
+                <option value="no_bf" data-en="Hide LN-Blind Models">隐藏无长条响应算法</option>
+                <option value="cliffs_only" data-en="Duration Cliffs Only">仅看存在时长断崖算法</option>
               </select>
             </div>
           </div>
 
           <div class="side-sec">
-            <span class="side-sec-title">探针分布图纵轴</span>
+            <span class="side-sec-title" data-en="Probe Scatter Y-Axis">探针分布图纵轴</span>
             <select id="asln-metric-select" style="width:100%;font-size:14.5px;padding:7px 9px">
-              <option value="rstar">等效倍速 r*_sln</option>
-              <option value="rel_pct">短面相对涨跌 %</option>
+              <option value="rstar" data-en="Equivalent Rate r*_sln">等效倍速 r*_sln</option>
+              <option value="rel_pct" data-en="Short LN Relative Shift (%)">短面相对涨跌 %</option>
             </select>
           </div>
 
           <div class="side-sec">
-            <span class="side-sec-title">探针键型筛选</span>
+            <span class="side-sec-title" data-en="Probe Pattern Filter">探针键型筛选</span>
             <div class="pat-grid pat-6" id="asln-pattern-filter"></div>
           </div>
 
-          <div class="side-stat" id="side-stat-asln">当前选中：加载中...</div>
+          <div class="side-stat" id="side-stat-asln" data-en="Selected: Loading...">当前选中：加载中...</div>
         </div>
 
         <div class="side-panel" id="sidebar-aj" style="display:none">
           <div class="side-sec">
-            <span class="side-sec-title">象限图纵轴指标</span>
+            <span class="side-sec-title" data-en="Quadrant Y-Axis Metric">象限图纵轴指标</span>
             <div class="side-field">
               <select id="aj-quad-y">
-                <option value="rstar">中位 r*_jitter (虚高 &gt;1 / 虚低 &lt;1)</option>
-                <option value="abs_dev">绝对偏移 |r*_jitter - 1|</option>
+                <option value="rstar" data-en="Median r*_jitter (Over >1 / Under <1)">中位 r*_jitter (虚高 &gt;1 / 虚低 &lt;1)</option>
+                <option value="abs_dev" data-en="Absolute Deviation |r*_jitter − 1|">绝对偏移 |r*_jitter - 1|</option>
               </select>
             </div>
           </div>
 
           <div class="side-sec">
-            <span class="side-sec-title">探针散布与结构轴</span>
+            <span class="side-sec-title" data-en="Probe Scatter & Structure Axis">探针散布与结构轴</span>
             <div class="side-field">
-              <span class="ctrl-label" style="font-size:13.5px">纵轴偏移指标</span>
+              <span class="ctrl-label" style="font-size:13.5px" data-en="Y-Axis Shift Metric">纵轴偏移指标</span>
               <select id="aj-metric-select">
-                <option value="rstar">等效倍速 r*_jitter</option>
-                <option value="rel_pct">抖动相对涨跌 %</option>
+                <option value="rstar" data-en="Equivalent Rate r*_jitter">等效倍速 r*_jitter</option>
+                <option value="rel_pct" data-en="Jitter Relative Shift (%)">抖动相对涨跌 %</option>
               </select>
             </div>
             <div class="side-field">
-              <span class="ctrl-label" style="font-size:13.5px">图 C 横轴物理特征</span>
+              <span class="ctrl-label" style="font-size:13.5px" data-en="Chart C X-Axis Feature">图 C 横轴物理特征</span>
               <select id="aj-x-select">
-                <option value="expected">真值难度 ND</option>
-                <option value="span">行跨度 span</option>
+                <option value="expected" data-en="Ground-Truth ND">真值难度 ND</option>
+                <option value="span" data-en="Row Span">行跨度 span</option>
               </select>
             </div>
           </div>
 
           <div class="side-sec">
-            <span class="side-sec-title">探针键型筛选</span>
+            <span class="side-sec-title" data-en="Probe Pattern Filter">探针键型筛选</span>
             <div class="pat-grid pat-6" id="aj-pattern-filter"></div>
           </div>
 
-          <div class="side-stat" id="side-stat-aj">当前选中：加载中...</div>
+          <div class="side-stat" id="side-stat-aj" data-en="Selected: Loading...">当前选中：加载中...</div>
         </div>
 
         <div class="side-panel" id="sidebar-ct" style="display:none">
           <div class="side-sec">
-            <span class="side-sec-title">矩阵排序与指标</span>
+            <span class="side-sec-title" data-en="Matrix Sort & Metric">矩阵排序与指标</span>
             <div class="side-field">
-              <span class="ctrl-label" style="font-size:13.5px">矩阵排序方式</span>
+              <span class="ctrl-label" style="font-size:13.5px" data-en="Matrix Sort Order">矩阵排序方式</span>
               <select id="ct-sort-select">
-                <option value="ct_asc">按连续性问题严重度 (CT 升序)</option>
-                <option value="rough_desc">按平均斜率波动降序</option>
-                <option value="cab_desc">按 CAB 总分降序</option>
+                <option value="ct_asc" data-en="By Continuity Issues (CT Asc)">按连续性问题严重度 (CT 升序)</option>
+                <option value="rough_desc" data-en="By Mean Slope Roughness (Desc)">按平均斜率波动降序</option>
+                <option value="cab_desc" data-en="By CAB Total Score (Desc)">按 CAB 总分降序</option>
               </select>
             </div>
             <div class="side-field">
-              <span class="ctrl-label" style="font-size:13.5px">矩阵着色指标</span>
+              <span class="ctrl-label" style="font-size:13.5px" data-en="Matrix Color Metric">矩阵着色指标</span>
               <select id="ct-matrix-metric">
-                <option value="mean_imp">平均局部斜率脉冲</option>
-                <option value="cliff_pct">触发断崖谱面占比 (%)</option>
-                <option value="max_imp">槽内最大斜率脉冲</option>
+                <option value="mean_imp" data-en="Mean Local Slope Impulse">平均局部斜率脉冲</option>
+                <option value="cliff_pct" data-en="Cliff Trigger Rate (%)">触发断崖谱面占比 (%)</option>
+                <option value="max_imp" data-en="Max Slope Impulse in Bin">槽内最大斜率脉冲</option>
               </select>
             </div>
-            <button class="toggle-btn active" id="ct-norm-btn" style="width:100%;margin-top:2px" title="将上方曲线图归一化到 1.00倍速 基线">曲线相对 1.0倍速 比值</button>
+            <button class="toggle-btn active" id="ct-norm-btn" style="width:100%;margin-top:2px" title="将上方曲线图归一化到 1.00倍速 基线" data-en="Normalize Curve to 1.0x" data-en-title="Normalize top curve to 1.00x baseline">曲线相对 1.0倍速 比值</button>
           </div>
 
           <div class="side-sec">
-            <span class="side-sec-title">相图键型筛选</span>
+            <span class="side-sec-title" data-en="Phase Map Pattern Filter">相图键型筛选</span>
             <div class="pat-grid pat-6" id="ct-pattern-filter"></div>
           </div>
 
-          <div class="side-stat" id="side-stat-ct">当前选中：加载中...</div>
+          <div class="side-stat" id="side-stat-ct" data-en="Selected: Loading...">当前选中：加载中...</div>
         </div>
       </aside>
 
@@ -1256,7 +1335,7 @@
               <h1 class="hero-algo-name" id="hero-algo-name">Daniel 2.1 XDC1</h1>
               <span class="hero-rule"></span>
             </div>
-            <div class="hero-algo-meta" id="hero-algo-meta">仅包含 RC 四大键型（Jack / Tech / Speed / Stamina），不含 LN 与 Course</div>
+            <div class="hero-algo-meta" id="hero-algo-meta" data-en="Covers the 4 RC skillsets (Jack / Tech / Speed / Stamina), excluding LN and Dan Courses">仅包含 RC 四大键型（Jack / Tech / Speed / Stamina），不含 LN 与 Course</div>
           </div>
           <div class="hero-kpis" id="hero-kpis"></div>
         </section>
@@ -1265,23 +1344,23 @@
             <article class="chart-card">
               <div class="card-head">
                 <div>
-                  <h2 class="card-title">CAB-VA 跨算法横评主表（Standard 全域段 1735 谱面）</h2>
-                  <p class="card-sub">总分 = ACC 主干 × 五维乘性折扣；点击任意列标题排序，点击任意行切换全局查看的算法对象</p>
+                  <h2 class="card-title" data-en="CAB-VA Cross-Algorithm Leaderboard (Standard Full-Spectrum · 1,735 Charts)">CAB-VA 跨算法横评主表（Standard 全域段 1735 谱面）</h2>
+                  <p class="card-sub" data-en="Total = ACC backbone × 5D multiplicative penalties; click any column header to sort, or click any row to inspect that algorithm globally">总分 = ACC 主干 × 五维乘性折扣；点击任意列标题排序，点击任意行切换全局查看的算法对象</p>
                 </div>
                 <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
                   <div id="home-mode-tabs" style="display:inline-flex;gap:5px">
-                    <button class="toggle-btn active" data-mode="scores">评分主表</button>
-                    <button class="toggle-btn" data-mode="raw">原始指标</button>
-                    <button class="toggle-btn" data-mode="domains">擅长领域</button>
-                    <button class="toggle-btn" data-mode="meta">来源与仓库</button>
+                    <button class="toggle-btn active" data-mode="scores" data-en="Scores">评分主表</button>
+                    <button class="toggle-btn" data-mode="raw" data-en="Raw Metrics">原始指标</button>
+                    <button class="toggle-btn" data-mode="domains" data-en="Pattern Profile">擅长领域</button>
+                    <button class="toggle-btn" data-mode="meta" data-en="Sources & Repos">来源与仓库</button>
                   </div>
-                  <span class="badge-note" id="home-lb-badge">加载中...</span>
+                  <span class="badge-note" id="home-lb-badge" data-en="Loading...">加载中...</span>
                 </div>
               </div>
               <div class="lb-wrap" id="home-leaderboard-wrap"></div>
               <div class="card-foot">
-                <span>† = 拒绝 LN 谱面（ACC 已按键型覆盖率折算，同口径可比）· 加粗为当前筛选集该列最优 · 分数仅供横向参考，日常选算法可重点关注 ISACC</span>
-                <span>红色底高亮 = 综合总榜第 1 名</span>
+                <span data-en="† = Refuses LN charts (ACC scaled by pattern coverage for fair comparison) · Bold = best in current filter · For daily use, focus on ISACC">† = 拒绝 LN 谱面（ACC 已按键型覆盖率折算，同口径可比）· 加粗为当前筛选集该列最优 · 分数仅供横向参考，日常选算法可重点关注 ISACC</span>
+                <span data-en="Red highlight = #1 Overall">红色底高亮 = 综合总榜第 1 名</span>
               </div>
             </article>
 
@@ -1289,14 +1368,14 @@
               <article class="chart-card">
                 <div class="card-head">
                   <div>
-                    <h2 class="card-title">1. 全量 RC 数据库：行跨度 × 相对密度</h2>
-                    <p class="card-sub">横轴近似双手同时按程度（0–3）；纵轴 = 本谱活跃 NPS ÷ 同段位其余三类均值</p>
+                    <h2 class="card-title" data-en="1. Full RC Dataset: Row Span × Relative Density">1. 全量 RC 数据库：行跨度 × 相对密度</h2>
+                    <p class="card-sub" data-en="X-axis approximates two-hand chord spread (0–3); Y-axis = chart active NPS ÷ mean NPS of other 3 patterns at same ND">横轴近似双手同时按程度（0–3）；纵轴 = 本谱活跃 NPS ÷ 同段位其余三类均值</p>
                   </div>
-                  <span class="badge-note">虚线 = 1.00 | 灰带 = ±10%</span>
+                  <span class="badge-note" data-en="Dashed = 1.00 | Band = ±10%">虚线 = 1.00 | 灰带 = ±10%</span>
                 </div>
                 <div class="svg-wrap" id="chart-ds-density"></div>
                 <div class="card-foot">
-                  <span>点越大 ND 段位越高；虚线椭圆覆盖每类 80% 核心样本</span>
+                  <span data-en="Larger dots = higher ND; dashed ellipses cover 80% core samples per pattern">点越大 ND 段位越高；虚线椭圆覆盖每类 80% 核心样本</span>
                   <span id="foot-ds-density"></span>
                 </div>
               </article>
@@ -1304,14 +1383,14 @@
               <article class="chart-card">
                 <div class="card-head">
                   <div>
-                    <h2 class="card-title">2. 全量 RC 数据库：行跨度 × 列序列熵 H</h2>
-                    <p class="card-sub">纵轴 = 8 秒窗内 2 阶列条件熵均值 (bit)；越低越公式化，越高越不规则难预测</p>
+                    <h2 class="card-title" data-en="2. Full RC Dataset: Row Span × Column Entropy H">2. 全量 RC 数据库：行跨度 × 列序列熵 H</h2>
+                    <p class="card-sub" data-en="Y-axis = mean 2nd-order conditional column entropy in 8s windows (bit); lower = more patterned, higher = less predictable">纵轴 = 8 秒窗内 2 阶列条件熵均值 (bit)；越低越公式化，越高越不规则难预测</p>
                   </div>
-                  <span class="badge-note">Tech 熵最高 · Speed 最公式化</span>
+                  <span class="badge-note" data-en="Tech highest entropy · Speed most patterned">Tech 熵最高 · Speed 最公式化</span>
                 </div>
                 <div class="svg-wrap" id="chart-ds-entropy"></div>
                 <div class="card-foot">
-                  <span>同样采用 80% 最小面积覆盖椭圆；鼠标联动高亮</span>
+                  <span data-en="Same 80% minimum-area confidence ellipses; hover syncs across charts">同样采用 80% 最小面积覆盖椭圆；鼠标联动高亮</span>
                   <span id="foot-ds-entropy"></span>
                 </div>
               </article>
@@ -1320,26 +1399,22 @@
             <article class="chart-card" id="nd-span-card">
               <div class="card-head">
                 <div>
-                  <h2 class="card-title">3. 细粒度 ND 物理倍速跨度曲线 r(ND)</h2>
-                  <p class="card-sub">将每张 RC 谱的倍速曲线映射回算法自身标尺，拟合当前 ND 再加速多少倍会涨 +1.0 ND（黑线 = 11 算法集成中位 · 灰带 = IQR · 红线 = 当前选中算法）</p>
+                  <h2 class="card-title" data-en="3. Fine-Grained Physical Rate Span Curve r(ND)">3. 细粒度 ND 物理倍速跨度曲线 r(ND)</h2>
+                  <p class="card-sub" data-en="Maps each RC chart's rate curve back to the model's own scale to estimate the rate multiplier needed for +1.0 ND (Black = 11-model median · Grey = IQR · Red = selected model)">将每张 RC 谱的倍速曲线映射回算法自身标尺，拟合当前 ND 再加速多少倍会涨 +1.0 ND（黑线 = 11 算法集成中位 · 灰带 = IQR · 红线 = 当前选中算法）</p>
                 </div>
                 <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-                  <div id="nd-span-submode" style="display:inline-flex;gap:5px">
-                    <button class="toggle-btn active" data-sub="growth">附图：每 +0.1 ND 增速 (%)</button>
-                    <button class="toggle-btn" data-sub="cum6">附图：相对 ND 6.0 累计倍速 (×)</button>
-                  </div>
-                  <span class="badge-note" id="nd-span-badge">11 算法参考集成</span>
+                  <span class="badge-note" id="nd-span-badge" data-en="11-Model Reference Ensemble">11 算法参考集成</span>
                 </div>
               </div>
               <div class="svg-wrap" id="chart-nd-span"></div>
               <div class="card-foot">
-                <span id="foot-nd-span-left">浅细线 = 11 门参考成员 · 灰带 = 25%–75% IQR · 黑线 = 参考集成中位 · 红线 = 全局选中算法</span>
-                <span id="foot-nd-span-right">移动鼠标可逐 0.1 ND 查看对比读数；点击上方榜单任意行切换高亮红线</span>
+                <span id="foot-nd-span-left" data-en="Thin lines = 11 reference models · Grey band = 25%–75% IQR · Black = ensemble median · Red = selected algorithm">浅细线 = 11 门参考成员 · 灰带 = 25%–75% IQR · 黑线 = 参考集成中位 · 红线 = 全局选中算法</span>
+                <span id="foot-nd-span-right" data-en="Hover to inspect at 0.1 ND steps; click any leaderboard row to switch the red curve">移动鼠标可逐 0.1 ND 查看对比读数；点击上方榜单任意行切换高亮红线</span>
               </div>
             </article>
 
             <div class="repo-footer-bar">
-              <span><strong>CAB-VA 开源仓库：</strong><a class="lb-repo-link" href="https://github.com/inuiyumegan/consistency_and_accuracy_bench_for_vsrg_algorithm" target="_blank" rel="noopener noreferrer">https://github.com/inuiyumegan/consistency_and_accuracy_bench_for_vsrg_algorithm ↗</a></span>
+              <span><strong data-en="CAB-VA Open-Source Repository: ">CAB-VA 开源仓库：</strong><a class="lb-repo-link" href="https://github.com/inuiyumegan/consistency_and_accuracy_bench_for_vsrg_algorithm" target="_blank" rel="noopener noreferrer">https://github.com/inuiyumegan/consistency_and_accuracy_bench_for_vsrg_algorithm ↗</a></span>
             </div>
           </div>
         </div>
@@ -1350,7 +1425,7 @@
         <div class="card-head">
           <div>
             <h2 class="card-title" id="title-algo-density">1. 算法校准偏差（行跨度 × 相对密度）</h2>
-            <p class="card-sub" id="sub-algo-density">同一物理坐标系下观察算法偏差或鲁棒性失真集中在哪个结构区域</p>
+            <p class="card-sub" id="sub-algo-density" data-en="Inspect where calibration bias or robustness failures cluster in the same physical coordinate space">同一物理坐标系下观察算法偏差或鲁棒性失真集中在哪个结构区域</p>
           </div>
           <span class="badge-note" id="algo-badge-1">—</span>
         </div>
@@ -1365,7 +1440,7 @@
         <div class="card-head">
           <div>
             <h2 class="card-title" id="title-algo-entropy">2. 算法校准偏差（行跨度 × 列序列熵 H）</h2>
-            <p class="card-sub" id="sub-algo-entropy">检验算法对高熵复杂 Tech 与公式化交互等不同结构区域的误差分布</p>
+            <p class="card-sub" id="sub-algo-entropy" data-en="Examine error distribution across high-entropy Tech vs patterned stream structures">检验算法对高熵复杂 Tech 与公式化交互等不同结构区域的误差分布</p>
           </div>
           <span class="badge-note" id="algo-badge-2">—</span>
         </div>
@@ -1379,26 +1454,26 @@
 
     <section class="inspector">
       <div>
-        <h3 class="insp-title">各键型结构汇总 & 当前算法表现</h3>
+        <h3 class="insp-title" data-en="Pattern Structural Summary & Model Performance">各键型结构汇总 & 当前算法表现</h3>
         <table class="stat-table" id="summary-table">
           <thead>
             <tr>
-              <th>键型簇</th>
-              <th>当前点数</th>
-              <th>行跨度中位</th>
-              <th>相对密度中位</th>
-              <th>条件熵 H 中位</th>
-              <th>算法 RMSE (ND)</th>
-              <th>平均偏差 Δ</th>
+              <th data-en="Pattern">键型簇</th>
+              <th data-en="Count">当前点数</th>
+              <th data-en="Med. Span">行跨度中位</th>
+              <th data-en="Med. Rel. Density">相对密度中位</th>
+              <th data-en="Med. Entropy H">条件熵 H 中位</th>
+              <th data-en="RMSE (ND)">算法 RMSE (ND)</th>
+              <th data-en="Mean Bias Δ">平均偏差 Δ</th>
             </tr>
           </thead>
           <tbody></tbody>
         </table>
       </div>
       <div>
-        <h3 class="insp-title">单张谱面细节检视（悬浮或点击图上任意点固定）</h3>
+        <h3 class="insp-title" data-en="Single-Chart Inspector (hover or click any point to pin)">单张谱面细节检视（悬浮或点击图上任意点固定）</h3>
         <div class="detail-box" id="chart-detail">
-          <div style="color:var(--muted)">将鼠标悬停在任意点上可四图同步高亮；点击可锁定单曲查看详细读数。</div>
+          <div style="color:var(--muted)" data-en="Hover any point to highlight across all charts; click to pin and inspect full readings.">将鼠标悬停在任意点上可四图同步高亮；点击可锁定单曲查看详细读数。</div>
         </div>
       </div>
     </section>
@@ -1409,15 +1484,15 @@
         <article class="chart-card">
           <div class="card-head">
             <div>
-              <h2 class="card-title" id="ain-matrix-title">A. 全库算法 × 倍速档位“崩溃指纹矩阵”（1.00倍速 → 2.00倍速）</h2>
-              <p class="card-sub">每格为 0.02 倍速槽；一眼看清各算法从多少倍速开始大面积倒吸或触发单点断崖。点击任意一行切换下方精细诊断对象</p>
+              <h2 class="card-title" id="ain-matrix-title" data-en="A. All Algorithms × Rate Bins 'Collapse Fingerprint Matrix' (1.00x → 2.00x)">A. 全库算法 × 倍速档位“崩溃指纹矩阵”（1.00倍速 → 2.00倍速）</h2>
+              <p class="card-sub" data-en="Each cell is a 0.02x rate bin; quickly see where each model begins widespread rate inversion or sudden drops. Click any row to inspect below">每格为 0.02 倍速槽；一眼看清各算法从多少倍速开始大面积倒吸或触发单点断崖。点击任意一行切换下方精细诊断对象</p>
             </div>
-            <span class="badge-note" id="ain-matrix-badge">加载中...</span>
+            <span class="badge-note" id="ain-matrix-badge" data-en="Loading...">加载中...</span>
           </div>
           <div class="svg-wrap" id="ain-chart-matrix"></div>
           <div class="card-foot">
             <div class="colorbar" id="ain-cb-matrix"></div>
-            <span>虚线 = 1.25倍速 (Inhuman 上限) / 1.50倍速 (Greek 上限) · 右侧列出 AIN 得分、倒吸谱面数与最大相对跌幅</span>
+            <span data-en="Dashed = 1.25x (Inhuman cap) / 1.50x (Greek cap) · Right column shows AIN score, inverted chart count & max drop">虚线 = 1.25倍速 (Inhuman 上限) / 1.50倍速 (Greek 上限) · 右侧列出 AIN 得分、倒吸谱面数与最大相对跌幅</span>
           </div>
         </article>
 
@@ -1426,14 +1501,14 @@
             <div class="card-head">
               <div>
                 <h2 class="card-title" id="ain-phase-title">B. 倍速 × 探针谱面 倒吸相图（Phase Heatmap）</h2>
-                <p class="card-sub" id="ain-phase-sub">纵轴按键型分区并按真值 ND 从上到下升序排列；灰色为超出协议倍速上限未测区，点击任意行在右侧剖析曲线</p>
+                <p class="card-sub" id="ain-phase-sub" data-en="Rows grouped by pattern and sorted by ground-truth ND ascending; grey = beyond protocol rate cap; click any row to plot its curve on the right">纵轴按键型分区并按真值 ND 从上到下升序排列；灰色为超出协议倍速上限未测区，点击任意行在右侧剖析曲线</p>
               </div>
               <span class="badge-note" id="ain-phase-badge">—</span>
             </div>
             <div class="svg-wrap" id="ain-chart-phase"></div>
             <div class="card-foot">
               <div class="colorbar" id="ain-cb-phase"></div>
-              <span id="ain-phase-foot">浅灰底 = 正常单调 · 深灰 = 超出协议倍速上限</span>
+              <span id="ain-phase-foot" data-en="Light grey = monotonic · Dark grey = beyond protocol rate cap">浅灰底 = 正常单调 · 深灰 = 超出协议倍速上限</span>
             </div>
           </article>
 
@@ -1441,7 +1516,7 @@
             <div class="card-head">
               <div>
                 <h2 class="card-title" id="ain-curve-title">C. 单张谱面倍速响应曲线 & 峰谷缺口（IDA）</h2>
-                <p class="card-sub">红色阴影区 = 单调运行峰值包络 M(r) − 实测读数 D(r)；红点 = 扣除 1ms 量化噪声后的真实负斜率倒吸步</p>
+                <p class="card-sub" data-en="Red shaded area = monotonic running peak M(r) − observed D(r); red dots = genuine negative-slope inversion steps after 1ms quantization filter">红色阴影区 = 单调运行峰值包络 M(r) − 实测读数 D(r)；红点 = 扣除 1ms 量化噪声后的真实负斜率倒吸步</p>
               </div>
               <span class="badge-note" id="ain-curve-badge">相对 1.0倍速 比值</span>
             </div>
@@ -1458,15 +1533,15 @@
         <article class="chart-card">
           <div class="card-head">
             <div>
-              <h2 class="card-title">A. 全库算法短面等效倍速 r*_sln 分布与长条检验</h2>
-              <p class="card-sub">将 49~59ms 短面注入等效为“原谱面倍速偏移 r*”（基准 1.00倍速）；右侧对照长条响应度与 40~145ms 时长阶跃断崖</p>
+              <h2 class="card-title" data-en="A. Short LN Equivalent Rate r*_sln Distribution & LN Response Audit">A. 全库算法短面等效倍速 r*_sln 分布与长条检验</h2>
+              <p class="card-sub" data-en="Converts 49–59ms Short LN injection into equivalent chart rate shift r* (target 1.00x); right columns show LN responsiveness (HO) & 40–145ms duration cliffs">将 49~59ms 短面注入等效为“原谱面倍速偏移 r*”（基准 1.00倍速）；右侧对照长条响应度与 40~145ms 时长阶跃断崖</p>
             </div>
-            <span class="badge-note" id="asln-overview-badge">加载中...</span>
+            <span class="badge-note" id="asln-overview-badge" data-en="Loading...">加载中...</span>
           </div>
           <div class="svg-wrap" id="asln-chart-overview"></div>
           <div class="card-foot">
-            <span>横须 = P10–P90 · 盒体 = P25–P75 · 菱形 = 中位 r*_sln · 绿带 = ±10% 容忍区间</span>
-            <span>点击任意算法行切换下方精细剖析</span>
+            <span data-en="Whiskers = P10–P90 · Box = P25–P75 · Diamond = median r*_sln · Green band = ±10% tolerance">横须 = P10–P90 · 盒体 = P25–P75 · 菱形 = 中位 r*_sln · 绿带 = ±10% 容忍区间</span>
+            <span data-en="Click any algorithm row to inspect below">点击任意算法行切换下方精细剖析</span>
           </div>
         </article>
 
@@ -1475,14 +1550,14 @@
             <div class="card-head">
               <div>
                 <h2 class="card-title" id="asln-scatter-title">B. 短面扰动分布（真值 ND × r*_sln）</h2>
-                <p class="card-sub" id="asln-scatter-sub">观察算法在低难 vs 高难、不同键型注入短面后的偏移聚集；悬停看单张谱面读数变动</p>
+                <p class="card-sub" id="asln-scatter-sub" data-en="Inspect how Short LN shift varies across low vs high ND and different patterns; hover for chart-level readings">观察算法在低难 vs 高难、不同键型注入短面后的偏移聚集；悬停看单张谱面读数变动</p>
               </div>
               <span class="badge-note" id="asln-scatter-badge">—</span>
             </div>
             <div class="svg-wrap" id="asln-chart-scatter"></div>
             <div class="card-foot">
-              <span id="asln-scatter-foot1">虚线 = 目标基准 (1.00倍速 / 0%)</span>
-              <span id="asln-scatter-foot2">边界箭头点为超出坐标上限的极端样本</span>
+              <span id="asln-scatter-foot1" data-en="Dashed = Target Baseline (1.00x / 0%)">虚线 = 目标基准 (1.00倍速 / 0%)</span>
+              <span id="asln-scatter-foot2" data-en="Dark-outlined edge dots indicate clipped extreme outliers">边界箭头点为超出坐标上限的极端样本</span>
             </div>
           </article>
 
@@ -1490,7 +1565,7 @@
             <div class="card-head">
               <div>
                 <h2 class="card-title" id="asln-cliff-title">C. 40–145ms 长条时长断崖 & 各键型偏置</h2>
-                <p class="card-sub" id="asln-cliff-sub">观察长条时长连续渐变时是否存在突然的难度阶跃；无断崖时展示各键型短面分布对比</p>
+                <p class="card-sub" id="asln-cliff-sub" data-en="Checks for sudden difficulty jumps along continuous LN duration sweeps; shows per-pattern boxplots when cliff-free">观察长条时长连续渐变时是否存在突然的难度阶跃；无断崖时展示各键型短面分布对比</p>
               </div>
               <span class="badge-note" id="asln-cliff-badge">—</span>
             </div>
@@ -1498,11 +1573,11 @@
             <table class="stat-table" id="asln-pat-table" style="margin-top:8px">
               <thead>
                 <tr>
-                  <th>键型</th>
-                  <th>样本数</th>
-                  <th>r*_sln 中位</th>
+                  <th data-en="Pattern">键型</th>
+                  <th data-en="Samples">样本数</th>
+                  <th data-en="Med. r*_sln">r*_sln 中位</th>
                   <th>P25 – P75</th>
-                  <th>涨跌中位 %</th>
+                  <th data-en="Med. Shift %">涨跌中位 %</th>
                 </tr>
               </thead>
               <tbody></tbody>
@@ -1517,15 +1592,21 @@
         <article class="chart-card">
           <div class="card-head">
             <div>
-              <h2 class="card-title">A. 全库算法 排列敏感度 × 抖动偏移象限图</h2>
-              <p class="card-sub">横轴为同密度下局部排列变形敏感度；纵轴为 9~11ms 微抖动等效倍速 r*_jitter（基准 1.00倍速）</p>
+              <h2 class="card-title" data-en="A. Arrangement Sensitivity × Micro-Jitter Shift Quadrant">A. 全库算法 排列敏感度 × 抖动偏移象限图</h2>
+              <p class="card-sub" data-en="X-axis = sensitivity to iso-density column rearrangement; Y-axis = equivalent rate shift r*_jitter under 9–11ms micro-jitter (target 1.00x)">横轴为同密度下局部排列变形敏感度；纵轴为 9~11ms 微抖动等效倍速 r*_jitter（基准 1.00倍速）</p>
             </div>
-            <span class="badge-note" id="aj-quad-badge">加载中...</span>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <div id="aj-quad-label-mode" style="display:inline-flex;gap:5px">
+                <button class="toggle-btn active" data-mode="rep" data-en="Key Models">仅标代表算法</button>
+                <button class="toggle-btn" data-mode="all" data-en="All Labels">全部标签</button>
+              </div>
+              <span class="badge-note" id="aj-quad-badge" data-en="Loading...">加载中...</span>
+            </div>
           </div>
           <div class="svg-wrap" id="aj-chart-quad"></div>
           <div class="card-foot">
-            <span>右下区 = 高排列敏感且 r* 接近 1.00 · 左下区 = 排列不敏感 · 点击气泡切换下方剖析</span>
-            <span id="aj-quad-foot">色标按 AJ 最终得分（绿优 → 红差）</span>
+            <span data-en="Bottom-right = arrangement-sensitive & r* near 1.00 · Bottom-left = arrangement-blind · Click any bubble to inspect below">右下区 = 高排列敏感且 r* 接近 1.00 · 左下区 = 排列不敏感 · 点击气泡切换下方剖析</span>
+            <span id="aj-quad-foot" data-en="Color by final AJ score (green best → red worst)">色标按 AJ 最终得分（绿优 → 红差）</span>
           </div>
         </article>
 
@@ -1534,14 +1615,14 @@
             <div class="card-head">
               <div>
                 <h2 class="card-title" id="aj-pat-title">B. 各键型抖动偏移方向与分散度</h2>
-                <p class="card-sub">显示每类键型的虚高（&gt;1.0）与虚低（&lt;1.0）占比，检验不同结构下的偏移方向</p>
+                <p class="card-sub" data-en="Shows overrating (>1.0) vs underrating (<1.0) share per pattern to test directional bias across structures">显示每类键型的虚高（&gt;1.0）与虚低（&lt;1.0）占比，检验不同结构下的偏移方向</p>
               </div>
               <span class="badge-note" id="aj-pat-badge">—</span>
             </div>
             <div class="svg-wrap" id="aj-chart-pat"></div>
             <div class="card-foot">
-              <span>竖条 = P10–P90 · 盒体 = IQR · 黑横线 = 中位数</span>
-              <span id="aj-pat-foot">红字 = 虚高占比 · 蓝字 = 虚低占比</span>
+              <span data-en="Whisker = P10–P90 · Box = IQR · Black bar = median">竖条 = P10–P90 · 盒体 = IQR · 黑横线 = 中位数</span>
+              <span id="aj-pat-foot" data-en="Red = Overrated share · Blue = Underrated share">红字 = 虚高占比 · 蓝字 = 虚低占比</span>
             </div>
           </article>
 
@@ -1549,7 +1630,7 @@
             <div class="card-head">
               <div>
                 <h2 class="card-title" id="aj-struct-title">C. 抖动偏移 × 谱面物理特征 &amp; 极端样本</h2>
-                <p class="card-sub" id="aj-struct-sub">观察 10ms 抖动引发的失真究竟集中在哪类物理结构区，以及最极端的正向/负向偏移谱面</p>
+                <p class="card-sub" id="aj-struct-sub" data-en="Inspect which physical regions concentrate 10ms jitter distortion, plus the most extreme positive/negative outliers">观察 10ms 抖动引发的失真究竟集中在哪类物理结构区，以及最极端的正向/负向偏移谱面</p>
               </div>
               <span class="badge-note" id="aj-struct-badge">—</span>
             </div>
@@ -1565,15 +1646,15 @@
         <article class="chart-card">
           <div class="card-head">
             <div>
-              <h2 class="card-title">A. 全库算法 × 倍速档位“局部脉冲与断崖指纹矩阵”（1.00倍速 → 2.00倍速）</h2>
-              <p class="card-sub">检测所有脱离左右邻域斜率的双向孤立跳变台阶；右侧同步展示局部斜率波动、断崖次数与 CT 得分</p>
+              <h2 class="card-title" data-en="A. All Algorithms × Rate Bins 'Local Impulse & Cliff Fingerprint Matrix' (1.00x → 2.00x)">A. 全库算法 × 倍速档位“局部脉冲与断崖指纹矩阵”（1.00倍速 → 2.00倍速）</h2>
+              <p class="card-sub" data-en="Detects isolated two-sided slope jumps breaking local neighborhood trends; right columns show slope roughness, cliff count & CT score">检测所有脱离左右邻域斜率的双向孤立跳变台阶；右侧同步展示局部斜率波动、断崖次数与 CT 得分</p>
             </div>
-            <span class="badge-note" id="ct-matrix-badge">加载中...</span>
+            <span class="badge-note" id="ct-matrix-badge" data-en="Loading...">加载中...</span>
           </div>
           <div class="svg-wrap" id="ct-chart-matrix"></div>
           <div class="card-foot">
             <div class="colorbar" id="ct-cb-matrix"></div>
-            <span>点击任意算法行切换下方细节剖析 · 斜率波动越低代表倍速曲线越平滑</span>
+            <span data-en="Click any algorithm row to inspect below · Lower roughness indicates smoother rate scaling">点击任意算法行切换下方细节剖析 · 斜率波动越低代表倍速曲线越平滑</span>
           </div>
         </article>
 
@@ -1582,14 +1663,14 @@
             <div class="card-head">
               <div>
                 <h2 class="card-title" id="ct-phase-title">B. 倍速 × 175 张探针谱面 粗糙度与双向断崖相图</h2>
-                <p class="card-sub">琥珀黄 = 局部斜率波动；蓝色 = 正向阶跃断崖 (+Δ)；正红 = 负向跌落断崖 (-Δ)；点击任意行剖析脉冲</p>
+                <p class="card-sub" data-en="Amber = local slope roughness; Blue = upward jump cliff (+Δ); Red = downward drop cliff (−Δ); click any row to inspect impulses">琥珀黄 = 局部斜率波动；蓝色 = 正向阶跃断崖 (+Δ)；正红 = 负向跌落断崖 (-Δ)；点击任意行剖析脉冲</p>
               </div>
               <span class="badge-note" id="ct-phase-badge">—</span>
             </div>
             <div class="svg-wrap" id="ct-chart-phase"></div>
             <div class="card-foot">
               <div class="colorbar" id="ct-cb-phase"></div>
-              <span>蓝格 = +Δ 向上阶跃 · 红格 = -Δ 向下断崖 · 深灰 = 1.50倍速 上限外</span>
+              <span data-en="Blue = +Δ upward step · Red = −Δ downward cliff · Dark grey = beyond 1.50x cap">蓝格 = +Δ 向上阶跃 · 红格 = -Δ 向下断崖 · 深灰 = 1.50倍速 上限外</span>
             </div>
           </article>
 
@@ -1597,9 +1678,9 @@
             <div class="card-head">
               <div>
                 <h2 class="card-title" id="ct-curve-title">C. 单张谱面台阶跳变 & 双边斜率脉冲剖面</h2>
-                <p class="card-sub">上图看原始台阶跳变 D(r)；下图同步展示各步标准化斜率 g_norm 相对左右邻域包络带 [lo, hi] 的冲出突刺</p>
+                <p class="card-sub" data-en="Top: raw/normalized step jumps D(r); Bottom: normalized slope g_norm breaking outside its bilateral neighbor envelope [lo, hi]">上图看原始台阶跳变 D(r)；下图同步展示各步标准化斜率 g_norm 相对左右邻域包络带 [lo, hi] 的冲出突刺</p>
               </div>
-              <span class="badge-note" id="ct-curve-badge">双联同步</span>
+              <span class="badge-note" id="ct-curve-badge" data-en="Synced Dual View">双联同步</span>
             </div>
             <div class="ain-chips" id="ct-worst-chips"></div>
             <div class="svg-wrap" id="ct-chart-impulse"></div>
@@ -1613,46 +1694,50 @@
             <article class="chart-card">
               <div class="card-head">
                 <div>
-                  <h2 class="card-title">A. 全库算法算力横评（34 张段位探针 · 串行实测）</h2>
-                  <p class="card-sub">同机连续运行 405–804 秒长段位谱面；以 MinaCalc 0.72.3 为跨机基准（ρ = 1.00x 锚定 90.0 分），消除硬件差异</p>
+                  <h2 class="card-title" data-en="A. Cross-Algorithm Compute Benchmark (34 Dan Course Probes · Serial)">A. 全库算法算力横评（34 张段位探针 · 串行实测）</h2>
+                  <p class="card-sub" data-en="Runs 405–804s marathon Dan Courses sequentially on the same host; anchored to MinaCalc 0.72.3 (ρ = 1.00x → 90.0 pts) to remove hardware bias">同机连续运行 405–804 秒长段位谱面；以 MinaCalc 0.72.3 为跨机基准（ρ = 1.00x 锚定 90.0 分），消除硬件差异</p>
                 </div>
-                <span class="badge-note" id="sp-rank-badge">加载中...</span>
+                <span class="badge-note" id="sp-rank-badge" data-en="Loading...">加载中...</span>
               </div>
               <div class="svg-wrap" id="sp-chart-rank"></div>
               <div class="card-foot">
-                <span>对数刻度越靠左越快 · 点击任意算法行同步切换下方单张谱面剖析</span>
-                <span>实时倍率 = 谱面音频总时长 ÷ 计算总耗时</span>
+                <span data-en="Log scale: further left is faster · Click any row to inspect per-chart timing below">对数刻度越靠左越快 · 点击任意算法行同步切换下方单张谱面剖析</span>
+                <span data-en="Realtime Factor = total audio duration ÷ total compute time">实时倍率 = 谱面音频总时长 ÷ 计算总耗时</span>
               </div>
             </article>
 
-            <div class="ain-split">
-              <article class="chart-card">
-                <div class="card-head">
-                  <div>
-                    <h2 class="card-title">B. 跨机锚定 Hill 评分曲线（倍率 ρ → SP 分）</h2>
-                    <p class="card-sub">基准 MinaCalc 锚定 90 分而非 100 分，使快于基准的算法仍有加分空间，同时避免慢速算法分数塌缩</p>
+            <article class="chart-card">
+              <div class="card-head">
+                <div>
+                  <h2 class="card-title" data-en="B. Cross-Host Anchored Hill Scoring Curve (Ratio ρ → SP Score)">B. 跨机锚定 Hill 评分曲线（倍率 ρ → SP 分）</h2>
+                  <p class="card-sub" data-en="Anchoring MinaCalc at 90 instead of 100 leaves headroom for faster models while preventing slow-model score collapse">基准 MinaCalc 锚定 90 分而非 100 分，使快于基准的算法仍有加分空间，同时避免慢速算法分数塌缩</p>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                  <div id="sp-hill-label-mode" style="display:inline-flex;gap:5px">
+                    <button class="toggle-btn active" data-mode="rep" data-en="Key Models">仅标代表算法</button>
+                    <button class="toggle-btn" data-mode="all" data-en="All Labels">全部标签</button>
                   </div>
                   <span class="badge-note">Hill γ = 0.65</span>
                 </div>
-                <div class="svg-wrap" id="sp-chart-hill"></div>
-                <div class="card-foot">
-                  <span>点击气泡可切换右侧单张谱面探针视图</span>
-                  <span>悬停查看 P95 与全流程 Standard 耗时</span>
-                </div>
-              </article>
+              </div>
+              <div class="svg-wrap" id="sp-chart-hill"></div>
+              <div class="card-foot">
+                <span data-en="Click any bubble to switch the per-chart probe plot below · Hover any dot for full details">点击气泡可切换下方单张谱面探针视图 · 悬停任意圆点查看详情</span>
+                <span data-en="Default labels show family representatives + baseline + selected">默认仅标注各体系代表算法、基准锚点与当前选中算法</span>
+              </div>
+            </article>
 
-              <article class="chart-card">
-                <div class="card-head">
-                  <div>
-                    <h2 class="card-title" id="sp-probes-title">C. 34 张段位探针耗时分布</h2>
-                    <p class="card-sub">检验算法面对 1.8k–25.3k 音符长谱面时的耗时随规模变化趋势（蓝 = 4K LN Dan v2 · 橙 = REFORM Dan）</p>
-                  </div>
-                  <span class="badge-note" id="sp-probes-badge">—</span>
+            <article class="chart-card">
+              <div class="card-head">
+                <div>
+                  <h2 class="card-title" id="sp-probes-title">C. 34 张段位探针耗时分布</h2>
+                  <p class="card-sub" data-en="Tests runtime scaling across 1.8k–25.3k-note marathon charts (Blue = 4K LN Dan v2 · Orange = REFORM Dan)">检验算法面对 1.8k–25.3k 音符长谱面时的耗时随规模变化趋势（蓝 = 4K LN Dan v2 · 橙 = REFORM Dan）</p>
                 </div>
-                <div class="svg-wrap" id="sp-chart-probes"></div>
-                <div class="detail-box" id="sp-detail-box" style="margin-top:8px"></div>
-              </article>
-            </div>
+                <span class="badge-note" id="sp-probes-badge">—</span>
+              </div>
+              <div class="svg-wrap" id="sp-chart-probes"></div>
+              <div class="detail-box" id="sp-detail-box" style="margin-top:8px"></div>
+            </article>
           </div>
         </div>
       </div><!-- /.workspace-main -->
@@ -1660,12 +1745,13 @@
   </div>
 
   <div id="tooltip"></div>
-  <script src="algo_picker.js?v=27"></script>
-  <script src="home.js?v=27"></script>
-  <script src="ain.js?v=27"></script>
-  <script src="aj_asln.js?v=27"></script>
-  <script src="ct.js?v=27"></script>
-  <script src="sp.js?v=27"></script>
+  <script src="i18n.js?v=28"></script>
+  <script src="algo_picker.js?v=30"></script>
+  <script src="home.js?v=29"></script>
+  <script src="ain.js?v=28"></script>
+  <script src="aj_asln.js?v=31"></script>
+  <script src="ct.js?v=28"></script>
+  <script src="sp.js?v=32"></script>
   <script>
     const PAT_META = {
       jack:    { label: "Jack",    short: "JACK",    color: "#c84b31" },
@@ -1725,17 +1811,20 @@
       return "#999";
     }
 
+    const _t = (zh, en) => window.CAB_I18N ? window.CAB_I18N.t(zh, en) : zh;
+    const _rate = (v, d = 2) => window.CAB_I18N ? window.CAB_I18N.fmtRate(v, d) : `${Number(v).toFixed(d)}倍速`;
+
     function colorbarHtml(metric) {
       if (metric === "delta") {
-        return `<span>-1.5 低估</span><span class="cb-grad" style="background:linear-gradient(90deg,#1d4ed8,#d6d3cd,#dc2626)"></span><span>+1.5 高估</span>`;
+        return `<span>${_t("-1.5 低估", "-1.5 Under")}</span><span class="cb-grad" style="background:linear-gradient(90deg,#1d4ed8,#d6d3cd,#dc2626)"></span><span>${_t("+1.5 高估", "+1.5 Over")}</span>`;
       }
       if (metric === "abs_delta") {
-        return `<span>0 精准</span><span class="cb-grad" style="background:linear-gradient(90deg,#10b981,#f59e0b,#dc2626)"></span><span>≥1.6 误差(ND)</span>`;
+        return `<span>${_t("0 精准", "0 Exact")}</span><span class="cb-grad" style="background:linear-gradient(90deg,#10b981,#f59e0b,#dc2626)"></span><span>${_t("≥1.6 误差(ND)", "≥1.6 Error (ND)")}</span>`;
       }
       if (metric === "rstar_jitter") {
-        return `<span>0.88 判轻</span><span class="cb-grad" style="background:linear-gradient(90deg,#dc2626,#d6d3cd,#0284c7)"></span><span>1.12 判重</span>`;
+        return `<span>${_t("0.88 判轻", "0.88 Under")}</span><span class="cb-grad" style="background:linear-gradient(90deg,#dc2626,#d6d3cd,#0284c7)"></span><span>${_t("1.12 判重", "1.12 Over")}</span>`;
       }
-      return `<span>0% 无倒吸</span><span class="cb-grad" style="background:linear-gradient(90deg,#d6d3cd,#dc2626)"></span><span>≥6% 倒吸跌幅</span>`;
+      return `<span>${_t("0% 无倒吸", "0% None")}</span><span class="cb-grad" style="background:linear-gradient(90deg,#d6d3cd,#dc2626)"></span><span>${_t("≥6% 倒吸跌幅", "≥6% Inv. Drop")}</span>`;
     }
 
     function getAlgo() {
@@ -1921,7 +2010,7 @@
       parts.push(`</g>`);
 
       // Axis titles
-      parts.push(`<text x="${PAD.left + PW / 2}" y="${H - 10}" text-anchor="middle" font-size="16.5" font-weight="650" fill="#374151">行跨度 span（每行最左与最右列的差，0–3）</text>`);
+      parts.push(`<text x="${PAD.left + PW / 2}" y="${H - 10}" text-anchor="middle" font-size="16.5" font-weight="650" fill="#374151">${_t("行跨度 span（每行最左与最右列的差，0–3）", "Row Span (rightmost − leftmost column per row, 0–3)")}</text>`);
       parts.push(`<text x="20" y="${PAD.top + PH / 2}" text-anchor="middle" font-size="16.5" font-weight="650" fill="#374151" transform="rotate(-90 20 ${PAD.top + PH / 2})">${yLabel}</text>`);
       parts.push(`</svg>`);
 
@@ -1976,18 +2065,18 @@
       const rs = algo.rstars[c.path];
       const inv = algo.inv_drops[c.path];
       const col = PAT_META[c.pattern].color;
-      const deltaStr = pred ? `${pred[0].toFixed(2)} (Δ ${pred[1] >= 0 ? "+" : ""}${pred[1].toFixed(2)})` : "域外 / 拒测";
+      const deltaStr = pred ? `${pred[0].toFixed(2)} (Δ ${pred[1] >= 0 ? "+" : ""}${pred[1].toFixed(2)})` : _t("域外 / 拒测", "Out-of-Scope / Refused");
 
       const tt = document.getElementById("tooltip");
       tt.innerHTML = `
         <div class="tt-name">${c.name}</div>
-        <div class="tt-sub"><span style="color:${col};font-weight:700">${PAT_META[c.pattern].label}</span> · ${c.sub_pattern} · ND ${c.expected.toFixed(1)}${c.in_probe ? " · 探针池" : ""}</div>
-        <div class="tt-row"><span>行跨度 span / 平均多押</span><strong>${c.span.toFixed(3)} / ${c.chord_avg.toFixed(2)}键</strong></div>
-        <div class="tt-row"><span>列序列熵 H / 活跃 NPS</span><strong>${c.entropy.toFixed(3)} bit / ${c.active_nps.toFixed(1)}</strong></div>
-        <div class="tt-row"><span>同段位相对密度</span><strong>${c.rel_density.toFixed(3)}x</strong></div>
-        <div class="tt-row" style="margin-top:4px;padding-top:4px;border-top:1px solid rgba(255,255,255,0.14)"><span>${algo.name} 校准读数</span><strong>${deltaStr}</strong></div>
-        ${rs && rs[0] !== null ? `<div class="tt-row"><span>抖动等效 r*</span><strong>${rs[0].toFixed(4)}倍速</strong></div>` : ""}
-        ${inv !== undefined ? `<div class="tt-row"><span>倍速最大倒吸</span><strong>${inv.toFixed(2)}%</strong></div>` : ""}
+        <div class="tt-sub"><span style="color:${col};font-weight:700">${PAT_META[c.pattern].label}</span> · ${c.sub_pattern} · ND ${c.expected.toFixed(1)}${c.in_probe ? _t(" · 探针池", " · Probe") : ""}</div>
+        <div class="tt-row"><span>${_t("行跨度 span / 平均多押", "Row Span / Avg Chord")}</span><strong>${c.span.toFixed(3)} / ${c.chord_avg.toFixed(2)}${_t("键", "k")}</strong></div>
+        <div class="tt-row"><span>${_t("列序列熵 H / 活跃 NPS", "Column Entropy H / Active NPS")}</span><strong>${c.entropy.toFixed(3)} bit / ${c.active_nps.toFixed(1)}</strong></div>
+        <div class="tt-row"><span>${_t("同段位相对密度", "Relative Density (same ND)")}</span><strong>${c.rel_density.toFixed(3)}x</strong></div>
+        <div class="tt-row" style="margin-top:4px;padding-top:4px;border-top:1px solid rgba(255,255,255,0.14)"><span>${algo.name} ${_t("校准读数", "Calibrated")}</span><strong>${deltaStr}</strong></div>
+        ${rs && rs[0] !== null ? `<div class="tt-row"><span>${_t("抖动等效 r*", "Jitter Equiv. r*")}</span><strong>${_rate(rs[0], 4)}</strong></div>` : ""}
+        ${inv !== undefined ? `<div class="tt-row"><span>${_t("倍速最大倒吸", "Max Rate Inversion")}</span><strong>${inv.toFixed(2)}%</strong></div>` : ""}
       `;
       tt.style.display = "block";
       moveTooltip(evt);
@@ -2010,7 +2099,7 @@
       const path = STATE.pinnedPath || STATE.hoveredPath;
       const box = document.getElementById("chart-detail");
       if (!path) {
-        box.innerHTML = `<div style="color:var(--muted)">将鼠标悬停在任意点上可四图同步高亮；点击可锁定单曲查看详细读数与全库算法对比。</div>`;
+        box.innerHTML = `<div style="color:var(--muted)">${_t("将鼠标悬停在任意点上可四图同步高亮；点击可锁定单曲查看详细读数与全库算法对比。", "Hover any point to highlight across charts; click to pin a chart and compare across all algorithms.")}</div>`;
         return;
       }
       const c = findChart(path);
@@ -2019,7 +2108,7 @@
       const pred = algo.preds[c.path];
       const rs = algo.rstars[c.path];
       const inv = algo.inv_drops[c.path];
-      const lockNote = STATE.pinnedPath === path ? " <span class='badge-note' style='background:#1f2328;color:#fff'>已锁定 · 再点击解锁</span>" : "";
+      const lockNote = STATE.pinnedPath === path ? ` <span class='badge-note' style='background:#1f2328;color:#fff'>${_t("已锁定 · 再点击解锁", "Pinned · Click to unpin")}</span>` : "";
 
       // Top 4 closest & worst algos on this chart
       const peerRows = STATE.data.algorithms
@@ -2031,17 +2120,17 @@
       box.innerHTML = `
         <div style="font-weight:720;font-size:15px;word-break:break-word">${c.name}${lockNote}</div>
         <div style="color:var(--muted);font-size:13.5px;margin-top:3px">
-          <strong style="color:${PAT_META[c.pattern].color}">${PAT_META[c.pattern].label}</strong> · ${c.sub_pattern} · 真值 ND <strong>${c.expected.toFixed(1)}</strong> · 总音符 ${c.notes} (${c.dur}s, LN ${c.ln_pct}%)
+          <strong style="color:${PAT_META[c.pattern].color}">${PAT_META[c.pattern].label}</strong> · ${c.sub_pattern} · ${_t("真值 ND", "Truth ND")} <strong>${c.expected.toFixed(1)}</strong> · ${_t("总音符", "Notes")} ${c.notes} (${c.dur}s, LN ${c.ln_pct}%)
         </div>
         <div class="detail-grid">
-          <div class="detail-kv"><span>行跨度 span：</span><strong>${c.span.toFixed(3)}</strong></div>
-          <div class="detail-kv"><span>条件熵 H：</span><strong>${c.entropy.toFixed(3)} bit</strong></div>
-          <div class="detail-kv"><span>相对密度：</span><strong>${c.rel_density.toFixed(3)}x</strong> (${c.active_nps.toFixed(1)} NPS)</div>
-          <div class="detail-kv"><span>${algo.name} 校准：</span><strong>${pred ? `${pred[0].toFixed(2)} (Δ ${pred[1] >= 0 ? "+" : ""}${pred[1].toFixed(2)})` : "域外/拒测"}</strong></div>
-          <div class="detail-kv"><span>抖动 r* / 倒吸：</span><strong>${rs && rs[0] ? rs[0].toFixed(3) + "倍速" : "—"} / ${inv !== undefined ? inv.toFixed(2) + "%" : "—"}</strong></div>
-          <div class="detail-kv"><span>204 探针集：</span><strong>${c.in_probe ? "是" : "否"}</strong></div>
+          <div class="detail-kv"><span>${_t("行跨度 span：", "Row Span: ")}</span><strong>${c.span.toFixed(3)}</strong></div>
+          <div class="detail-kv"><span>${_t("条件熵 H：", "Entropy H: ")}</span><strong>${c.entropy.toFixed(3)} bit</strong></div>
+          <div class="detail-kv"><span>${_t("相对密度：", "Rel. Density: ")}</span><strong>${c.rel_density.toFixed(3)}x</strong> (${c.active_nps.toFixed(1)} NPS)</div>
+          <div class="detail-kv"><span>${algo.name} ${_t("校准：", "Calib.: ")}</span><strong>${pred ? `${pred[0].toFixed(2)} (Δ ${pred[1] >= 0 ? "+" : ""}${pred[1].toFixed(2)})` : _t("域外/拒测", "Out-of-Scope")}</strong></div>
+          <div class="detail-kv"><span>${_t("抖动 r* / 倒吸：", "Jitter r* / Inv.: ")}</span><strong>${rs && rs[0] ? _rate(rs[0], 3) : "—"} / ${inv !== undefined ? inv.toFixed(2) + "%" : "—"}</strong></div>
+          <div class="detail-kv"><span>${_t("均匀探针集：", "Uniform Probe: ")}</span><strong>${c.in_probe ? _t("是", "Yes") : _t("否", "No")}</strong></div>
         </div>
-        <div style="margin-top:8px;font-size:13.5px;color:var(--muted)">全库对该图最准前三：${bestTxt || "—"}</div>
+        <div style="margin-top:8px;font-size:13.5px;color:var(--muted)">${_t("全库对该图最准前三：", "Top 3 closest models on this chart: ")}${bestTxt || "—"}</div>
       `;
     }
 
@@ -2085,10 +2174,13 @@
       const charts = filteredCharts();
       const algo = getAlgo();
 
+      const yDensity = _t("相对密度（本谱 ÷ 同段位其余三类均值）", "Relative Density (chart ÷ other 3 patterns at same ND)");
+      const yEntropy = _t("列序列熵 H（2 阶条件熵，8 秒窗，bit）", "Column Entropy H (2nd-order cond., 8s window, bit)");
+
       renderScatter("chart-ds-density", {
         charts,
         yField: "rel_density",
-        yLabel: "相对密度（本谱 ÷ 同段位其余三类均值）",
+        yLabel: yDensity,
         yDomain: [0.70, 1.44],
         yStep: 0.10,
         ellipses: STATE.data.ellipses.density,
@@ -2099,7 +2191,7 @@
       renderScatter("chart-ds-entropy", {
         charts,
         yField: "entropy",
-        yLabel: "列序列熵 H（2 阶条件熵，8 秒窗，bit）",
+        yLabel: yEntropy,
         yDomain: [0.70, 1.46],
         yStep: 0.10,
         ellipses: STATE.data.ellipses.entropy,
@@ -2110,7 +2202,7 @@
       renderScatter("chart-algo-density", {
         charts,
         yField: "rel_density",
-        yLabel: "相对密度（本谱 ÷ 同段位其余三类均值）",
+        yLabel: yDensity,
         yDomain: [0.70, 1.44],
         yStep: 0.10,
         ellipses: STATE.data.ellipses.density,
@@ -2121,7 +2213,7 @@
       renderScatter("chart-algo-entropy", {
         charts,
         yField: "entropy",
-        yLabel: "列序列熵 H（2 阶条件熵，8 秒窗，bit）",
+        yLabel: yEntropy,
         yDomain: [0.70, 1.46],
         yStep: 0.10,
         ellipses: STATE.data.ellipses.entropy,
@@ -2129,28 +2221,31 @@
         mode: "algo"
       });
 
-      document.getElementById("foot-ds-density").textContent = `当前显示 ${charts.length} / ${STATE.data.meta.total_rc} 张 RC 谱`;
-      document.getElementById("foot-ds-entropy").textContent = `探针入池 ${charts.filter(c => c.in_probe).length} 张`;
+      document.getElementById("foot-ds-density").textContent = _t(`当前显示 ${charts.length} / ${STATE.data.meta.total_rc} 张 RC 谱`, `Showing ${charts.length} / ${STATE.data.meta.total_rc} RC charts`);
+      document.getElementById("foot-ds-entropy").textContent = _t(`探针入池 ${charts.filter(c => c.in_probe).length} 张`, `Probes: ${charts.filter(c => c.in_probe).length}`);
       document.getElementById("algo-badge-1").textContent = `${algo.name} · CAB ${algo.total ?? "—"}`;
       document.getElementById("algo-badge-2").textContent = `ACC ${algo.acc ?? "—"} · RMSE ${algo.rmse?.toFixed(3) ?? "—"}`;
       document.getElementById("cb-density").innerHTML = colorbarHtml(STATE.metric);
       document.getElementById("cb-entropy").innerHTML = colorbarHtml(STATE.metric);
 
       const metricLabels = {
-        delta: "校准偏差 Δ",
-        abs_delta: "绝对偏差 |Δ|",
-        rstar_jitter: "微抖动偏移 r*",
-        inv_drop: "倍速倒吸跌幅 %"
+        delta: _t("校准偏差 Δ", "Calibrated Bias Δ"),
+        abs_delta: _t("绝对偏差 |Δ|", "Absolute Error |Δ|"),
+        rstar_jitter: _t("微抖动偏移 r*", "Jitter Shift r*"),
+        inv_drop: _t("倍速倒吸跌幅 %", "Rate Inversion Drop %")
       };
-      document.getElementById("title-algo-density").textContent = `1. ${algo.name} ${metricLabels[STATE.metric]}（行跨度 × 相对密度）`;
-      document.getElementById("title-algo-entropy").textContent = `2. ${algo.name} ${metricLabels[STATE.metric]}（行跨度 × 列序列熵 H）`;
+      document.getElementById("title-algo-density").textContent = _t(`1. ${algo.name} ${metricLabels[STATE.metric]}（行跨度 × 相对密度）`, `1. ${algo.name} ${metricLabels[STATE.metric]} (Row Span × Rel. Density)`);
+      document.getElementById("title-algo-entropy").textContent = _t(`2. ${algo.name} ${metricLabels[STATE.metric]}（行跨度 × 列序列熵 H）`, `2. ${algo.name} ${metricLabels[STATE.metric]} (Row Span × Entropy H)`);
 
       const evaluated = charts.filter(c => getChartMetric(algo, c, STATE.metric) !== null).length;
-      document.getElementById("foot-algo-density").textContent = `已覆盖 ${evaluated} / ${charts.length} 张`;
-      document.getElementById("foot-algo-entropy").textContent = `灰点 = 该指标未测/域外`;
+      document.getElementById("foot-algo-density").textContent = _t(`已覆盖 ${evaluated} / ${charts.length} 张`, `Covered ${evaluated} / ${charts.length}`);
+      document.getElementById("foot-algo-entropy").textContent = _t(`灰点 = 该指标未测/域外`, `Grey = not evaluated / out-of-scope`);
       const statSide = document.getElementById("side-stat-acc");
       if (statSide) {
-        statSide.innerHTML = `<div>当前命中：<strong>${charts.length}</strong> / ${STATE.data.meta.total_rc} 张</div><div>探针：<strong>${charts.filter(c => c.in_probe).length}</strong> 张 · 指标覆盖 <strong>${evaluated}</strong> 张</div>`;
+        statSide.innerHTML = _t(
+          `<div>当前命中：<strong>${charts.length}</strong> / ${STATE.data.meta.total_rc} 张</div><div>探针：<strong>${charts.filter(c => c.in_probe).length}</strong> 张 · 指标覆盖 <strong>${evaluated}</strong> 张</div>`,
+          `<div>Matched: <strong>${charts.length}</strong> / ${STATE.data.meta.total_rc} charts</div><div>Probes: <strong>${charts.filter(c => c.in_probe).length}</strong> · Metric cov.: <strong>${evaluated}</strong></div>`
+        );
       }
 
       renderSummaryTable(charts);
@@ -2260,6 +2355,10 @@
         }
       });
 
+      window.addEventListener("cab:lang-change", () => {
+        if (STATE.data) renderAll();
+      });
+
       renderAll();
     }
 
@@ -2272,7 +2371,10 @@
       .catch(err => {
         const banner = document.getElementById("error-banner");
         banner.style.display = "block";
-        banner.innerHTML = `无法加载 <code>data.json</code>（${err.message}）。请通过本地 HTTP 服务打开本页，例如在仓库根目录执行：<code>python3 -m http.server -d site 8765</code>，然后访问 <code>http://127.0.0.1:8765</code>。`;
+        banner.innerHTML = _t(
+          `无法加载 <code>data.json</code>（${err.message}）。请通过本地 HTTP 服务打开本页，例如在仓库根目录执行：<code>python3 -m http.server -d site 8765</code>，然后访问 <code>http://127.0.0.1:8765</code>。`,
+          `Failed to load <code>data.json</code> (${err.message}). Please open this page via a local HTTP server, e.g. <code>python3 -m http.server -d site 8765</code> from repo root, then visit <code>http://127.0.0.1:8765</code>.`
+        );
       });
   </script>
 </body>

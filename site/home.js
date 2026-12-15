@@ -1,26 +1,34 @@
 (() => {
+  const _t = (zh, en) => window.CAB_I18N ? window.CAB_I18N.t(zh, en) : zh;
+  const _pat = p => window.CAB_I18N ? window.CAB_I18N.patLabel(p) : p;
+  const _scp = s => window.CAB_I18N ? window.CAB_I18N.scpLabel(s) : s;
+  const _fam = f => window.CAB_I18N ? window.CAB_I18N.famLabel(f) : f;
+  const _ver = d => window.CAB_I18N ? window.CAB_I18N.versionDetailLabel(d) : d;
+
   const HOME_STATE = {
     data: null,
-    viewMode: "scores",    // "scores" | "raw" | "meta"
+    viewMode: "scores",    // "scores" | "raw" | "domains" | "meta"
     barMetric: "total",    // "total" | "acc" | "isacc" | "ain" | "asln" | "ct" | "sp" | "aj"
-    pool: "all",           // "all" | "readme21" | "no_refuse"
+    pool: "all",           // "all" | "family_best" | "latest"
     search: "",
     sortKey: "total",
     sortDir: "desc",       // "desc" | "asc"
     selectedId: "",
-    ndSpanSub: "growth",   // "growth" | "cum6"
   };
 
-  const BAR_LABELS = {
-    total: "CAB 总分",
-    acc: "ACC 基准",
-    isacc: "ISACC 域内",
-    ain: "AIN 抗倒吸",
-    asln: "ASLN 抗短面",
-    ct: "CT 连续性",
-    sp: "SP 计算速度",
-    aj: "AJ 抗抖动",
-  };
+  function barLabel(key) {
+    const map = {
+      total: _t("CAB 总分", "CAB Total"),
+      acc: _t("ACC 基准", "ACC Accuracy"),
+      isacc: _t("ISACC 域内", "ISACC In-Scope"),
+      ain: _t("AIN 抗倒吸", "AIN Rate Inv."),
+      asln: _t("ASLN 抗短面", "ASLN Short LN"),
+      ct: _t("CT 连续性", "CT Continuity"),
+      sp: _t("SP 计算速度", "SP Speed"),
+      aj: _t("AJ 抗抖动", "AJ Anti-Jitter"),
+    };
+    return map[key] || _t("CAB 总分", "CAB Total");
+  }
 
   const FAM_NAMES = {
     xdc1: "Daniel 体系", daniel: "Daniel 体系",
@@ -49,6 +57,23 @@
     interlude: "Interlude 体系", quaver: "Quaver 体系",
   };
 
+  const LATEST_SLUGS = new Set([
+    "spmrating", "spmrating_compact",
+    "treestar_v4",
+    "xdc1",
+    "enissay_experimental",
+    "arily",
+    "osu-hold-fix",
+    "koishi",
+    "dan-overlay",
+    "mixed", "roxy", "azusa",
+    "lunacy",
+    "minacalc_0.75",
+    "interlude",
+    "companella",
+    "quaver",
+  ]);
+
   function toSlug(id) {
     return String(id || "").replace(/^results_/, "").replace(/_standard$/, "");
   }
@@ -63,13 +88,28 @@
 
   function getFilteredSortedAlgos() {
     if (!HOME_STATE.data) return [];
+    let poolList = HOME_STATE.data.algorithms;
+    if (HOME_STATE.pool === "family_best") {
+      const bestByFam = new Map();
+      for (const a of poolList) {
+        const slug = toSlug(a.id);
+        const famKey = FAM_NAMES[slug] || slug;
+        const prev = bestByFam.get(famKey);
+        if (!prev || (a.total ?? -Infinity) > (prev.total ?? -Infinity)) {
+          bestByFam.set(famKey, a);
+        }
+      }
+      poolList = [...bestByFam.values()];
+    } else if (HOME_STATE.pool === "latest") {
+      poolList = poolList.filter(a => LATEST_SLUGS.has(toSlug(a.id)));
+    }
+
     const q = HOME_STATE.search.trim().toLowerCase();
-    const list = HOME_STATE.data.algorithms.filter(a => {
-      if (HOME_STATE.pool === "readme21" && !a.in_readme_21) return false;
-      if (HOME_STATE.pool === "no_refuse" && a.ln_refusing) return false;
+    const list = poolList.filter(a => {
       if (q) {
-        const fam = (FAM_NAMES[toSlug(a.id)] || "").toLowerCase();
-        const hay = `${a.name} ${a.base_name || ""} ${a.version || ""} ${a.version_detail || ""} ${fam} ${a.author || ""} ${a.repo_label || ""} ${a.scp || ""}`.toLowerCase();
+        const famRaw = FAM_NAMES[toSlug(a.id)] || "";
+        const fam = `${famRaw} ${_fam(famRaw)}`.toLowerCase();
+        const hay = `${a.name} ${a.base_name || ""} ${a.version || ""} ${a.version_detail || ""} ${_ver(a.version_detail || "")} ${fam} ${a.author || ""} ${a.repo_label || ""} ${a.scp || ""} ${_scp(a.scp || "")}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -112,23 +152,28 @@
       .forEach((a, i) => { rankByTotal[a.id] = i + 1; });
 
     const barKey = HOME_STATE.barMetric;
-    const barTitle = BAR_LABELS[barKey] || "CAB 总分";
+    const barTitle = barLabel(barKey);
     const badge = document.getElementById("home-lb-badge");
     if (badge) {
-      badge.textContent = `显示 ${rows.length} / ${HOME_STATE.data.algorithms.length} 款 · 横条: ${barTitle}`;
+      badge.textContent = _t(
+        `显示 ${rows.length} / ${HOME_STATE.data.algorithms.length} 款 · 横条: ${barTitle}`,
+        `Showing ${rows.length} / ${HOME_STATE.data.algorithms.length} · Bar: ${barTitle}`
+      );
     }
 
     const statBox = document.getElementById("side-stat-leaderboard");
     if (statBox) {
       const rcN = HOME_STATE.data.meta?.total_rc ?? 1444;
-      const top1 = HOME_STATE.data.algorithms[0];
-      statBox.innerHTML =
+      statBox.innerHTML = _t(
         `<div>排行榜命中：<strong>${rows.length}</strong> / ${HOME_STATE.data.algorithms.length} 算法</div>` +
-        `<div>榜首：<strong>${esc(top1?.name || "—")}</strong> (${top1?.total?.toFixed(2) ?? "—"}) · RC <strong>${rcN}</strong> 张</div>`;
+        `<div>RC 地形图样本：<strong>${rcN}</strong> 张</div>`,
+        `<div>Matched: <strong>${rows.length}</strong> / ${HOME_STATE.data.algorithms.length} models</div>` +
+        `<div>RC Landscape: <strong>${rcN}</strong> charts</div>`
+      );
     }
 
     if (!rows.length) {
-      wrap.innerHTML = `<div style="padding:28px;text-align:center;color:var(--muted);font-size:15px">没有匹配当前筛选条件的算法，请尝试清空搜索词或切换算法池。</div>`;
+      wrap.innerHTML = `<div style="padding:28px;text-align:center;color:var(--muted);font-size:15px">${_t("没有匹配当前筛选条件的算法，请尝试清空搜索词或切换筛选条件。", "No algorithms match the current filter. Try clearing the search or changing the filter.")}</div>`;
       return;
     }
 
@@ -136,13 +181,13 @@
     parts.push(`<table class="lb-table">`);
     if (HOME_STATE.viewMode === "scores") {
       parts.push(`<thead><tr>
-        <th class="col-rank" data-sort="total">名次</th>
-        <th class="col-name">算法</th>
-        <th class="col-bar" data-sort="${esc(barKey)}">${esc(barTitle)} 对比条（0–100）${sortIcon(barKey)}</th>
-        <th class="col-num lb-sort" data-sort="total">CAB 总分${sortIcon("total")}</th>
+        <th class="col-rank" data-sort="total">${_t("名次", "Rank")}</th>
+        <th class="col-name">${_t("算法", "Algorithm")}</th>
+        <th class="col-bar" data-sort="${esc(barKey)}">${esc(barTitle)} ${_t("对比条（0–100）", "Bar (0–100)")}${sortIcon(barKey)}</th>
+        <th class="col-num lb-sort" data-sort="total">${_t("CAB 总分", "CAB Total")}${sortIcon("total")}</th>
         <th class="col-num lb-sort" data-sort="acc">ACC${sortIcon("acc")}</th>
         <th class="col-num lb-sort" data-sort="isacc">ISACC${sortIcon("isacc")}</th>
-        <th class="col-scp">范围 (SCP)</th>
+        <th class="col-scp">${_t("范围 (SCP)", "Scope (SCP)")}</th>
         <th class="col-num lb-sort" data-sort="ain">AIN${sortIcon("ain")}</th>
         <th class="col-num lb-sort" data-sort="asln">ASLN${sortIcon("asln")}</th>
         <th class="col-num lb-sort" data-sort="ct">CT${sortIcon("ct")}</th>
@@ -163,10 +208,9 @@
       rows.forEach((a, idx) => {
         const isSel = a.id === HOME_STATE.selectedId;
         const rk = rankByTotal[a.id] || (idx + 1);
-        const fam = FAM_NAMES[toSlug(a.id)] || "";
         const barVal = a[barKey];
         const pct = barVal !== null && barVal !== undefined ? Math.max(0, Math.min(100, barVal)) : 0;
-        const dag = a.ln_refusing ? `<sup class="lb-dag" title="拒绝 LN 谱面，ACC 已按键型覆盖率折算">†</sup>` : "";
+        const dag = a.ln_refusing ? `<sup class="lb-dag" title="${esc(_t("拒绝 LN 谱面，ACC 已按键型覆盖率折算", "Refuses LN charts; ACC scaled by pattern coverage"))}">†</sup>` : "";
         const baseName = a.base_name || a.name;
         const ico = a.icon ? `<img class="algo-ico" src="${esc(a.icon)}" alt="" loading="lazy">` : "";
 
@@ -183,7 +227,7 @@
         parts.push(`<tr class="lb-row ${isSel ? "active" : ""}" data-algo="${esc(a.id)}">
           <td class="col-rank"><span class="lb-rk ${rk <= 3 ? "top3" : ""}">${String(rk).padStart(2, "0")}</span></td>
           <td class="col-name">
-            <div class="lb-name-main" title="${esc(a.version_detail || baseName)}">${ico}${esc(baseName)}${dag}</div>
+            <div class="lb-name-main" title="${esc(_ver(a.version_detail) || baseName)}">${ico}${esc(baseName)}${dag}</div>
           </td>
           <td class="col-bar">
             <div class="lb-bar-track" title="${esc(barTitle)}: ${barVal !== null && barVal !== undefined ? barVal.toFixed(2) : "—"}">
@@ -195,7 +239,7 @@
           <td class="col-num"><span class="${totPillClass}">${a.total !== null && a.total !== undefined ? a.total.toFixed(2) : "—"}</span></td>
           <td class="col-num">${cellScore("acc")}</td>
           <td class="col-num">${cellScore("isacc")}</td>
-          <td class="col-scp">${a.scp ? `<span class="lb-scp-pill">${esc(a.scp)}</span>` : `<span class="lb-dash">—</span>`}</td>
+          <td class="col-scp">${a.scp ? `<span class="lb-scp-pill">${esc(_scp(a.scp))}</span>` : `<span class="lb-dash">—</span>`}</td>
           <td class="col-num">${cellScore("ain")}</td>
           <td class="col-num">${cellScore("asln")}</td>
           <td class="col-num">${cellScore("ct")}</td>
@@ -206,30 +250,29 @@
       parts.push(`</tbody>`);
     } else if (HOME_STATE.viewMode === "raw") {
       parts.push(`<thead><tr>
-        <th class="col-rank">名次</th>
-        <th class="col-name">算法</th>
+        <th class="col-rank">${_t("名次", "Rank")}</th>
+        <th class="col-name">${_t("算法", "Algorithm")}</th>
         <th class="col-num lb-sort" data-sort="rmse">ND-RMSE ↓${sortIcon("rmse")}</th>
         <th class="col-num lb-sort" data-sort="mae">MAE ↓${sortIcon("mae")}</th>
         <th class="col-num lb-sort" data-sort="rho">Spearman ρ ↑${sortIcon("rho")}</th>
-        <th class="col-num lb-sort" data-sort="inv_freq">倒吸指数 ↓${sortIcon("inv_freq")}</th>
+        <th class="col-num lb-sort" data-sort="inv_freq">${_t("倒吸指数", "Inv. Index")} ↓${sortIcon("inv_freq")}</th>
         <th class="col-num lb-sort" data-sort="itr">ITR %${sortIcon("itr")}</th>
-        <th class="col-num lb-sort" data-sort="sln_rmse">短面 RMSE ↓${sortIcon("sln_rmse")}</th>
-        <th class="col-num lb-sort" data-sort="roughness">粗糙度 ↓${sortIcon("roughness")}</th>
-        <th class="col-num lb-sort" data-sort="speed_ms">速度 ms/s ↓${sortIcon("speed_ms")}</th>
-        <th class="col-num lb-sort" data-sort="jitter_rmse">抖动 RMSE ↓${sortIcon("jitter_rmse")}</th>
+        <th class="col-num lb-sort" data-sort="sln_rmse">${_t("短面 RMSE", "Short LN RMSE")} ↓${sortIcon("sln_rmse")}</th>
+        <th class="col-num lb-sort" data-sort="roughness">${_t("粗糙度", "Roughness")} ↓${sortIcon("roughness")}</th>
+        <th class="col-num lb-sort" data-sort="speed_ms">${_t("速度 ms/s", "Speed ms/s")} ↓${sortIcon("speed_ms")}</th>
+        <th class="col-num lb-sort" data-sort="jitter_rmse">${_t("抖动 RMSE", "Jitter RMSE")} ↓${sortIcon("jitter_rmse")}</th>
       </tr></thead><tbody>`);
 
       rows.forEach((a, idx) => {
         const isSel = a.id === HOME_STATE.selectedId;
         const rk = rankByTotal[a.id] || (idx + 1);
-        const fam = FAM_NAMES[toSlug(a.id)] || "";
         const dag = a.ln_refusing ? `<sup class="lb-dag">†</sup>` : "";
         const baseName = a.base_name || a.name;
         const ico = a.icon ? `<img class="algo-ico" src="${esc(a.icon)}" alt="" loading="lazy">` : "";
         parts.push(`<tr class="lb-row ${isSel ? "active" : ""}" data-algo="${esc(a.id)}">
           <td class="col-rank"><span class="lb-rk ${rk <= 3 ? "top3" : ""}">${String(rk).padStart(2, "0")}</span></td>
           <td class="col-name">
-            <div class="lb-name-main" title="${esc(a.version_detail || baseName)}">${ico}${esc(baseName)}${dag}</div>
+            <div class="lb-name-main" title="${esc(_ver(a.version_detail) || baseName)}">${ico}${esc(baseName)}${dag}</div>
           </td>
           <td class="col-num">${fmtNum(a.rmse, 4)}</td>
           <td class="col-num">${fmtNum(a.mae, 3)}</td>
@@ -244,31 +287,23 @@
       });
       parts.push(`</tbody>`);
     } else if (HOME_STATE.viewMode === "domains") {
-      const PAT_ZH = {
-        jack: "叠键 Jack",
-        speed: "乱键 Speed",
-        stamina: "切换 Stamina",
-        tech: "技巧 Tech",
-        ln: "面条 LN",
-        course: "段位 Course",
-        unsigned: "未归类",
-      };
       const fmtList = (dp, verdictKey, badgeCls) => {
         const verdicts = (dp && Array.isArray(dp.verdicts)) ? dp.verdicts.filter(v => v.verdict === verdictKey) : [];
         if (!verdicts.length) return `<span class="lb-dash">—</span>`;
         return verdicts.map(v => {
-          const lbl = PAT_ZH[v.pattern] || v.pattern;
-          return `<span class="dp-pill ${badgeCls}" title="RMSE ${Number(v.rmse).toFixed(3)} · 样本 ${v.samples} 张">${esc(lbl)} (${Number(v.ratio).toFixed(2)}x)</span>`;
+          const lbl = _pat(v.pattern);
+          const tip = _t(`RMSE ${Number(v.rmse).toFixed(3)} · 样本 ${v.samples} 张`, `RMSE ${Number(v.rmse).toFixed(3)} · ${v.samples} charts`);
+          return `<span class="dp-pill ${badgeCls}" title="${esc(tip)}">${esc(lbl)} (${Number(v.ratio).toFixed(2)}x)</span>`;
         }).join(" ");
       };
 
       parts.push(`<thead><tr>
-        <th class="col-rank">名次</th>
-        <th class="col-name">算法</th>
-        <th class="col-num">基线 RMSE</th>
-        <th>擅长 (≤ 0.80x)</th>
-        <th>达标 (0.80–1.20x)</th>
-        <th>不擅长 (&gt; 1.20x)</th>
+        <th class="col-rank">${_t("名次", "Rank")}</th>
+        <th class="col-name">${_t("算法", "Algorithm")}</th>
+        <th class="col-num">${_t("基线 RMSE", "Baseline RMSE")}</th>
+        <th>${_t("擅长 (≤ 0.80x)", "Strong (≤ 0.80x)")}</th>
+        <th>${_t("达标 (0.80–1.20x)", "Adequate (0.80–1.20x)")}</th>
+        <th>${_t("不擅长 (&gt; 1.20x)", "Weak (&gt; 1.20x)")}</th>
       </tr></thead><tbody>`);
 
       rows.forEach((a, idx) => {
@@ -283,7 +318,7 @@
           : "—";
         parts.push(`<tr class="lb-row ${isSel ? "active" : ""}" data-algo="${esc(a.id)}">
           <td class="col-rank"><span class="lb-rk ${rk <= 3 ? "top3" : ""}">${String(rk).padStart(2, "0")}</span></td>
-          <td class="col-name"><div class="lb-name-main" title="${esc(a.version_detail || baseName)}">${ico}${esc(baseName)}${dag}</div></td>
+          <td class="col-name"><div class="lb-name-main" title="${esc(_ver(a.version_detail) || baseName)}">${ico}${esc(baseName)}${dag}</div></td>
           <td class="col-num">${baseRmse}</td>
           <td style="line-height:1.7">${fmtList(dp, "strength", "dp-str")}</td>
           <td style="line-height:1.7">${fmtList(dp, "adequate", "dp-ade")}</td>
@@ -293,32 +328,32 @@
       parts.push(`</tbody>`);
     } else {
       parts.push(`<thead><tr>
-        <th class="col-rank">名次</th>
-        <th class="col-name">算法</th>
-        <th>所属体系</th>
-        <th>收录版本 / 提交追踪</th>
-        <th>作者 / 维护团队</th>
-        <th>开源仓库</th>
-        <th>评测范围与说明</th>
+        <th class="col-rank">${_t("名次", "Rank")}</th>
+        <th class="col-name">${_t("算法", "Algorithm")}</th>
+        <th>${_t("所属体系", "Family")}</th>
+        <th>${_t("收录版本 / 提交追踪", "Version / Commit")}</th>
+        <th>${_t("作者 / 维护团队", "Author / Maintainer")}</th>
+        <th>${_t("开源仓库", "Repository")}</th>
+        <th>${_t("评测范围与说明", "Evaluation Scope")}</th>
       </tr></thead><tbody>`);
 
       rows.forEach((a, idx) => {
         const isSel = a.id === HOME_STATE.selectedId;
         const rk = rankByTotal[a.id] || (idx + 1);
-        const fam = FAM_NAMES[toSlug(a.id)] || "";
+        const fam = _fam(FAM_NAMES[toSlug(a.id)] || "");
         const baseName = a.base_name || a.name;
         const ico = a.icon ? `<img class="algo-ico" src="${esc(a.icon)}" alt="" loading="lazy">` : "";
         const link = a.repo_url
           ? `<a class="lb-repo-link" href="${esc(a.repo_url)}" target="_blank" rel="noopener noreferrer">${esc(a.repo_label || a.repo_url)} ↗</a>`
           : `<span class="lb-dash">—</span>`;
         const covNote = a.ln_refusing
-          ? `<span class="lb-warn-pill">† 拒绝 LN 谱面（按覆盖率折算）</span>`
-          : (a.scp ? `<span class="lb-scp-pill">${esc(a.scp)}</span>` : `全量 1735 张谱面`);
+          ? `<span class="lb-warn-pill">${_t("† 拒绝 LN 谱面（按覆盖率折算）", "† Refuses LN charts (coverage-scaled)")}</span>`
+          : (a.scp ? `<span class="lb-scp-pill">${esc(_scp(a.scp))}</span>` : _t("全量 1735 张谱面", "All 1,735 charts"));
         parts.push(`<tr class="lb-row ${isSel ? "active" : ""}" data-algo="${esc(a.id)}">
           <td class="col-rank"><span class="lb-rk ${rk <= 3 ? "top3" : ""}">${String(rk).padStart(2, "0")}</span></td>
           <td class="col-name"><div class="lb-name-main">${ico}${esc(baseName)}</div></td>
           <td>${esc(fam)}</td>
-          <td style="font-size:13px;color:var(--muted)">${esc(a.version_detail || a.version || "—")}</td>
+          <td style="font-size:13px;color:var(--muted)">${esc(_ver(a.version_detail) || a.version || "—")}</td>
           <td>${esc(a.author || "—")}</td>
           <td>${link}</td>
           <td>${covNote}</td>
@@ -335,55 +370,7 @@
         const k = th.dataset.sort;
         if (HOME_STATE.sortKey === k) {
           HOME_STATE.sortDir = HOME_STATE.sortDir === "desc" ? "asc" : "desc";
-        } else if (HOME_STATE.viewMode === "domains") {
-      const PAT_ZH = {
-        jack: "叠键 Jack",
-        speed: "乱键 Speed",
-        stamina: "切换 Stamina",
-        tech: "技巧 Tech",
-        ln: "面条 LN",
-        course: "段位 Course",
-        unsigned: "未归类",
-      };
-      const fmtList = (dp, verdictKey, badgeCls) => {
-        const verdicts = (dp && Array.isArray(dp.verdicts)) ? dp.verdicts.filter(v => v.verdict === verdictKey) : [];
-        if (!verdicts.length) return `<span class="lb-dash">—</span>`;
-        return verdicts.map(v => {
-          const lbl = PAT_ZH[v.pattern] || v.pattern;
-          return `<span class="dp-pill ${badgeCls}" title="RMSE ${Number(v.rmse).toFixed(3)} · 样本 ${v.samples} 张">${esc(lbl)} (${Number(v.ratio).toFixed(2)}x)</span>`;
-        }).join(" ");
-      };
-
-      parts.push(`<thead><tr>
-        <th class="col-rank">名次</th>
-        <th class="col-name">算法</th>
-        <th class="col-num">基线 RMSE</th>
-        <th>擅长 (≤ 0.80x)</th>
-        <th>达标 (0.80–1.20x)</th>
-        <th>不擅长 (&gt; 1.20x)</th>
-      </tr></thead><tbody>`);
-
-      rows.forEach((a, idx) => {
-        const isSel = a.id === HOME_STATE.selectedId;
-        const rk = rankByTotal[a.id] || (idx + 1);
-        const dag = a.ln_refusing ? `<sup class="lb-dag">†</sup>` : "";
-        const baseName = a.base_name || a.name;
-        const ico = a.icon ? `<img class="algo-ico" src="${esc(a.icon)}" alt="" loading="lazy">` : "";
-        const dp = a.domain_profile;
-        const baseRmse = dp && dp.baseline_rmse !== undefined && dp.baseline_rmse !== null
-          ? Number(dp.baseline_rmse).toFixed(3)
-          : "—";
-        parts.push(`<tr class="lb-row ${isSel ? "active" : ""}" data-algo="${esc(a.id)}">
-          <td class="col-rank"><span class="lb-rk ${rk <= 3 ? "top3" : ""}">${String(rk).padStart(2, "0")}</span></td>
-          <td class="col-name"><div class="lb-name-main" title="${esc(a.version_detail || baseName)}">${ico}${esc(baseName)}${dag}</div></td>
-          <td class="col-num">${baseRmse}</td>
-          <td style="line-height:1.7">${fmtList(dp, "strength", "dp-str")}</td>
-          <td style="line-height:1.7">${fmtList(dp, "adequate", "dp-ade")}</td>
-          <td style="line-height:1.7">${fmtList(dp, "weakness", "dp-weak")}</td>
-        </tr>`);
-      });
-      parts.push(`</tbody>`);
-    } else {
+        } else {
           HOME_STATE.sortKey = k;
           const lowerIsBetter = ["rmse", "mae", "inv_freq", "sln_rmse", "roughness", "speed_ms", "jitter_rmse"].includes(k);
           HOME_STATE.sortDir = lowerIsBetter ? "asc" : "desc";
@@ -462,17 +449,15 @@
     const ns = HOME_STATE.data.nd_span;
     const ndGrid = ns.nd_grid || [];
     if (!ndGrid.length) {
-      host.innerHTML = `<div style="padding:20px;color:var(--muted)">暂无 ND 跨度曲线数据。</div>`;
+      host.innerHTML = `<div style="padding:20px;color:var(--muted)">${_t("暂无 ND 跨度曲线数据。", "No ND span curve data available.")}</div>`;
       return;
     }
 
     const selAlgo = HOME_STATE.data.algorithms.find(a => a.id === HOME_STATE.selectedId) || HOME_STATE.data.algorithms[0];
-    const selName = selAlgo ? (selAlgo.base_name || selAlgo.name) : "未选择";
+    const selName = selAlgo ? (selAlgo.base_name || selAlgo.name) : _t("未选择", "None");
     const selSpan = (selAlgo && Array.isArray(selAlgo.nd_span) && selAlgo.nd_span.length === ndGrid.length) ? selAlgo.nd_span : [];
-    const selCum6 = (selAlgo && Array.isArray(selAlgo.nd_cum6) && selAlgo.nd_cum6.length === ndGrid.length) ? selAlgo.nd_cum6 : [];
     const selGrowth = selSpan.map(v => (v !== null && v !== undefined && v > 0) ? (Math.pow(v, 0.1) - 1.0) * 100.0 : null);
 
-    const isCum = HOME_STATE.ndSpanSub === "cum6";
     const W = 1120, H = 595;
     const ml = 68, mr = 24;
     const topY0 = 34, topY1 = 294;
@@ -491,21 +476,12 @@
     const topMin = 1.00;
     const syTop = y => topY1 - ((Math.max(topMin, Math.min(topMax, y)) - topMin) / (topMax - topMin)) * (topY1 - topY0);
 
-    // Bottom y-domain
-    let botMin = 0.0, botMax = 1.85;
-    if (isCum) {
-      botMin = 0.40;
-      botMax = 2.25;
-      for (const v of selCum6) {
-        if (v !== null && v !== undefined && Number.isFinite(v) && v > botMax - 0.05) {
-          botMax = Math.min(3.0, Math.ceil((v + 0.08) * 5) / 5);
-        }
-      }
-    } else {
-      for (const v of selGrowth) {
-        if (v !== null && v !== undefined && Number.isFinite(v) && v > botMax - 0.05) {
-          botMax = Math.min(3.5, Math.ceil((v + 0.1) * 5) / 5);
-        }
+    // Bottom y-domain: growth per +0.1 ND (%)
+    const botMin = 0.0;
+    let botMax = 1.85;
+    for (const v of selGrowth) {
+      if (v !== null && v !== undefined && Number.isFinite(v) && v > botMax - 0.05) {
+        botMax = Math.min(3.5, Math.ceil((v + 0.1) * 5) / 5);
       }
     }
     const syBot = y => botY1 - ((Math.max(botMin, Math.min(botMax, y)) - botMin) / (botMax - botMin)) * (botY1 - botY0);
@@ -520,30 +496,15 @@
     svgParts.push(`<rect x="${ml}" y="${topY0}" width="${pw}" height="${topY1 - topY0}" fill="#fcfcfe" stroke="#cbd5e1" stroke-width="1"/>`);
     svgParts.push(`<rect x="${ml}" y="${botY0}" width="${pw}" height="${botY1 - botY0}" fill="#fcfcfe" stroke="#cbd5e1" stroke-width="1"/>`);
 
-    // Tier shading on bottom cum6 view
-    if (isCum) {
-      const tiers = [
-        [xMin, 10.5, "rgba(219,234,254,0.42)", "数字段"],
-        [10.5, 15.5, "rgba(254,243,199,0.45)", "字母段"],
-        [15.5, xMax, "rgba(254,226,226,0.42)", "非人类"],
-      ];
-      tiers.forEach(([a, b, fill, lbl]) => {
-        const x0 = sx(a), x1 = sx(b);
-        svgParts.push(`<rect x="${x0.toFixed(1)}" y="${botY0}" width="${(x1 - x0).toFixed(1)}" height="${botY1 - botY0}" fill="${fill}"/>`);
-        svgParts.push(`<text x="${(x0 + 6).toFixed(1)}" y="${botY0 + 15}" font-size="11" font-weight="600" fill="#64748b">${lbl}</text>`);
-      });
-    }
-
     // Vertical integer ND grid lines across both subplots
     for (let d = -1; d <= 17; d++) {
       const gx = sx(d).toFixed(1);
       const major = d % 2 === 0 || d >= 11;
       svgParts.push(`<line x1="${gx}" y1="${topY0}" x2="${gx}" y2="${topY1}" stroke="#e2e8f0" stroke-dasharray="3,3" stroke-width="${major ? 1 : 0.7}"/>`);
       svgParts.push(`<line x1="${gx}" y1="${botY0}" x2="${gx}" y2="${botY1}" stroke="#e2e8f0" stroke-dasharray="3,3" stroke-width="${major ? 1 : 0.7}"/>`);
-      const lbl = (isCum && DAN_GREEK[d]) ? DAN_GREEK[d] : String(d);
-      svgParts.push(`<text x="${gx}" y="${botY1 + 18}" text-anchor="middle" font-size="11.5" fill="#475569">${lbl}</text>`);
+      svgParts.push(`<text x="${gx}" y="${botY1 + 18}" text-anchor="middle" font-size="11.5" fill="#475569">${String(d)}</text>`);
     }
-    svgParts.push(`<text x="${ml + pw / 2}" y="${H - 8}" text-anchor="middle" font-size="12.5" font-weight="650" fill="#334155">真值难度 ND（0.1 步进平滑）</text>`);
+    svgParts.push(`<text x="${ml + pw / 2}" y="${H - 8}" text-anchor="middle" font-size="12.5" font-weight="650" fill="#334155">${_t("真值难度 ND（0.1 步进平滑）", "Ground-Truth ND (0.1 step smoothed)")}</text>`);
 
     // Top subplot horizontal grid & labels
     for (let y = 1.05; y <= topMax + 1e-6; y += 0.05) {
@@ -552,30 +513,19 @@
       svgParts.push(`<text x="${ml - 8}" y="${Number(gy) + 4}" text-anchor="end" font-size="11.5" fill="#475569">${y.toFixed(2)}</text>`);
     }
     svgParts.push(`<text x="${ml - 8}" y="${topY1 + 4}" text-anchor="end" font-size="11.5" fill="#475569">1.00</text>`);
-    svgParts.push(`<text x="18" y="${(topY0 + topY1) / 2}" text-anchor="middle" font-size="12" font-weight="650" fill="#334155" transform="rotate(-90 18 ${(topY0 + topY1) / 2})">+1.0 ND 等效倍速 (r)</text>`);
-    svgParts.push(`<text x="${ml + 10}" y="${topY0 + 18}" font-size="12" font-weight="700" fill="#0f172a">A. 每提升 +1.0 ND 所需物理加速倍率 r(ND)</text>`);
+    svgParts.push(`<text x="18" y="${(topY0 + topY1) / 2}" text-anchor="middle" font-size="12" font-weight="650" fill="#334155" transform="rotate(-90 18 ${(topY0 + topY1) / 2})">${_t("+1.0 ND 等效倍速 (r)", "+1.0 ND Equiv. Rate (r)")}</text>`);
+    svgParts.push(`<text x="${ml + 10}" y="${topY0 + 18}" font-size="12" font-weight="700" fill="#0f172a">${_t("A. 每提升 +1.0 ND 所需物理加速倍率 r(ND)", "A. Physical Rate Multiplier r(ND) Needed for +1.0 ND")}</text>`);
 
     // Bottom subplot horizontal grid & labels
-    if (isCum) {
-      for (let y = 0.6; y <= botMax + 1e-6; y += 0.2) {
-        const gy = syBot(y).toFixed(1);
-        const isRef = Math.abs(y - 1.0) < 1e-6;
-        svgParts.push(`<line x1="${ml}" y1="${gy}" x2="${W - mr}" y2="${gy}" stroke="${isRef ? "#64748b" : "#e2e8f0"}" stroke-dasharray="${isRef ? "5,4" : "3,3"}" stroke-width="${isRef ? 1.3 : 1}"/>`);
-        svgParts.push(`<text x="${ml - 8}" y="${Number(gy) + 4}" text-anchor="end" font-size="11.5" fill="#475569">${y.toFixed(1)}×</text>`);
-      }
-      svgParts.push(`<text x="18" y="${(botY0 + botY1) / 2}" text-anchor="middle" font-size="12" font-weight="650" fill="#334155" transform="rotate(-90 18 ${(botY0 + botY1) / 2})">相对 ND 6 累计倍速 (×)</text>`);
-      svgParts.push(`<text x="${ml + 10}" y="${botY0 + 18}" font-size="12" font-weight="700" fill="#0f172a">B. 相对 ND 6.0 累计倍速尺度（ND 6.0 = 1.00×）</text>`);
-    } else {
-      const step = botMax > 2.4 ? 0.5 : 0.2;
-      for (let y = step; y <= botMax + 1e-6; y += step) {
-        const gy = syBot(y).toFixed(1);
-        svgParts.push(`<line x1="${ml}" y1="${gy}" x2="${W - mr}" y2="${gy}" stroke="#e2e8f0" stroke-dasharray="3,3" stroke-width="1"/>`);
-        svgParts.push(`<text x="${ml - 8}" y="${Number(gy) + 4}" text-anchor="end" font-size="11.5" fill="#475569">${y.toFixed(1)}%</text>`);
-      }
-      svgParts.push(`<text x="${ml - 8}" y="${botY1 + 4}" text-anchor="end" font-size="11.5" fill="#475569">0.0%</text>`);
-      svgParts.push(`<text x="18" y="${(botY0 + botY1) / 2}" text-anchor="middle" font-size="12" font-weight="650" fill="#334155" transform="rotate(-90 18 ${(botY0 + botY1) / 2})">每 +0.1 ND 增速 (%)</text>`);
-      svgParts.push(`<text x="${ml + 10}" y="${botY0 + 18}" font-size="12" font-weight="700" fill="#0f172a">B. 每提升 +0.1 ND 所需微步增速 (%)</text>`);
+    const step = botMax > 2.4 ? 0.5 : 0.2;
+    for (let y = step; y <= botMax + 1e-6; y += step) {
+      const gy = syBot(y).toFixed(1);
+      svgParts.push(`<line x1="${ml}" y1="${gy}" x2="${W - mr}" y2="${gy}" stroke="#e2e8f0" stroke-dasharray="3,3" stroke-width="1"/>`);
+      svgParts.push(`<text x="${ml - 8}" y="${Number(gy) + 4}" text-anchor="end" font-size="11.5" fill="#475569">${y.toFixed(1)}%</text>`);
     }
+    svgParts.push(`<text x="${ml - 8}" y="${botY1 + 4}" text-anchor="end" font-size="11.5" fill="#475569">0.0%</text>`);
+    svgParts.push(`<text x="18" y="${(botY0 + botY1) / 2}" text-anchor="middle" font-size="12" font-weight="650" fill="#334155" transform="rotate(-90 18 ${(botY0 + botY1) / 2})">${_t("每 +0.1 ND 增速 (%)", "Growth / +0.1 ND (%)")}</text>`);
+    svgParts.push(`<text x="${ml + 10}" y="${botY0 + 18}" font-size="12" font-weight="700" fill="#0f172a">${_t("B. 每提升 +0.1 ND 所需微步增速 (%)", "B. Micro-Step Speedup Needed per +0.1 ND (%)")}</text>`);
 
     // Top subplot curves: 11 thin members -> IQR band -> Ensemble Median -> Selected Algo
     (ns.members || []).forEach((m, mi) => {
@@ -592,52 +542,28 @@
     if (topSelPath) svgParts.push(`<path d="${topSelPath}" fill="none" stroke="#dc2626" stroke-width="2.6" stroke-linejoin="round"/>`);
 
     // Bottom subplot curves
-    if (isCum) {
-      (ns.members || []).forEach((m, mi) => {
-        const dPath = buildPolySegments(ndGrid, m.cum6 || [], sx, syBot);
-        if (dPath) svgParts.push(`<path d="${dPath}" fill="none" stroke="${MEMBER_COLORS[mi % MEMBER_COLORS.length]}" stroke-width="1.15" stroke-opacity="0.38"/>`);
-      });
-      const cBand = buildBandPath(ndGrid, ns.cum6_p25 || [], ns.cum6_p75 || [], sx, syBot);
-      if (cBand) svgParts.push(`<path d="${cBand}" fill="rgba(37,99,235,0.14)"/>`);
-      const cMedPath = buildPolySegments(ndGrid, ns.cum6_med || [], sx, syBot);
-      if (cMedPath) svgParts.push(`<path d="${cMedPath}" fill="none" stroke="#0f172a" stroke-width="2.6" stroke-linejoin="round"/>`);
-      const cSelPath = buildPolySegments(ndGrid, selCum6, sx, syBot);
-      if (cSelPath) svgParts.push(`<path d="${cSelPath}" fill="none" stroke="#dc2626" stroke-width="2.1" stroke-dasharray="6,4" stroke-linejoin="round"/>`);
-
-      // Key integer anchor tags on cum6
-      for (const anchorNd of [0, 2, 4, 6, 8, 10, 12, 14, 16, 17]) {
-        const idx = ndGrid.findIndex(v => Math.abs(v - anchorNd) < 1e-4);
-        const cv = idx >= 0 ? (ns.cum6_med || [])[idx] : null;
-        if (cv === null || cv === undefined) continue;
-        const cx = sx(anchorNd), cy = syBot(cv);
-        const dy = anchorNd <= 4 ? 14 : -9;
-        svgParts.push(`<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="4" fill="#e11d48" stroke="#ffffff" stroke-width="1.2"/>`);
-        svgParts.push(`<text x="${cx.toFixed(1)}" y="${(cy + dy).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f172a">${cv.toFixed(2)}×</text>`);
-      }
-    } else {
-      const gBand = buildBandPath(ndGrid, ns.growth01_p25 || [], ns.growth01_p75 || [], sx, syBot);
-      if (gBand) svgParts.push(`<path d="${gBand}" fill="rgba(37,99,235,0.14)"/>`);
-      const gMedPath = buildPolySegments(ndGrid, ns.growth01_med || [], sx, syBot);
-      if (gMedPath) svgParts.push(`<path d="${gMedPath}" fill="none" stroke="#1e3a8a" stroke-width="2.4" stroke-linejoin="round"/>`);
-      const gSelPath = buildPolySegments(ndGrid, selGrowth, sx, syBot);
-      if (gSelPath) svgParts.push(`<path d="${gSelPath}" fill="none" stroke="#dc2626" stroke-width="2.1" stroke-dasharray="6,4" stroke-linejoin="round"/>`);
-    }
+    const gBand = buildBandPath(ndGrid, ns.growth01_p25 || [], ns.growth01_p75 || [], sx, syBot);
+    if (gBand) svgParts.push(`<path d="${gBand}" fill="rgba(37,99,235,0.14)"/>`);
+    const gMedPath = buildPolySegments(ndGrid, ns.growth01_med || [], sx, syBot);
+    if (gMedPath) svgParts.push(`<path d="${gMedPath}" fill="none" stroke="#1e3a8a" stroke-width="2.4" stroke-linejoin="round"/>`);
+    const gSelPath = buildPolySegments(ndGrid, selGrowth, sx, syBot);
+    if (gSelPath) svgParts.push(`<path d="${gSelPath}" fill="none" stroke="#dc2626" stroke-width="2.1" stroke-dasharray="6,4" stroke-linejoin="round"/>`);
 
     // Compact legend box top-right of Top Subplot
-    const legW = 490, legH = 44;
+    const legW = 510, legH = 44;
     const legX = W - mr - legW - 10, legY = topY0 + 8;
     svgParts.push(`<rect x="${legX}" y="${legY}" width="${legW}" height="${legH}" rx="7" fill="rgba(255,255,255,0.94)" stroke="#cbd5e1" stroke-width="1"/>`);
     svgParts.push(`<line x1="${legX + 12}" y1="${legY + 15}" x2="${legX + 32}" y2="${legY + 15}" stroke="#0f172a" stroke-width="2.8"/>`);
-    svgParts.push(`<text x="${legX + 38}" y="${legY + 19}" font-size="11.5" font-weight="650" fill="#0f172a">11 算法集成中位</text>`);
-    svgParts.push(`<rect x="${legX + 156}" y="${legY + 10}" width="16" height="10" rx="2" fill="rgba(100,116,139,0.28)"/>`);
-    svgParts.push(`<text x="${legX + 178}" y="${legY + 19}" font-size="11.5" fill="#475569">IQR (25–75%)</text>`);
-    svgParts.push(`<line x1="${legX + 318}" y1="${legY + 15}" x2="${legX + 338}" y2="${legY + 15}" stroke="#94a3b8" stroke-width="1.4" stroke-opacity="0.7"/>`);
-    svgParts.push(`<text x="${legX + 344}" y="${legY + 19}" font-size="11.5" fill="#475569">参考成员 (11)</text>`);
+    svgParts.push(`<text x="${legX + 38}" y="${legY + 19}" font-size="11.5" font-weight="650" fill="#0f172a">${_t("11 算法集成中位", "11-Model Median")}</text>`);
+    svgParts.push(`<rect x="${legX + 168}" y="${legY + 10}" width="16" height="10" rx="2" fill="rgba(100,116,139,0.28)"/>`);
+    svgParts.push(`<text x="${legX + 190}" y="${legY + 19}" font-size="11.5" fill="#475569">IQR (25–75%)</text>`);
+    svgParts.push(`<line x1="${legX + 324}" y1="${legY + 15}" x2="${legX + 344}" y2="${legY + 15}" stroke="#94a3b8" stroke-width="1.4" stroke-opacity="0.7"/>`);
+    svgParts.push(`<text x="${legX + 350}" y="${legY + 19}" font-size="11.5" fill="#475569">${_t("参考成员 (11)", "Ref. Models (11)")}</text>`);
 
     svgParts.push(`<line x1="${legX + 12}" y1="${legY + 33}" x2="${legX + 32}" y2="${legY + 33}" stroke="#dc2626" stroke-width="2.7"/>`);
-    svgParts.push(`<text x="${legX + 38}" y="${legY + 37}" font-size="11.5" font-weight="700" fill="#dc2626">当前选中：${esc(selName)}</text>`);
-    svgParts.push(`<line x1="${legX + 318}" y1="${legY + 33}" x2="${legX + 338}" y2="${legY + 33}" stroke="#dc2626" stroke-width="2.1" stroke-dasharray="5,3"/>`);
-    svgParts.push(`<text x="${legX + 344}" y="${legY + 37}" font-size="11.5" fill="#dc2626">附图虚线同此算法</text>`);
+    svgParts.push(`<text x="${legX + 38}" y="${legY + 37}" font-size="11.5" font-weight="700" fill="#dc2626">${_t("当前选中：", "Selected: ")}${esc(selName)}</text>`);
+    svgParts.push(`<line x1="${legX + 324}" y1="${legY + 33}" x2="${legX + 344}" y2="${legY + 33}" stroke="#dc2626" stroke-width="2.1" stroke-dasharray="5,3"/>`);
+    svgParts.push(`<text x="${legX + 350}" y="${legY + 37}" font-size="11.5" fill="#dc2626">${_t("附图虚线同此算法", "Sub-plot dashed")}</text>`);
 
     // Hover crosshair & dots (hidden initially)
     svgParts.push(`<g id="nd-span-cross" style="display:none;pointer-events:none">
@@ -662,7 +588,7 @@
         const rv = i >= 0 ? (ns.median || [])[i] : null;
         return rv ? rv.toFixed(3) + "×" : "—";
       };
-      badge.textContent = `中位：ND0 ${pick(0)} · ND10 ${pick(10)} · ND17 ${pick(17)}`;
+      badge.textContent = _t(`中位：ND0 ${pick(0)} · ND10 ${pick(10)} · ND17 ${pick(17)}`, `Median: ND0 ${pick(0)} · ND10 ${pick(10)} · ND17 ${pick(17)}`);
     }
 
     const hoverRect = document.getElementById("nd-span-hover");
@@ -693,10 +619,8 @@
         const rP25 = (ns.p25 || [])[idx];
         const rP75 = (ns.p75 || [])[idx];
         const gMed = (ns.growth01_med || [])[idx];
-        const cMed = (ns.cum6_med || [])[idx];
         const rSel = selSpan[idx];
         const gSel = selGrowth[idx];
-        const cSel = selCum6[idx];
 
         const placeDot = (dot, val, fn) => {
           if (val !== null && val !== undefined && Number.isFinite(val)) {
@@ -709,20 +633,19 @@
         };
         placeDot(dTmed, rMed, syTop);
         placeDot(dTsel, rSel, syTop);
-        placeDot(dBmed, isCum ? cMed : gMed, syBot);
-        placeDot(dBsel, isCum ? cSel : gSel, syBot);
+        placeDot(dBmed, gMed, syBot);
+        placeDot(dBsel, gSel, syBot);
 
         const danLbl = DAN_GREEK[Math.round(ndVal)] && Math.abs(ndVal - Math.round(ndVal)) < 0.05
           ? ` (${DAN_GREEK[Math.round(ndVal)]})`
           : "";
-        const fmt = (v, sfx = "") => (v !== null && v !== undefined && Number.isFinite(v)) ? `${v}${sfx}` : "—";
         const ttHtml = `
           <div style="font-weight:750;font-size:13px;margin-bottom:6px;color:#fff">ND ${ndVal.toFixed(1)}${danLbl}</div>
           <div style="font-size:12px;line-height:1.6">
-            <div><span style="color:#cbd5e1">11 算法中位：</span><strong>${rMed ? rMed.toFixed(4) + "×" : "—"}</strong> <span style="color:#94a3b8">(IQR ${rP25 ? rP25.toFixed(3) : "—"}–${rP75 ? rP75.toFixed(3) : "—"})</span></div>
-            <div style="color:#93c5fd">· +0.1 ND 增速：<strong>${gMed !== null && gMed !== undefined ? "+" + gMed.toFixed(2) + "%" : "—"}</strong> · 相对 ND 6：<strong>${fmt(cMed ? cMed.toFixed(2) : null, "×")}</strong></div>
-            <div style="margin-top:4px;color:#fca5a5">${esc(selName)}：<strong>${rSel ? rSel.toFixed(4) + "×" : "域外"}</strong></div>
-            <div style="color:#fecaca">· +0.1 ND 增速：<strong>${gSel !== null && gSel !== undefined ? "+" + gSel.toFixed(2) + "%" : "—"}</strong> · 相对 ND 6：<strong>${fmt(cSel ? cSel.toFixed(2) : null, "×")}</strong></div>
+            <div><span style="color:#cbd5e1">${_t("11 算法中位：", "11-Model Median: ")}</span><strong>${rMed ? rMed.toFixed(4) + "×" : "—"}</strong> <span style="color:#94a3b8">(IQR ${rP25 ? rP25.toFixed(3) : "—"}–${rP75 ? rP75.toFixed(3) : "—"})</span></div>
+            <div style="color:#93c5fd">· ${_t("+0.1 ND 增速：", "+0.1 ND Growth: ")}<strong>${gMed !== null && gMed !== undefined ? "+" + gMed.toFixed(2) + "%" : "—"}</strong></div>
+            <div style="margin-top:4px;color:#fca5a5">${esc(selName)}${_t("：", ": ")}<strong>${rSel ? rSel.toFixed(4) + "×" : _t("域外", "Out-of-Scope")}</strong></div>
+            <div style="color:#fecaca">· ${_t("+0.1 ND 增速：", "+0.1 ND Growth: ")}<strong>${gSel !== null && gSel !== undefined ? "+" + gSel.toFixed(2) + "%" : "—"}</strong></div>
           </div>`;
         showSpanTooltip(evt, ttHtml);
       });
@@ -778,14 +701,6 @@
       });
     }
 
-    document.querySelectorAll("#nd-span-submode .toggle-btn").forEach(btn => {
-      btn.addEventListener("click", () => {
-        HOME_STATE.ndSpanSub = btn.dataset.sub || "growth";
-        document.querySelectorAll("#nd-span-submode .toggle-btn").forEach(b => b.classList.toggle("active", b === btn));
-        renderNdSpanChart();
-      });
-    });
-
     window.addEventListener("tab-reset", evt => {
       if (evt.detail?.tab !== "leaderboard") return;
       HOME_STATE.viewMode = "scores";
@@ -794,12 +709,16 @@
       HOME_STATE.search = "";
       HOME_STATE.sortKey = "total";
       HOME_STATE.sortDir = "desc";
-      HOME_STATE.ndSpanSub = "growth";
       document.querySelectorAll("#home-mode-tabs .toggle-btn").forEach(b => b.classList.toggle("active", b.dataset.mode === "scores"));
-      document.querySelectorAll("#nd-span-submode .toggle-btn").forEach(b => b.classList.toggle("active", b.dataset.sub === "growth"));
       if (barSel) barSel.value = "total";
       if (poolSel) poolSel.value = "all";
       if (searchEl) searchEl.value = "";
+      renderHomeTable();
+      renderNdSpanChart();
+    });
+
+    window.addEventListener("cab:lang-change", () => {
+      if (!HOME_STATE.data) return;
       renderHomeTable();
       renderNdSpanChart();
     });

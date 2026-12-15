@@ -1,4 +1,6 @@
 (() => {
+  const _t = (zh, en) => window.CAB_I18N ? window.CAB_I18N.t(zh, en) : zh;
+
   const SP_STATE = {
     loaded: false,
     loading: false,
@@ -8,6 +10,7 @@
     probeX: "notes",         // "notes" | "nps" | "idx"
     probeY: "ms_per_s",      // "ms_per_s" | "total_ms"
     groupFilter: "all",      // "all" | "LN Dan v2" | "REFORM Dan"
+    hillLabelMode: "rep",    // "rep" | "all"
   };
 
   function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
@@ -37,6 +40,20 @@
     if (!SP_STATE.data) return null;
     return SP_STATE.data.algorithms.find(a => a.slug === SP_STATE.algoId || slugOf(a.id) === SP_STATE.algoId)
       || SP_STATE.data.algorithms[0];
+  }
+
+  function effRatio(a) {
+    if (!a) return { ratio: null, derived: false };
+    if (a.baseline_ratio !== null && a.baseline_ratio !== undefined && a.baseline_ratio > 0) {
+      return { ratio: a.baseline_ratio, derived: false };
+    }
+    if (a.evaluated_count && a.sp_score !== null && a.sp_score !== undefined && a.sp_score > 0 && a.sp_score < 100) {
+      const k = 100.0 / (SP_STATE.data?.meta?.anchor_score || 90.0) - 1.0;
+      const gamma = SP_STATE.data?.meta?.anchor_gamma || 0.65;
+      const r = Math.pow(((100.0 / a.sp_score) - 1.0) / k, 1.0 / gamma);
+      if (Number.isFinite(r) && r > 0) return { ratio: r, derived: true };
+    }
+    return { ratio: null, derived: false };
   }
 
   function showSpTip(evt, html) {
@@ -70,11 +87,15 @@
     const a = getSpAlgo();
     const box = document.getElementById("side-stat-sp");
     if (!a || !box) return;
-    const ratioTxt = a.baseline_ratio ? `${a.baseline_ratio.toFixed(2)}x` : "—";
+    const er = effRatio(a);
+    const ratioTxt = er.ratio ? `${er.derived ? "~" : ""}${er.ratio.toFixed(2)}x${er.derived ? "*" : ""}` : "—";
     const rtTxt = a.realtime_factor ? `${a.realtime_factor.toLocaleString()}x` : "—";
-    box.innerHTML =
+    box.innerHTML = _t(
       `<div>当前选中：<strong>${esc(a.name)}</strong> (SP <strong>${a.sp_score !== null && a.sp_score !== undefined ? a.sp_score.toFixed(1) : "—"}</strong>)</div>` +
-      `<div>中位 <strong>${a.median_ms_per_s !== null && a.median_ms_per_s !== undefined ? a.median_ms_per_s.toFixed(4) + " ms/s" : "未测"}</strong> · 相对基准 <strong>${ratioTxt}</strong> · 实时 <strong>${rtTxt}</strong></div>`;
+      `<div>中位 <strong>${a.median_ms_per_s !== null && a.median_ms_per_s !== undefined ? a.median_ms_per_s.toFixed(4) + " ms/s" : "未测"}</strong> · 相对基准 <strong>${ratioTxt}</strong> · 实时 <strong>${rtTxt}</strong></div>`,
+      `<div>Selected: <strong>${esc(a.name)}</strong> (SP <strong>${a.sp_score !== null && a.sp_score !== undefined ? a.sp_score.toFixed(1) : "—"}</strong>)</div>` +
+      `<div>Median <strong>${a.median_ms_per_s !== null && a.median_ms_per_s !== undefined ? a.median_ms_per_s.toFixed(4) + " ms/s" : "N/A"}</strong> · Ratio <strong>${ratioTxt}</strong> · RT <strong>${rtTxt}</strong></div>`
+    );
   }
 
   function renderSpRank() {
@@ -113,18 +134,20 @@
     }
 
     const refX = sx(isRatio ? 1.0 : 0.015);
-    const refText = isRatio ? "基准 1.0x (MinaCalc 0.72.3 = 90分)" : "下限 0.015 ms/s";
+    const refText = isRatio
+      ? _t("基准 1.0x (MinaCalc 0.72.3 = 90分)", "Baseline 1.0x (MinaCalc 0.72.3 = 90 pts)")
+      : _t("下限 0.015 ms/s", "Floor 0.015 ms/s");
     parts.push(`<text x="${refX.toFixed(1)}" y="${PAD.top - 9}" text-anchor="middle" font-size="14" font-weight="650" fill="#1d4ed8">${refText}</text>`);
-    parts.push(`<text x="${PAD.left + PW / 2}" y="${H - 6}" text-anchor="middle" font-size="15.5" font-weight="600" fill="#4b5563">${isRatio ? "相对 MinaCalc 0.72.3 算力倍率 ρ（对数刻度，越小越快）" : "34 张段位探针中位耗时 ms/s（对数刻度，越小越快）"}</text>`);
+    parts.push(`<text x="${PAD.left + PW / 2}" y="${H - 6}" text-anchor="middle" font-size="15.5" font-weight="600" fill="#4b5563">${isRatio ? _t("相对 MinaCalc 0.72.3 算力倍率 ρ（对数刻度，越小越快）", "Compute Ratio ρ vs MinaCalc 0.72.3 (log scale, lower = faster)") : _t("34 张段位探针中位耗时 ms/s（对数刻度，越小越快）", "Median Time across 34 Dan Probes ms/s (log scale, lower = faster)")}</text>`);
 
     const colMedX = PAD.left + PW + 18;
     const colRhoX = colMedX + 115;
     const colRtX = colRhoX + 110;
     const colSpX = W - 12;
-    parts.push(`<text x="${colMedX + 86}" y="${PAD.top - 9}" text-anchor="end" font-size="14" font-weight="700" fill="#475569">中位耗时</text>`);
-    parts.push(`<text x="${colRhoX + 78}" y="${PAD.top - 9}" text-anchor="end" font-size="14" font-weight="700" fill="#475569">相对基准 ρ</text>`);
-    parts.push(`<text x="${colRtX + 90}" y="${PAD.top - 9}" text-anchor="end" font-size="14" font-weight="700" fill="#475569">实时倍率</text>`);
-    parts.push(`<text x="${colSpX}" y="${PAD.top - 9}" text-anchor="end" font-size="14" font-weight="700" fill="#475569">SP 分</text>`);
+    parts.push(`<text x="${colMedX + 86}" y="${PAD.top - 9}" text-anchor="end" font-size="14" font-weight="700" fill="#475569">${_t("中位耗时", "Median")}</text>`);
+    parts.push(`<text x="${colRhoX + 78}" y="${PAD.top - 9}" text-anchor="end" font-size="14" font-weight="700" fill="#475569">${_t("相对基准 ρ", "Ratio ρ")}</text>`);
+    parts.push(`<text x="${colRtX + 90}" y="${PAD.top - 9}" text-anchor="end" font-size="14" font-weight="700" fill="#475569">${_t("实时倍率", "Realtime")}</text>`);
+    parts.push(`<text x="${colSpX}" y="${PAD.top - 9}" text-anchor="end" font-size="14" font-weight="700" fill="#475569">${_t("SP 分", "SP")}</text>`);
 
     algos.forEach((a, idx) => {
       const y = PAD.top + idx * rowH;
@@ -138,24 +161,26 @@
 
       parts.push(`<text x="${PAD.left - 8}" y="${yc + 5}" text-anchor="end" font-size="15" font-weight="${isSel ? 750 : 550}" fill="${isSel ? "#111827" : "#374151"}">${esc(a.name)}</text>`);
 
-      const val = isRatio ? a.baseline_ratio : a.median_ms_per_s;
+      const er = effRatio(a);
+      const val = isRatio ? er.ratio : a.median_ms_per_s;
       if (!a.evaluated_count || val === null || val === undefined || val <= 0) {
         parts.push(`<rect x="${PAD.left + 8}" y="${y + 4}" width="${PW - 16}" height="${rowH - 8}" rx="4" fill="#f1f5f9" stroke="#e2e8f0" stroke-width="0.8"/>`);
-        parts.push(`<text x="${PAD.left + PW / 2}" y="${yc + 4.5}" text-anchor="middle" font-size="13.5" fill="#64748b" font-weight="600">未测评 SP 计算速度探针</text>`);
+        parts.push(`<text x="${PAD.left + PW / 2}" y="${yc + 4.5}" text-anchor="middle" font-size="13.5" fill="#64748b" font-weight="600">${_t("未测评 SP 计算速度探针", "SP speed probes not evaluated")}</text>`);
       } else {
         const xEnd = sx(val);
         const col = spColor(a.sp_score);
-        parts.push(`<rect x="${PAD.left}" y="${yc - 6}" width="${Math.max(4, xEnd - PAD.left).toFixed(1)}" height="12" rx="3" fill="${col}" fill-opacity="0.72"/>`);
+        const isDerBar = isRatio && er.derived;
+        parts.push(`<rect x="${PAD.left}" y="${yc - 6}" width="${Math.max(4, xEnd - PAD.left).toFixed(1)}" height="12" rx="3" fill="${col}" fill-opacity="${isDerBar ? "0.46" : "0.72"}"${isDerBar ? ` stroke="${col}" stroke-width="1" stroke-dasharray="3 2"` : ""}/>`);
         parts.push(`<circle cx="${xEnd.toFixed(1)}" cy="${yc}" r="4.5" fill="${col}" stroke="#ffffff" stroke-width="1"/>`);
       }
 
       const medTxt = a.median_ms_per_s !== null && a.median_ms_per_s !== undefined ? `${a.median_ms_per_s.toFixed(4)} ms/s` : "—";
-      const rhoTxt = a.baseline_ratio !== null && a.baseline_ratio !== undefined ? `${a.baseline_ratio.toFixed(2)}x` : "—";
+      const rhoTxt = er.ratio !== null ? `${er.derived ? "~" : ""}${er.ratio.toFixed(2)}x${er.derived ? "*" : ""}` : "—";
       const rtTxt = a.realtime_factor !== null && a.realtime_factor !== undefined ? `${Math.round(a.realtime_factor).toLocaleString()}x` : "—";
       const spTxt = a.sp_score !== null && a.sp_score !== undefined ? a.sp_score.toFixed(1) : "—";
 
       parts.push(`<text x="${colMedX + 86}" y="${yc + 5}" text-anchor="end" font-size="13.5" fill="#334155" style="font-variant-numeric:tabular-nums">${medTxt}</text>`);
-      parts.push(`<text x="${colRhoX + 78}" y="${yc + 5}" text-anchor="end" font-size="13.5" fill="#334155" style="font-variant-numeric:tabular-nums">${rhoTxt}</text>`);
+      parts.push(`<text x="${colRhoX + 78}" y="${yc + 5}" text-anchor="end" font-size="13.5" fill="${er.derived ? "#64748b" : "#334155"}" style="font-variant-numeric:tabular-nums">${rhoTxt}</text>`);
       parts.push(`<text x="${colRtX + 90}" y="${yc + 5}" text-anchor="end" font-size="13.5" fill="#475569" style="font-variant-numeric:tabular-nums">${rtTxt}</text>`);
       parts.push(`<text x="${colSpX}" y="${yc + 5}" text-anchor="end" font-size="15" font-weight="750" fill="${spColor(a.sp_score)}" style="font-variant-numeric:tabular-nums">${spTxt}</text>`);
 
@@ -168,7 +193,7 @@
     const bdg = document.getElementById("sp-rank-badge");
     if (bdg) {
       const valid = algos.filter(a => a.sp_score !== null && a.sp_score !== undefined).length;
-      bdg.textContent = `已测评 ${valid} / ${algos.length} 款 · 34 张段位探针`;
+      bdg.textContent = _t(`已测评 ${valid} / ${algos.length} 款 · 34 张段位探针`, `Evaluated ${valid} / ${algos.length} · 34 Dan probes`);
     }
 
     wrap.querySelectorAll(".sp-orow").forEach(el => {
@@ -179,13 +204,19 @@
         renderSpAll();
       });
       el.addEventListener("mouseenter", evt => {
+        const er = effRatio(a);
+        const rhoTip = er.ratio !== null
+          ? (er.derived
+            ? _t(`~${er.ratio.toFixed(2)}x（由绝对口径 SP 折算）`, `~${er.ratio.toFixed(2)}x (derived from abs. SP)`)
+            : `${er.ratio.toFixed(2)}x`)
+          : "—";
         showSpTip(evt, `
           <div class="tt-name">${esc(a.name)}</div>
-          <div class="tt-sub">SP 得分 ${a.sp_score !== null && a.sp_score !== undefined ? a.sp_score.toFixed(2) : "—"} · 覆盖 ${a.evaluated_count} 张探针</div>
-          <div class="tt-row"><span>中位耗时</span><strong>${a.median_ms_per_s !== null ? a.median_ms_per_s.toFixed(4) + " ms/s" : "—"}</strong></div>
-          <div class="tt-row"><span>P95 / 最慢谱面</span><strong>${a.p95_ms_per_s !== null ? a.p95_ms_per_s.toFixed(4) + " / " + a.max_ms_per_s.toFixed(4) + " ms/s" : "—"}</strong></div>
-          <div class="tt-row"><span>相对基准 (MinaCalc 0.72.3)</span><strong>${a.baseline_ratio !== null ? a.baseline_ratio.toFixed(2) + "x" : "—"}</strong></div>
-          <div class="tt-row"><span>全套 Standard 耗时</span><strong>${a.duration_seconds !== null ? a.duration_seconds.toFixed(1) + " s" : "—"}</strong></div>
+          <div class="tt-sub">${_t(`SP 得分 ${a.sp_score !== null && a.sp_score !== undefined ? a.sp_score.toFixed(2) : "—"} · 覆盖 ${a.evaluated_count} 张探针`, `SP ${a.sp_score !== null && a.sp_score !== undefined ? a.sp_score.toFixed(2) : "—"} · ${a.evaluated_count} probes`)}</div>
+          <div class="tt-row"><span>${_t("中位耗时", "Median Time")}</span><strong>${a.median_ms_per_s !== null ? a.median_ms_per_s.toFixed(4) + " ms/s" : "—"}</strong></div>
+          <div class="tt-row"><span>${_t("P95 / 最慢谱面", "P95 / Slowest")}</span><strong>${a.p95_ms_per_s !== null ? a.p95_ms_per_s.toFixed(4) + " / " + a.max_ms_per_s.toFixed(4) + " ms/s" : "—"}</strong></div>
+          <div class="tt-row"><span>${_t("相对基准 (MinaCalc 0.72.3)", "vs Baseline (MinaCalc 0.72.3)")}</span><strong>${rhoTip}</strong></div>
+          <div class="tt-row"><span>${_t("全套 Standard 耗时", "Full Standard Suite Time")}</span><strong>${a.duration_seconds !== null ? a.duration_seconds.toFixed(1) + " s" : "—"}</strong></div>
         `);
       });
       el.addEventListener("mousemove", moveSpTip);
@@ -197,13 +228,13 @@
     const wrap = document.getElementById("sp-chart-hill");
     if (!wrap || !SP_STATE.data) return;
 
-    const W = 680, H = 415;
-    const PAD = { top: 30, right: 24, bottom: 52, left: 68 };
+    const W = 1240, H = 460;
+    const PAD = { top: 34, right: 32, bottom: 54, left: 72 };
     const PW = W - PAD.left - PAD.right;
     const PH = H - PAD.top - PAD.bottom;
 
     const xLo = Math.log10(0.5);
-    const xHi = Math.log10(400);
+    const xHi = Math.log10(450);
     const sx = rho => PAD.left + ((clamp(Math.log10(Math.max(rho, 0.5)), xLo, xHi) - xLo) / (xHi - xLo)) * PW;
     const sy = sc => PAD.top + PH - (clamp(sc, 0, 100) / 100) * PH;
 
@@ -227,38 +258,51 @@
 
     // Hill theoretical curve
     const curvePts = [];
-    for (let i = 0; i <= 120; i++) {
-      const logR = xLo + (i / 120) * (xHi - xLo);
+    for (let i = 0; i <= 140; i++) {
+      const logR = xLo + (i / 140) * (xHi - xLo);
       const rho = Math.pow(10, logR);
       const sc = 100.0 / (1.0 + k * Math.pow(rho, gamma));
       curvePts.push(`${i === 0 ? "M" : "L"}${sx(rho).toFixed(1)},${sy(sc).toFixed(1)}`);
     }
-    parts.push(`<path d="${curvePts.join(" ")}" fill="none" stroke="#64748b" stroke-width="2" stroke-opacity="0.65" stroke-dasharray="5 3"/>`);
+    parts.push(`<path d="${curvePts.join(" ")}" fill="none" stroke="#64748b" stroke-width="2" stroke-opacity="0.6" stroke-dasharray="5 3"/>`);
 
     // Baseline anchor callout
     const ax = sx(1.0), ay = sy(90.0);
     parts.push(`<line x1="${PAD.left}" y1="${ay.toFixed(1)}" x2="${ax.toFixed(1)}" y2="${ay.toFixed(1)}" stroke="#2563eb" stroke-width="1.1" stroke-dasharray="3 3"/>`);
-    parts.push(`<text x="${ax.toFixed(1)}" y="${PAD.top - 9}" text-anchor="middle" font-size="13.5" font-weight="650" fill="#1d4ed8">基准锚点（1.00x → 90.0 分）</text>`);
+    parts.push(`<text x="${ax.toFixed(1)}" y="${PAD.top - 10}" text-anchor="middle" font-size="13.5" font-weight="650" fill="#1d4ed8">${_t("基准锚点（1.00x → 90.0 分）", "Baseline Anchor (1.00x → 90.0 pts)")}</text>`);
+
+    const repSlugs = window.CAB_PICKER?.getFamilyBestSlugs?.() || new Set();
+    const showAllLabels = SP_STATE.hillLabelMode === "all" || !repSlugs.size;
 
     const pts = SP_STATE.data.algorithms
-      .filter(a => a.baseline_ratio && a.sp_score !== null && a.sp_score !== undefined)
-      .map(a => ({ a, px: sx(a.baseline_ratio), py: sy(a.sp_score) }));
+      .map(a => ({ a, er: effRatio(a) }))
+      .filter(x => x.er.ratio && x.a.sp_score !== null && x.a.sp_score !== undefined)
+      .map(x => {
+        const isSel = x.a.slug === SP_STATE.algoId;
+        const isBaseRep = x.a.slug === "minacalc" || repSlugs.has(x.a.slug);
+        const isRep = isSel || isBaseRep;
+        return { a: x.a, er: x.er, px: sx(x.er.ratio), py: sy(x.a.sp_score), isSel, isBaseRep, isRep, showLbl: showAllLabels || isRep };
+      });
 
-    // AABB collision-free label placement
+    // Deterministic AABB label placement: place base labels first in fixed px order so clicking
+    // any algorithm never moves existing labels; an extra non-rep selected label is placed last.
     const estW = txt => Math.max(40, txt.length * 8.0);
     const placedBoxes = [];
+    const baseIdxs = pts.map((_, i) => i).filter(i => showAllLabels || pts[i].isBaseRep);
+    const extraSelIdxs = pts.map((_, i) => i).filter(i => !showAllLabels && pts[i].isSel && !pts[i].isBaseRep);
+    const labeledIdxs = [...baseIdxs, ...extraSelIdxs];
     const circleBoxes = pts.map(p => ({ x0: p.px - 9, x1: p.px + 9, y0: p.py - 9, y1: p.py + 9 }));
-    const labelPos = new Array(pts.length);
+    const labelPos = new Array(pts.length).fill(null);
 
     function makeBox(x, y, anchor, w) {
       return { x0: anchor === "end" ? x - w : x, x1: anchor === "end" ? x : x + w, y0: y - 12, y1: y + 4 };
     }
-    function overlaps(box, skipIdx) {
+    function overlaps(box, skipIdx, checkIdxs) {
       if (box.x0 < PAD.left + 4 || box.x1 > PAD.left + PW - 4 || box.y0 < PAD.top + 4 || box.y1 > PAD.top + PH - 4) return true;
       for (const b of placedBoxes) {
         if (!(box.x1 + 5 < b.x0 || box.x0 - 5 > b.x1 || box.y1 + 3 < b.y0 || box.y0 - 3 > b.y1)) return true;
       }
-      for (let c = 0; c < circleBoxes.length; c++) {
+      for (const c of checkIdxs) {
         if (c === skipIdx) continue;
         const cb = circleBoxes[c];
         if (!(box.x1 + 3 < cb.x0 || box.x0 - 3 > cb.x1 || box.y1 + 2 < cb.y0 || box.y0 - 2 > cb.y1)) return true;
@@ -266,20 +310,20 @@
       return false;
     }
 
-    const order = pts.map((_, i) => i).sort((i, j) => pts[i].px - pts[j].px);
-    for (const i of order) {
+    const baseOrder = [...baseIdxs].sort((i, j) => pts[i].px - pts[j].px);
+    const placeOne = (i, rankIdx, checkIdxs) => {
       const p = pts[i];
       const w = estW(p.a.name);
-      const prefLeft = p.px > PAD.left + PW * 0.52;
-      const dirs = prefLeft
-        ? [[-14, 4.5, "end"], [14, 4.5, "start"], [-42, 4.5, "end"], [-84, 4.5, "end"], [42, 4.5, "start"]]
-        : [[14, 4.5, "start"], [44, 4.5, "start"], [86, 4.5, "start"], [130, 4.5, "start"], [-14, 4.5, "end"]];
+      const preferAboveRight = p.px < PAD.left + PW * 0.78 && (rankIdx % 2 === 0 || p.px < PAD.left + PW * 0.25);
+      const dirs = preferAboveRight
+        ? [[14, -14, "start"], [16, 4.5, "start"], [-14, 22, "end"], [36, -28, "start"], [-16, 4.5, "end"]]
+        : [[-14, 20, "end"], [-16, 4.5, "end"], [14, -14, "start"], [-36, 34, "end"], [16, 4.5, "start"]];
       let chosen = null;
-      for (const dyOff of [0, 20, -18, 40, -36, 60, -54, 80, 100, 120, 140, 160]) {
+      for (const dyOff of [0, -18, 18, -36, 36, -54, 54, -72, 72, -92, 92, -114, 114]) {
         for (const [dx, by, anch] of dirs) {
           const cx = p.px + dx, cy = p.py + by + dyOff;
           const box = makeBox(cx, cy, anch, w);
-          if (!overlaps(box, i)) {
+          if (!overlaps(box, i, checkIdxs)) {
             chosen = { x: cx, y: cy, anchor: anch, box };
             break;
           }
@@ -287,34 +331,71 @@
         if (chosen) break;
       }
       if (!chosen) {
-        const anch = prefLeft ? "end" : "start";
-        const fx = clamp(prefLeft ? p.px - 11 : p.px + 11, anch === "end" ? PAD.left + w + 4 : PAD.left + 4, anch === "end" ? PAD.left + PW - 4 : PAD.left + PW - w - 4);
+        const anch = p.px > PAD.left + PW * 0.65 ? "end" : "start";
+        const fx = clamp(anch === "end" ? p.px - 12 : p.px + 12, anch === "end" ? PAD.left + w + 4 : PAD.left + 4, anch === "end" ? PAD.left + PW - 4 : PAD.left + PW - w - 4);
         const fy = clamp(p.py + 4.5, PAD.top + 16, PAD.top + PH - 6);
         chosen = { x: fx, y: fy, anchor: anch, box: makeBox(fx, fy, anch, w) };
       }
       labelPos[i] = { ...chosen, text: p.a.name };
       placedBoxes.push(chosen.box);
-    }
+    };
 
+    baseOrder.forEach((i, rankIdx) => placeOne(i, rankIdx, baseIdxs));
+    extraSelIdxs.forEach((i, k) => placeOne(i, baseOrder.length + k, labeledIdxs));
+
+    // Pass 1: leader lines for labeled points
     pts.forEach((p, i) => {
-      const isSel = p.a.slug === SP_STATE.algoId;
-      const col = spColor(p.a.sp_score);
       const lp = labelPos[i];
+      if (!lp) return;
       if (Math.hypot(lp.x - p.px, (lp.y - 4) - p.py) > 15) {
-        parts.push(`<line x1="${p.px.toFixed(1)}" y1="${p.py.toFixed(1)}" x2="${lp.x.toFixed(1)}" y2="${(lp.y - 4).toFixed(1)}" stroke="#cbd5e1" stroke-width="1"/>`);
+        parts.push(`<line x1="${p.px.toFixed(1)}" y1="${p.py.toFixed(1)}" x2="${lp.x.toFixed(1)}" y2="${(lp.y - 4).toFixed(1)}" stroke="${p.isSel ? "#475569" : "#cbd5e1"}" stroke-width="${p.isSel ? 1.3 : 1}" class="sp-hline" data-slug="${esc(p.a.slug)}"/>`);
       }
-      parts.push(`<circle cx="${p.px.toFixed(1)}" cy="${p.py.toFixed(1)}" r="${isSel ? 8.5 : 6}" fill="${col}" fill-opacity="0.9" stroke="${isSel ? "#111827" : "#ffffff"}" stroke-width="${isSel ? 2.4 : 1.3}" class="sp-hpt" data-slug="${esc(p.a.slug)}" style="cursor:pointer"/>`);
-    });
-    pts.forEach((p, i) => {
-      const isSel = p.a.slug === SP_STATE.algoId;
-      const lp = labelPos[i];
-      parts.push(`<text x="${lp.x.toFixed(1)}" y="${lp.y.toFixed(1)}" text-anchor="${lp.anchor}" font-size="${isSel ? 14.5 : 13.5}" font-weight="${isSel ? 750 : 600}" fill="${isSel ? "#111827" : "#374151"}" class="sp-hpt" data-slug="${esc(p.a.slug)}" style="cursor:pointer;paint-order:stroke;stroke:#ffffff;stroke-width:3.5px;stroke-linejoin:round">${esc(lp.text)}</text>`);
     });
 
-    parts.push(`<text x="${PAD.left + PW / 2}" y="${H - 8}" text-anchor="middle" font-size="15" font-weight="600" fill="#4b5563">相对基准倍率 ρ = v_algo / v_MinaCalc（对数刻度）</text>`);
-    parts.push(`<text transform="rotate(-90)" x="${-(PAD.top + PH / 2)}" y="19" text-anchor="middle" font-size="15" font-weight="600" fill="#4b5563">SP 计算速度得分 (0–100)</text>`);
+    // Pass 2: unlabeled background dots first, then representative dots, then selected dot
+    pts.filter(p => !p.showLbl).forEach(p => {
+      const col = spColor(p.a.sp_score);
+      parts.push(`<circle cx="${p.px.toFixed(1)}" cy="${p.py.toFixed(1)}" r="4.5" fill="${col}" fill-opacity="0.42" stroke="#ffffff" stroke-width="0.9" class="sp-hpt" data-slug="${esc(p.a.slug)}" style="cursor:pointer"/>`);
+    });
+    pts.filter(p => p.showLbl && !p.isSel).forEach(p => {
+      const col = spColor(p.a.sp_score);
+      parts.push(`<circle cx="${p.px.toFixed(1)}" cy="${p.py.toFixed(1)}" r="6.5" fill="${col}" fill-opacity="0.92" stroke="#ffffff" stroke-width="1.4" class="sp-hpt" data-slug="${esc(p.a.slug)}" style="cursor:pointer"/>`);
+    });
+    pts.filter(p => p.isSel).forEach(p => {
+      const col = spColor(p.a.sp_score);
+      parts.push(`<circle cx="${p.px.toFixed(1)}" cy="${p.py.toFixed(1)}" r="9" fill="${col}" fill-opacity="0.96" stroke="#111827" stroke-width="2.4" class="sp-hpt" data-slug="${esc(p.a.slug)}" style="cursor:pointer"/>`);
+    });
+    parts.push(`<circle id="sp-hill-pulse" class="hover-pulse-ring" cx="0" cy="0" r="6" stroke="#2563eb" style="display:none"/>`);
+
+    // Pass 3: labels on top (fixed font-size so selection never shifts layout)
+    pts.forEach((p, i) => {
+      const lp = labelPos[i];
+      if (!lp) return;
+      parts.push(`<text x="${lp.x.toFixed(1)}" y="${lp.y.toFixed(1)}" text-anchor="${lp.anchor}" font-size="13.5" font-weight="${p.isSel ? 750 : 550}" fill="${p.isSel ? "#0f172a" : "#374151"}" class="sp-hpt" data-slug="${esc(p.a.slug)}" style="cursor:pointer;paint-order:stroke;stroke:#ffffff;stroke-width:3.5px;stroke-linejoin:round">${esc(lp.text)}</text>`);
+    });
+
+    parts.push(`<text x="${PAD.left + PW / 2}" y="${H - 8}" text-anchor="middle" font-size="15" font-weight="600" fill="#4b5563">${_t("相对基准倍率 ρ = v_algo / v_MinaCalc（对数刻度）", "Relative Ratio ρ = v_algo / v_MinaCalc (log scale)")}</text>`);
+    parts.push(`<text transform="rotate(-90)" x="${-(PAD.top + PH / 2)}" y="20" text-anchor="middle" font-size="15" font-weight="600" fill="#4b5563">${_t("SP 计算速度得分 (0–100)", "SP Computation Speed Score (0–100)")}</text>`);
     parts.push(`</svg>`);
     wrap.innerHTML = parts.join("");
+
+    const pulseRing = wrap.querySelector("#sp-hill-pulse");
+    const setHillHover = (slug, on) => {
+      wrap.querySelectorAll(".sp-hpt.is-hover, .sp-hline.is-hover").forEach(n => n.classList.remove("is-hover"));
+      if (!on) {
+        if (pulseRing) pulseRing.style.display = "none";
+        return;
+      }
+      const p = pts.find(x => x.a.slug === slug);
+      wrap.querySelectorAll(`.sp-hpt[data-slug="${CSS.escape(slug)}"], .sp-hline[data-slug="${CSS.escape(slug)}"]`).forEach(n => n.classList.add("is-hover"));
+      if (pulseRing && p) {
+        pulseRing.setAttribute("cx", p.px.toFixed(1));
+        pulseRing.setAttribute("cy", p.py.toFixed(1));
+        pulseRing.setAttribute("r", p.isSel ? "9" : (p.showLbl ? "6.5" : "5"));
+        pulseRing.setAttribute("stroke", spColor(p.a.sp_score));
+        pulseRing.style.display = "";
+      }
+    };
 
     wrap.querySelectorAll(".sp-hpt").forEach(el => {
       const p = pts.find(x => x.a.slug === el.dataset.slug);
@@ -324,15 +405,20 @@
         renderSpAll();
       });
       el.addEventListener("mouseenter", evt => {
+        setHillHover(p.a.slug, true);
+        const rhoStr = `${p.er.derived ? "~" : ""}${p.er.ratio.toFixed(2)}x${p.er.derived ? "*" : ""}`;
         showSpTip(evt, `
           <div class="tt-name">${esc(p.a.name)}</div>
-          <div class="tt-sub">SP ${p.a.sp_score.toFixed(2)} 分 · ρ = ${p.a.baseline_ratio.toFixed(2)}x</div>
-          <div class="tt-row"><span>中位单位耗时</span><strong>${p.a.median_ms_per_s.toFixed(4)} ms/s</strong></div>
-          <div class="tt-row"><span>实时倍率</span><strong>${Math.round(p.a.realtime_factor).toLocaleString()}x</strong></div>
+          <div class="tt-sub">${_t(`SP ${p.a.sp_score.toFixed(2)} 分 · ρ = ${rhoStr}`, `SP ${p.a.sp_score.toFixed(2)} pts · ρ = ${rhoStr}`)}</div>
+          <div class="tt-row"><span>${_t("中位单位耗时", "Median Normalized Time")}</span><strong>${p.a.median_ms_per_s.toFixed(4)} ms/s</strong></div>
+          <div class="tt-row"><span>${_t("实时倍率", "Realtime Factor")}</span><strong>${Math.round(p.a.realtime_factor).toLocaleString()}x</strong></div>
         `);
       });
       el.addEventListener("mousemove", moveSpTip);
-      el.addEventListener("mouseleave", hideSpTip);
+      el.addEventListener("mouseleave", () => {
+        setHillHover(p.a.slug, false);
+        hideSpTip();
+      });
     });
   }
 
@@ -344,18 +430,20 @@
     const algo = getSpAlgo();
     if (!wrap || !algo || !SP_STATE.data) return;
 
-    if (titleEl) titleEl.textContent = `C. ${algo.name}：34 张段位探针耗时分布`;
-    if (badgeEl) badgeEl.textContent = algo.evaluated_count ? `${algo.evaluated_count} / 34 张 · 实时 ${Math.round(algo.realtime_factor || 0).toLocaleString()}x` : "未测";
+    if (titleEl) titleEl.textContent = _t(`C. ${algo.name}：34 张段位探针耗时分布`, `C. ${algo.name}: 34 Dan Course Probes Timing`);
+    if (badgeEl) badgeEl.textContent = algo.evaluated_count
+      ? _t(`${algo.evaluated_count} / 34 张 · 实时 ${Math.round(algo.realtime_factor || 0).toLocaleString()}x`, `${algo.evaluated_count} / 34 · RT ${Math.round(algo.realtime_factor || 0).toLocaleString()}x`)
+      : _t("未测", "N/A");
 
     if (detail) {
       detail.innerHTML = algo.evaluated_count
         ? `<div class="detail-grid">
-            <div class="detail-kv"><span>中位耗时：</span><strong>${algo.median_ms_per_s.toFixed(4)} ms/s</strong></div>
-            <div class="detail-kv"><span>平均耗时：</span><strong>${algo.avg_ms_per_s.toFixed(4)} ms/s</strong></div>
-            <div class="detail-kv"><span>P95 / 最慢谱面：</span><strong>${algo.p95_ms_per_s.toFixed(4)} / ${algo.max_ms_per_s.toFixed(4)} ms/s</strong></div>
-            <div class="detail-kv"><span>全量基准总耗时：</span><strong>${algo.duration_seconds !== null ? algo.duration_seconds.toFixed(1) + " s" : "—"}</strong></div>
+            <div class="detail-kv"><span>${_t("中位耗时：", "Median: ")}</span><strong>${algo.median_ms_per_s.toFixed(4)} ms/s</strong></div>
+            <div class="detail-kv"><span>${_t("平均耗时：", "Average: ")}</span><strong>${algo.avg_ms_per_s.toFixed(4)} ms/s</strong></div>
+            <div class="detail-kv"><span>${_t("P95 / 最慢谱面：", "P95 / Slowest: ")}</span><strong>${algo.p95_ms_per_s.toFixed(4)} / ${algo.max_ms_per_s.toFixed(4)} ms/s</strong></div>
+            <div class="detail-kv"><span>${_t("全量基准总耗时：", "Full Benchmark Time: ")}</span><strong>${algo.duration_seconds !== null ? algo.duration_seconds.toFixed(1) + " s" : "—"}</strong></div>
           </div>`
-        : `<div style="color:var(--muted)">${esc(algo.name)} 未运行 34 张段位计算速度探针。</div>`;
+        : `<div style="color:var(--muted)">${_t(`${esc(algo.name)} 未运行 34 张段位计算速度探针。`, `${esc(algo.name)} was not evaluated on the 34 Dan speed probes.`)}</div>`;
     }
 
     const samples = (algo.samples || []).filter(([pidx]) => {
@@ -366,14 +454,14 @@
 
     if (!samples.length) {
       const msg = algo.evaluated_count
-        ? `${algo.name} 共测得 ${algo.evaluated_count} 张探针（中位 ${algo.median_ms_per_s.toFixed(4)} ms/s，SP ${algo.sp_score?.toFixed(1)}），未附带逐谱面 CSV 明细`
-        : `${algo.name} 未评测 SP 计算速度探针`;
+        ? _t(`${algo.name} 共测得 ${algo.evaluated_count} 张探针（中位 ${algo.median_ms_per_s.toFixed(4)} ms/s，SP ${algo.sp_score?.toFixed(1)}），未附带逐谱面 CSV 明细`, `${algo.name} evaluated ${algo.evaluated_count} probes (median ${algo.median_ms_per_s.toFixed(4)} ms/s, SP ${algo.sp_score?.toFixed(1)}), without per-chart CSV breakdown`)
+        : _t(`${algo.name} 未评测 SP 计算速度探针`, `${algo.name} has no SP speed probe data`);
       wrap.innerHTML = `<div style="padding:90px 24px;text-align:center;color:var(--muted);font-size:15px;background:#fafaf8;border:1px dashed var(--border);border-radius:10px">${esc(msg)}</div>`;
       return;
     }
 
-    const W = 680, H = 415;
-    const PAD = { top: 28, right: 20, bottom: 52, left: 74 };
+    const W = 1240, H = 390;
+    const PAD = { top: 28, right: 28, bottom: 52, left: 76 };
     const PW = W - PAD.left - PAD.right;
     const PH = H - PAD.top - PAD.bottom;
 
@@ -416,7 +504,7 @@
     const medLineY = SP_STATE.probeY === "total_ms" ? null : sy(algo.median_ms_per_s);
     if (medLineY !== null && medLineY >= PAD.top && medLineY <= PAD.top + PH) {
       parts.push(`<line x1="${PAD.left}" y1="${medLineY.toFixed(1)}" x2="${PAD.left + PW}" y2="${medLineY.toFixed(1)}" stroke="#475569" stroke-width="1.2" stroke-dasharray="4 3"/>`);
-      parts.push(`<text x="${PAD.left + PW - 6}" y="${(medLineY - 6).toFixed(1)}" text-anchor="end" font-size="13" font-weight="650" fill="#334155">中位 ${algo.median_ms_per_s.toFixed(4)} ms/s</text>`);
+      parts.push(`<text x="${PAD.left + PW - 6}" y="${(medLineY - 6).toFixed(1)}" text-anchor="end" font-size="13" font-weight="650" fill="#334155">${_t("中位", "Median")} ${algo.median_ms_per_s.toFixed(4)} ms/s</text>`);
     }
 
     pts.forEach((p, idx) => {
@@ -425,8 +513,12 @@
       parts.push(`<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="6" fill="${col}" fill-opacity="0.82" stroke="#ffffff" stroke-width="1.2" class="sp-ppt" data-pidx="${idx}" style="cursor:pointer"/>`);
     });
 
-    const xLabel = SP_STATE.probeX === "notes" ? "谱面总音符数 Notes" : (SP_STATE.probeX === "nps" ? "平均音符密度 NPS" : "探针序号（0–33）");
-    const yLabel = SP_STATE.probeY === "total_ms" ? "谱面计算总耗时（ms）" : "单位耗时（ms/s 音频时长）";
+    const xLabel = SP_STATE.probeX === "notes"
+      ? _t("谱面总音符数 Notes", "Total Notes")
+      : (SP_STATE.probeX === "nps" ? _t("平均音符密度 NPS", "Average Density (NPS)") : _t("探针序号（0–33）", "Probe Index (0–33)"));
+    const yLabel = SP_STATE.probeY === "total_ms"
+      ? _t("谱面计算总耗时（ms）", "Total Chart Runtime (ms)")
+      : _t("单位耗时（ms/s 音频时长）", "Normalized Time (ms/s audio)");
     parts.push(`<text x="${PAD.left + PW / 2}" y="${H - 8}" text-anchor="middle" font-size="15" font-weight="600" fill="#4b5563">${xLabel}</text>`);
     parts.push(`<text transform="rotate(-90)" x="${-(PAD.top + PH / 2)}" y="19" text-anchor="middle" font-size="15" font-weight="600" fill="#4b5563">${yLabel}</text>`);
     parts.push(`</svg>`);
@@ -437,9 +529,9 @@
       el.addEventListener("mouseenter", evt => {
         showSpTip(evt, `
           <div class="tt-name">${esc(p.pr.short_name)}</div>
-          <div class="tt-sub">${esc(p.pr.group)} · ${p.pr.duration_s.toFixed(0)}s · ${p.pr.notes.toLocaleString()} 个音符（${p.pr.nps.toFixed(1)} NPS）</div>
-          <div class="tt-row"><span>单位耗时</span><strong>${p.msPerS.toFixed(4)} ms/s</strong></div>
-          <div class="tt-row"><span>谱面总耗时</span><strong>${p.totMs.toFixed(2)} ms</strong></div>
+          <div class="tt-sub">${esc(p.pr.group)} · ${p.pr.duration_s.toFixed(0)}s · ${p.pr.notes.toLocaleString()} ${_t("个音符", "notes")} (${p.pr.nps.toFixed(1)} NPS)</div>
+          <div class="tt-row"><span>${_t("单位耗时", "Normalized Time")}</span><strong>${p.msPerS.toFixed(4)} ms/s</strong></div>
+          <div class="tt-row"><span>${_t("谱面总耗时", "Total Runtime")}</span><strong>${p.totMs.toFixed(2)} ms</strong></div>
         `);
       });
       el.addEventListener("mousemove", moveSpTip);
@@ -510,17 +602,37 @@
       });
     }
 
+    document.querySelectorAll("#sp-hill-label-mode .toggle-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        SP_STATE.hillLabelMode = btn.dataset.mode || "rep";
+        document.querySelectorAll("#sp-hill-label-mode .toggle-btn").forEach(b => b.classList.toggle("active", b === btn));
+        renderSpHill();
+      });
+    });
+
     window.addEventListener("tab-reset", evt => {
       if (evt.detail?.tab !== "sp") return;
       SP_STATE.rankMetric = "ratio";
       SP_STATE.probeX = "notes";
       SP_STATE.probeY = "ms_per_s";
       SP_STATE.groupFilter = "all";
+      SP_STATE.hillLabelMode = "rep";
       if (rSel) rSel.value = "ratio";
       if (xSel) xSel.value = "notes";
       if (ySel) ySel.value = "ms_per_s";
       if (gSel) gSel.value = "all";
+      document.querySelectorAll("#sp-hill-label-mode .toggle-btn").forEach(b => b.classList.toggle("active", b.dataset.mode === "rep"));
       renderSpAll();
+    });
+
+    window.addEventListener("cab:lang-change", () => {
+      if (!SP_STATE.loaded) return;
+      renderSpAll();
+    });
+
+    window.addEventListener("cab:landscape-ready", () => {
+      if (!SP_STATE.loaded) return;
+      renderSpHill();
     });
 
     renderSpAll();
@@ -538,7 +650,7 @@
       const banner = document.getElementById("error-banner");
       if (banner) {
         banner.style.display = "block";
-        banner.textContent = `无法加载 sp_data.json（${err.message}）`;
+        banner.textContent = _t(`无法加载 sp_data.json（${err.message}）`, `Failed to load sp_data.json (${err.message})`);
       }
     } finally {
       SP_STATE.loading = false;

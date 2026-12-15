@@ -1,4 +1,7 @@
 (() => {
+  const _t = (zh, en) => window.CAB_I18N ? window.CAB_I18N.t(zh, en) : zh;
+  const _rate = (v, d = 2) => window.CAB_I18N ? window.CAB_I18N.fmtRate(v, d) : `${Number(v).toFixed(d)}倍速`;
+
   const PAT_META = {
     jack:     { label: "Jack",     short: "Jack",     color: "#c84b31" },
     tech:     { label: "Tech",     short: "Tech",     color: "#2563eb" },
@@ -141,7 +144,9 @@
     const cellW = PW / nBins;
 
     const scaleMax = metric === "mean_imp" ? 1.5 : (metric === "cliff_pct" ? 12 : 12);
-    const metricLbl = metric === "mean_imp" ? "平均脉冲" : (metric === "cliff_pct" ? "断崖占比 %" : "最大脉冲");
+    const metricLbl = metric === "mean_imp"
+      ? _t("平均脉冲", "Mean Impulse")
+      : (metric === "cliff_pct" ? _t("断崖占比 %", "Cliff Rate %") : _t("最大脉冲", "Max Impulse"));
 
     const parts = [];
     parts.push(`<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`);
@@ -152,15 +157,15 @@
       parts.push(`<line x1="${x.toFixed(1)}" y1="${PAD.top}" x2="${x.toFixed(1)}" y2="${PAD.top + PH}" stroke="#e7e4dc" stroke-width="0.8"/>`);
       parts.push(`<text x="${x.toFixed(1)}" y="${PAD.top + PH + 20}" text-anchor="middle" font-size="15" fill="#646a73">${r.toFixed(1)}</text>`);
     }
-    parts.push(`<text x="${PAD.left + PW / 2}" y="${H - 6}" text-anchor="middle" font-size="15.5" font-weight="600" fill="#4b5563">倍速槽（1.00倍速 → 2.00倍速，每格步长 0.02倍速）</text>`);
+    parts.push(`<text x="${PAD.left + PW / 2}" y="${H - 6}" text-anchor="middle" font-size="15.5" font-weight="600" fill="#4b5563">${_t("倍速槽（1.00倍速 → 2.00倍速，每格步长 0.02倍速）", "Rate Bins (1.00x → 2.00x, 0.02x step)")}</text>`);
 
     // Right column headers
     const rghX = PAD.left + PW + 16;
     const clfX = rghX + 124;
     const ctX = W - 10;
-    parts.push(`<text x="${rghX}" y="${PAD.top - 9}" font-size="14.5" font-weight="700" fill="#475569">斜率波动</text>`);
-    parts.push(`<text x="${clfX + 40}" y="${PAD.top - 9}" text-anchor="middle" font-size="14.5" font-weight="700" fill="#475569">断崖</text>`);
-    parts.push(`<text x="${ctX}" y="${PAD.top - 9}" text-anchor="end" font-size="14.5" font-weight="700" fill="#475569">CT 分</text>`);
+    parts.push(`<text x="${rghX}" y="${PAD.top - 9}" font-size="14.5" font-weight="700" fill="#475569">${_t("斜率波动", "Roughness")}</text>`);
+    parts.push(`<text x="${clfX + 40}" y="${PAD.top - 9}" text-anchor="middle" font-size="14.5" font-weight="700" fill="#475569">${_t("断崖", "Cliffs")}</text>`);
+    parts.push(`<text x="${ctX}" y="${PAD.top - 9}" text-anchor="end" font-size="14.5" font-weight="700" fill="#475569">${_t("CT 分", "CT")}</text>`);
 
     algos.forEach((a, rIdx) => {
       const y = PAD.top + rIdx * rowH;
@@ -194,7 +199,7 @@
       // Cliff count badge
       if (a.cliff_count > 0) {
         parts.push(`<rect x="${clfX}" y="${yc - 10}" width="80" height="20" rx="10" fill="#faf5ff" stroke="#d8b4fe" stroke-width="0.9"/>`);
-        parts.push(`<text x="${clfX + 40}" y="${yc + 5}" text-anchor="middle" font-size="14" font-weight="700" fill="#7e22ce">${a.cliff_count} 次</text>`);
+        parts.push(`<text x="${clfX + 40}" y="${yc + 5}" text-anchor="middle" font-size="14" font-weight="700" fill="#7e22ce">${_t(`${a.cliff_count} 次`, `${a.cliff_count}`)}</text>`);
       } else {
         parts.push(`<text x="${clfX + 40}" y="${yc + 5}" text-anchor="middle" font-size="14.5" font-weight="600" fill="#15803d">0</text>`);
       }
@@ -202,7 +207,10 @@
       parts.push(`<text x="${ctX}" y="${yc + 5}" text-anchor="end" font-size="15" font-weight="750" fill="${scoreColor(a.ct_score)}" class="ct-row-hit" data-algo="${esc(a.id)}" style="cursor:pointer">${a.ct_score.toFixed(1)}</text>`);
     });
 
-    for (const [capR, lbl] of [[1.25, "1.25倍速"], [1.50, "1.50倍速（Greek 上限）"]]) {
+    for (const [capR, lbl] of [
+      [1.25, _rate(1.25)],
+      [1.50, _t("1.50倍速（Greek 上限）", "1.50x (Greek Cap)")],
+    ]) {
       const cx = PAD.left + ((capR - 1.0) / 0.02) * cellW;
       parts.push(`<line x1="${cx.toFixed(1)}" y1="${PAD.top}" x2="${cx.toFixed(1)}" y2="${PAD.top + PH}" stroke="#334155" stroke-width="1.1" stroke-dasharray="4 3" pointer-events="none"/>`);
       parts.push(`<text x="${cx.toFixed(1)}" y="${PAD.top - 9}" text-anchor="middle" font-size="14" font-weight="650" fill="#475569">${lbl}</text>`);
@@ -213,14 +221,19 @@
     wrap.innerHTML = parts.join("");
 
     const cur = getAlgo();
-    document.getElementById("ct-matrix-badge").textContent =
-      `已选中 ${cur.name} · CT ${cur.ct_score.toFixed(2)} · ${cur.cliff_count} 次断崖 · 斜率波动 ${cur.mean_roughness.toFixed(3)}`;
+    document.getElementById("ct-matrix-badge").textContent = _t(
+      `已选中 ${cur.name} · CT ${cur.ct_score.toFixed(2)} · ${cur.cliff_count} 次断崖 · 斜率波动 ${cur.mean_roughness.toFixed(3)}`,
+      `Selected ${cur.name} · CT ${cur.ct_score.toFixed(2)} · ${cur.cliff_count} cliffs · Roughness ${cur.mean_roughness.toFixed(3)}`
+    );
     const sideStat = document.getElementById("side-stat-ct");
     if (sideStat) {
-      sideStat.innerHTML = `<div>已选：<strong>${esc(cur.name)}</strong></div><div>CT <strong>${cur.ct_score.toFixed(2)}</strong> · 断崖 <strong>${cur.cliff_count}</strong> 次</div><div>斜率波动 <strong>${cur.mean_roughness.toFixed(3)}</strong> · maxLip <strong>${cur.max_norm_lip.toFixed(1)}</strong></div>`;
+      sideStat.innerHTML = _t(
+        `<div>已选：<strong>${esc(cur.name)}</strong></div><div>CT <strong>${cur.ct_score.toFixed(2)}</strong> · 断崖 <strong>${cur.cliff_count}</strong> 次</div><div>斜率波动 <strong>${cur.mean_roughness.toFixed(3)}</strong> · maxLip <strong>${cur.max_norm_lip.toFixed(1)}</strong></div>`,
+        `<div>Selected: <strong>${esc(cur.name)}</strong></div><div>CT <strong>${cur.ct_score.toFixed(2)}</strong> · Cliffs: <strong>${cur.cliff_count}</strong></div><div>Roughness <strong>${cur.mean_roughness.toFixed(3)}</strong> · maxLip <strong>${cur.max_norm_lip.toFixed(1)}</strong></div>`
+      );
     }
     document.getElementById("ct-cb-matrix").innerHTML = colorbarHtml(
-      "0 平滑",
+      _t("0 平滑", "0 Smooth"),
       `≥${scaleMax} (${metricLbl})`,
       "linear-gradient(90deg, #f1f5f9 0%, #dbeafe 20%, #3b82f6 50%, #dc2626 80%, #7f1d1d 100%)"
     );
@@ -231,11 +244,11 @@
         const b = parseInt(el.dataset.bin, 10);
         const [r0, r1] = bins[b];
         showTip(evt, `
-          <div class="tt-name">${esc(a.name)} · [${r0.toFixed(2)}倍速, ${r1.toFixed(2)}倍速)</div>
-          <div class="tt-sub">CT ${a.ct_score.toFixed(2)} · 总断崖 ${a.cliff_count} 次 · 平均斜率波动 ${a.mean_roughness.toFixed(4)}</div>
-          <div class="tt-row"><span>槽内平均双边脉冲</span><strong>${a.bin_mean_imp[b].toFixed(3)}</strong></div>
-          <div class="tt-row"><span>触发断崖谱面占比</span><strong>${a.bin_cliff_pct[b].toFixed(1)}% (${a.bin_cliff_cnt[b]} 张)</strong></div>
-          <div class="tt-row"><span>槽内单张谱面最大脉冲</span><strong>${a.bin_max_imp[b].toFixed(2)}</strong></div>
+          <div class="tt-name">${esc(a.name)} · [${_rate(r0)}, ${_rate(r1)})</div>
+          <div class="tt-sub">${_t(`CT ${a.ct_score.toFixed(2)} · 总断崖 ${a.cliff_count} 次 · 平均斜率波动 ${a.mean_roughness.toFixed(4)}`, `CT ${a.ct_score.toFixed(2)} · ${a.cliff_count} cliffs · Roughness ${a.mean_roughness.toFixed(4)}`)}</div>
+          <div class="tt-row"><span>${_t("槽内平均双边脉冲", "Mean Bilateral Impulse")}</span><strong>${a.bin_mean_imp[b].toFixed(3)}</strong></div>
+          <div class="tt-row"><span>${_t("触发断崖谱面占比", "Charts Triggering Cliff")}</span><strong>${a.bin_cliff_pct[b].toFixed(1)}% (${_t(`${a.bin_cliff_cnt[b]} 张`, `${a.bin_cliff_cnt[b]}`)})</strong></div>
+          <div class="tt-row"><span>${_t("槽内单张谱面最大脉冲", "Max Single-Chart Impulse")}</span><strong>${a.bin_max_imp[b].toFixed(2)}</strong></div>
         `);
       });
       el.addEventListener("mousemove", moveTip);
@@ -331,8 +344,8 @@
     }
     const x150 = PAD.left + 25 * cellW;
     parts.push(`<line x1="${x150.toFixed(1)}" y1="${PAD.top}" x2="${x150.toFixed(1)}" y2="${PAD.top + PH}" stroke="#475569" stroke-width="1" stroke-dasharray="4 3"/>`);
-    parts.push(`<text x="${x150.toFixed(1)}" y="${PAD.top - 9}" text-anchor="middle" font-size="14.5" fill="#475569">1.50倍速（Greek 协议上限）</text>`);
-    parts.push(`<text x="${PAD.left + PW / 2}" y="${H - 6}" text-anchor="middle" font-size="15.5" font-weight="600" fill="#4b5563">倍速（1.00倍速 → 2.00倍速）</text>`);
+    parts.push(`<text x="${x150.toFixed(1)}" y="${PAD.top - 9}" text-anchor="middle" font-size="14.5" fill="#475569">${_t("1.50倍速（Greek 协议上限）", "1.50x (Greek Cap)")}</text>`);
+    parts.push(`<text x="${PAD.left + PW / 2}" y="${H - 6}" text-anchor="middle" font-size="15.5" font-weight="600" fill="#4b5563">${_t("倍速（1.00倍速 → 2.00倍速）", "Rate (1.00x → 2.00x)")}</text>`);
 
     for (let pos = 0; pos < indices.length; pos++) {
       const cIdx = indices[pos];
@@ -344,11 +357,11 @@
     const wrap = document.getElementById("ct-chart-phase");
     wrap.innerHTML = parts.join("");
 
-    document.getElementById("ct-phase-title").textContent = `B. ${algo.name}：倍速 × 探针谱面 断崖相图`;
-    document.getElementById("ct-phase-badge").textContent = `断崖 ${algo.cliff_count} 次 · 平均斜率波动 ${algo.mean_roughness.toFixed(3)}`;
+    document.getElementById("ct-phase-title").textContent = _t(`B. ${algo.name}：倍速 × 探针谱面 断崖相图`, `B. ${algo.name}: Rate × Probe Charts Cliff Phase Map`);
+    document.getElementById("ct-phase-badge").textContent = _t(`断崖 ${algo.cliff_count} 次 · 平均斜率波动 ${algo.mean_roughness.toFixed(3)}`, `${algo.cliff_count} cliffs · Roughness ${algo.mean_roughness.toFixed(3)}`);
     document.getElementById("ct-cb-phase").innerHTML = colorbarHtml(
-      "0 平滑",
-      "斜率波动(琥珀) / 蓝(+Δ) / 红(-Δ)",
+      _t("0 平滑", "0 Smooth"),
+      _t("斜率波动(琥珀) / 蓝(+Δ) / 红(-Δ)", "Roughness (Amber) / Blue (+Δ) / Red (−Δ)"),
       "linear-gradient(90deg, #f1f5f9 0%, #fef3c7 30%, #f59e0b 55%, #2563eb 80%, #dc2626 100%)"
     );
 
@@ -365,15 +378,15 @@
         const cj = algo.cliff_sparse[String(cIdx)]?.[String(b)];
         const pm = PAT_META[ch.pattern] || PAT_META.Unsigned;
         const stateStr = !impArr
-          ? "未评测"
+          ? _t("未评测", "Not evaluated")
           : v < 0
-            ? `超出协议上限（≤ ${ch.rate_max.toFixed(2)}倍速）`
-            : `${(v / 100).toFixed(2)}${cj !== undefined ? ` · 触发断崖（${cj >= 0 ? "+" : ""}${(cj / 10).toFixed(1)}%）` : ""}`;
+            ? _t(`超出协议上限（≤ ${_rate(ch.rate_max)}）`, `Beyond protocol cap (≤ ${_rate(ch.rate_max)})`)
+            : `${(v / 100).toFixed(2)}${cj !== undefined ? _t(` · 触发断崖（${cj >= 0 ? "+" : ""}${(cj / 10).toFixed(1)}%）`, ` · Cliff (${cj >= 0 ? "+" : ""}${(cj / 10).toFixed(1)}%)`) : ""}`;
         showTip(evt, `
           <div class="tt-name">${esc(ch.name)}</div>
-          <div class="tt-sub"><span style="color:${pm.color};font-weight:700">${pm.label}</span> · ND ${ch.expected.toFixed(1)} · 谱面斜率波动 ${algo.map_roughness[cIdx]?.toFixed(3) ?? "—"}</div>
-          <div class="tt-row"><span>当前倍速槽</span><strong>[${r0.toFixed(2)}倍速, ${r1.toFixed(2)}倍速)</strong></div>
-          <div class="tt-row"><span>局部脉冲 / 断崖</span><strong>${stateStr}</strong></div>
+          <div class="tt-sub"><span style="color:${pm.color};font-weight:700">${pm.label}</span> · ND ${ch.expected.toFixed(1)} · ${_t("谱面斜率波动", "Chart Roughness")} ${algo.map_roughness[cIdx]?.toFixed(3) ?? "—"}</div>
+          <div class="tt-row"><span>${_t("当前倍速槽", "Rate Bin")}</span><strong>[${_rate(r0)}, ${_rate(r1)})</strong></div>
+          <div class="tt-row"><span>${_t("局部脉冲 / 断崖", "Local Impulse / Cliff")}</span><strong>${stateStr}</strong></div>
         `);
       });
       el.addEventListener("mouseleave", hideTip);
@@ -401,7 +414,7 @@
     }
 
     if (cliffChips.length > 0) {
-      box.innerHTML = `<span style="font-size:14.5px;color:var(--muted);font-weight:600;align-self:center">最剧烈断崖：</span>` +
+      box.innerHTML = `<span style="font-size:14.5px;color:var(--muted);font-weight:600;align-self:center">${_t("最剧烈断崖：", "Sharpest cliffs: ")}</span>` +
         cliffChips.map(ev => {
           const jCol = ev.jump_pct >= 0 ? "#2563eb" : "#dc2626";
           const tagCol = ev.idx === CT_STATE.chartIdx ? (ev.jump_pct >= 0 ? "#93c5fd" : "#fca5a5") : jCol;
@@ -414,10 +427,10 @@
         }).join("");
     } else {
       const roughPicks = (algo.top_rough || []).filter(x => allowed.has(x.idx)).slice(0, 4);
-      box.innerHTML = `<span style="font-size:14.5px;color:#15803d;font-weight:650;align-self:center">0 断崖 · 波动最大抽样：</span>` +
+      box.innerHTML = `<span style="font-size:14.5px;color:#15803d;font-weight:650;align-self:center">${_t("0 断崖 · 波动最大抽样：", "0 cliffs · Roughest samples: ")}</span>` +
         roughPicks.map(x => `
           <button class="ain-chip ${x.idx === CT_STATE.chartIdx ? "active" : ""}" data-cidx="${x.idx}">
-            ${esc(x.name.length > 18 ? x.name.slice(0, 18) + "…" : x.name)} · 波动 ${x.rough.toFixed(3)}
+            ${esc(x.name.length > 18 ? x.name.slice(0, 18) + "…" : x.name)} · ${_t("波动", "Rough")} ${x.rough.toFixed(3)}
           </button>
         `).join("");
     }
@@ -443,14 +456,14 @@
     try {
       bundle = await ensureCurveAndSteps(algo.id);
     } catch (err) {
-      wrap.innerHTML = `<div style="padding:24px;color:#b91c1c">加载脉冲明细失败：${esc(err.message)}</div>`;
+      wrap.innerHTML = `<div style="padding:24px;color:#b91c1c">${_t("加载脉冲明细失败：", "Failed to load impulse details: ")}${esc(err.message)}</div>`;
       return;
     }
 
     const cEntry = bundle.curves[String(cIdx)];
     const sEntry = bundle.steps[String(cIdx)];
     if (!cEntry || !sEntry) {
-      wrap.innerHTML = `<div style="padding:24px;color:var(--muted)">未找到该谱面的脉冲数据。</div>`;
+      wrap.innerHTML = `<div style="padding:24px;color:var(--muted)">${_t("未找到该谱面的脉冲数据。", "No impulse data found for this chart.")}</div>`;
       detailBox.innerHTML = "";
       return;
     }
@@ -493,8 +506,8 @@
     parts.push(`<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`);
 
     // Titles above panels
-    parts.push(`<text x="${PAD.left}" y="18" font-size="14.5" font-weight="700" fill="#374151">上：${canNorm ? "相对 1.00倍速倍率 D(r)/D(1.0)" : "原始难度读数 D(r)"}（竖带标出触发断崖步间）</text>`);
-    parts.push(`<text x="${PAD.left}" y="236" font-size="14.5" font-weight="700" fill="#374151">下：标准化斜率 g_norm vs 左右邻域包络 [lo, hi]（刺出灰带触发断崖）</text>`);
+    parts.push(`<text x="${PAD.left}" y="18" font-size="14.5" font-weight="700" fill="#374151">${_t(`上：${canNorm ? "相对 1.00倍速倍率 D(r)/D(1.0)" : "原始难度读数 D(r)"}（竖带标出触发断崖步间）`, `Top: ${canNorm ? "Normalized Ratio D(r)/D(1.0x)" : "Raw Rating D(r)"} (shaded bands = cliff steps)`)}</text>`);
+    parts.push(`<text x="${PAD.left}" y="236" font-size="14.5" font-weight="700" fill="#374151">${_t("下：标准化斜率 g_norm vs 左右邻域包络 [lo, hi]（刺出灰带触发断崖）", "Bottom: Normalized Slope g_norm vs Neighbor Envelope [lo, hi] (spikes = cliffs)")}</text>`);
 
     parts.push(`<rect x="${PAD.left}" y="${T_TOP}" width="${PW}" height="${T_H}" fill="#ffffff" stroke="#d4d0c7" stroke-width="1"/>`);
     parts.push(`<rect x="${PAD.left}" y="${B_TOP}" width="${PW}" height="${B_H}" fill="#ffffff" stroke="#d4d0c7" stroke-width="1"/>`);
@@ -568,12 +581,12 @@
       parts.push(`<circle cx="${px.toFixed(1)}" cy="${yTip.toFixed(1)}" r="${isClf ? 4.1 : 2.3}" fill="${col}" stroke="#ffffff" stroke-width="0.9" class="ct-snode" data-i="${idx}" style="cursor:pointer"/>`);
     });
 
-    parts.push(`<text x="${PAD.left + PW / 2}" y="${H - 8}" text-anchor="middle" font-size="15.5" font-weight="600" fill="#4b5563">倍速（1.00倍速 → ${xMax.toFixed(2)}倍速）</text>`);
+    parts.push(`<text x="${PAD.left + PW / 2}" y="${H - 8}" text-anchor="middle" font-size="15.5" font-weight="600" fill="#4b5563">${_t(`倍速（1.00倍速 → ${_rate(xMax)}）`, `Rate (1.00x → ${_rate(xMax)})`)}</text>`);
     parts.push(`</svg>`);
 
     wrap.innerHTML = parts.join("");
     document.getElementById("ct-curve-title").textContent = `C. ${ch.name}`;
-    document.getElementById("ct-curve-badge").textContent = `断崖 ${sEntry.cliffs} 次 · 斜率波动 ${sEntry.rough.toFixed(3)}`;
+    document.getElementById("ct-curve-badge").textContent = _t(`断崖 ${sEntry.cliffs} 次 · 斜率波动 ${sEntry.rough.toFixed(3)}`, `${sEntry.cliffs} cliffs · Roughness ${sEntry.rough.toFixed(3)}`);
 
     wrap.querySelectorAll(".ct-snode").forEach(el => {
       el.addEventListener("mouseenter", evt => {
@@ -582,12 +595,12 @@
         const r0 = evalR[idx], r1 = evalR[idx + 1];
         const d0 = evalD[idx], d1 = evalD[idx + 1];
         showTip(evt, `
-          <div class="tt-name">${esc(algo.name)} · ${r0?.toFixed(2)}倍速 → ${r1?.toFixed(2)}倍速</div>
-          <div class="tt-sub">${st[5] ? "触发 CT 断崖孤立脉冲" : "常规步进区间"}</div>
-          <div class="tt-row"><span>读数变化 D(r)</span><strong>${d0?.toFixed(3)} → ${d1?.toFixed(3)} (${st[6] >= 0 ? "+" : ""}${st[6].toFixed(2)}%)</strong></div>
-          <div class="tt-row"><span>无量纲斜率 g_norm</span><strong>${st[1].toFixed(3)}</strong></div>
-          <div class="tt-row"><span>邻域斜率包络 [lo, hi]</span><strong>[${st[2].toFixed(2)}, ${st[3].toFixed(2)}]</strong></div>
-          <div class="tt-row"><span>冲出邻域脉冲 Impulse</span><strong>${st[4].toFixed(3)}</strong></div>
+          <div class="tt-name">${esc(algo.name)} · ${_rate(r0)} → ${_rate(r1)}</div>
+          <div class="tt-sub">${st[5] ? _t("触发 CT 断崖孤立脉冲", "Triggered CT Cliff Impulse") : _t("常规步进区间", "Normal Step")}</div>
+          <div class="tt-row"><span>${_t("读数变化 D(r)", "Rating Change D(r)")}</span><strong>${d0?.toFixed(3)} → ${d1?.toFixed(3)} (${st[6] >= 0 ? "+" : ""}${st[6].toFixed(2)}%)</strong></div>
+          <div class="tt-row"><span>${_t("无量纲斜率 g_norm", "Normalized Slope g_norm")}</span><strong>${st[1].toFixed(3)}</strong></div>
+          <div class="tt-row"><span>${_t("邻域斜率包络 [lo, hi]", "Neighbor Envelope [lo, hi]")}</span><strong>[${st[2].toFixed(2)}, ${st[3].toFixed(2)}]</strong></div>
+          <div class="tt-row"><span>${_t("冲出邻域脉冲 Impulse", "Out-of-Envelope Impulse")}</span><strong>${st[4].toFixed(3)}</strong></div>
         `);
       });
       el.addEventListener("mousemove", moveTip);
@@ -596,24 +609,24 @@
 
     const pm = PAT_META[ch.pattern] || PAT_META.Unsigned;
     const structStr = ch.span !== null
-      ? `span ${ch.span.toFixed(3)} · 熵 H ${ch.entropy.toFixed(3)} bit · 相对密度 ${ch.rel_density.toFixed(3)}x`
-      : `非 RC 主池探针 (ND ${ch.expected.toFixed(1)})`;
+      ? _t(`span ${ch.span.toFixed(3)} · 熵 H ${ch.entropy.toFixed(3)} bit · 相对密度 ${ch.rel_density.toFixed(3)}x`, `span ${ch.span.toFixed(3)} · H ${ch.entropy.toFixed(3)} bit · rel. density ${ch.rel_density.toFixed(3)}x`)
+      : _t(`非 RC 主池探针 (ND ${ch.expected.toFixed(1)})`, `Non-RC probe (ND ${ch.expected.toFixed(1)})`);
 
     const worstStep = [...steps].sort((a, b) => Math.abs(b[6]) - Math.abs(a[6]))[0];
     const wIdx = worstStep ? steps.indexOf(worstStep) : -1;
     const wStr = worstStep && wIdx >= 0
-      ? `${evalR[wIdx].toFixed(2)}→${evalR[wIdx + 1].toFixed(2)}倍速 (${worstStep[6] >= 0 ? "+" : ""}${worstStep[6].toFixed(1)}%)`
+      ? `${evalR[wIdx].toFixed(2)}→${_rate(evalR[wIdx + 1])} (${worstStep[6] >= 0 ? "+" : ""}${worstStep[6].toFixed(1)}%)`
       : "—";
 
     detailBox.innerHTML = `
       <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;align-items:center">
-        <div><strong style="color:${pm.color}">${pm.label}</strong> · ${esc(ch.sub_pattern)} · 真值 ND <strong>${ch.expected.toFixed(1)}</strong> · 上限 <strong>${ch.rate_max.toFixed(2)}倍速</strong></div>
+        <div><strong style="color:${pm.color}">${pm.label}</strong> · ${esc(ch.sub_pattern)} · ${_t("真值 ND", "Truth ND")} <strong>${ch.expected.toFixed(1)}</strong> · ${_t("上限", "Cap")} <strong>${_rate(ch.rate_max)}</strong></div>
         <div style="font-size:14.5px;color:var(--muted)">${structStr}</div>
       </div>
       <div class="detail-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-top:8px">
-        <div class="detail-kv"><span>谱面斜率波动：</span><strong>${sEntry.rough.toFixed(3)}</strong></div>
-        <div class="detail-kv"><span>最大无量纲斜率：</span><strong>${sEntry.max_lip.toFixed(2)}</strong></div>
-        <div class="detail-kv"><span>最大单步跳变：</span><strong style="color:${sEntry.cliffs > 0 ? "#2563eb" : "#15803d"}">${wStr}</strong></div>
+        <div class="detail-kv"><span>${_t("谱面斜率波动：", "Chart Roughness: ")}</span><strong>${sEntry.rough.toFixed(3)}</strong></div>
+        <div class="detail-kv"><span>${_t("最大无量纲斜率：", "Max Norm. Slope: ")}</span><strong>${sEntry.max_lip.toFixed(2)}</strong></div>
+        <div class="detail-kv"><span>${_t("最大单步跳变：", "Largest Step Jump: ")}</span><strong style="color:${sEntry.cliffs > 0 ? "#2563eb" : "#15803d"}">${wStr}</strong></div>
       </div>
     `;
   }
@@ -651,7 +664,7 @@
     for (const a of sortedAlgos()) {
       const o = document.createElement("option");
       o.value = a.id;
-      o.textContent = `${a.name}（CT ${a.ct_score.toFixed(1)} / ${a.cliff_count} 次断崖）`;
+      o.textContent = _t(`${a.name}（CT ${a.ct_score.toFixed(1)} / ${a.cliff_count} 次断崖）`, `${a.name} (CT ${a.ct_score.toFixed(1)} / ${a.cliff_count} cliffs)`);
       sel.appendChild(o);
     }
     sel.value = CT_STATE.algoId;
@@ -677,13 +690,20 @@
     patBox.innerHTML = "";
     const counts = { all: CT_STATE.charts.length };
     for (const c of CT_STATE.charts) counts[c.pattern] = (counts[c.pattern] || 0) + 1;
+    function refreshCtPatButtons() {
+      patBox.querySelectorAll(".pat-btn").forEach(b => {
+        const pk = b.dataset.pat;
+        const meta = PAT_META[pk];
+        b.innerHTML = `${meta ? `<span class="pat-dot" style="background:${meta.color}"></span>` : ""}${pk === "all" ? _t("全部", "All") : meta.short} (${counts[pk]})`;
+      });
+    }
     for (const pk of ["all", "jack", "tech", "speed", "stamina", "Unsigned"]) {
       if (!counts[pk]) continue;
       const btn = document.createElement("button");
       const meta = PAT_META[pk];
       btn.className = "pat-btn" + (pk === CT_STATE.patFilter ? "" : " off");
       btn.dataset.pat = pk;
-      btn.innerHTML = `${meta ? `<span class="pat-dot" style="background:${meta.color}"></span>` : ""}${pk === "all" ? "全部" : meta.short} (${counts[pk]})`;
+      btn.innerHTML = `${meta ? `<span class="pat-dot" style="background:${meta.color}"></span>` : ""}${pk === "all" ? _t("全部", "All") : meta.short} (${counts[pk]})`;
       btn.addEventListener("click", () => {
         CT_STATE.patFilter = pk;
         patBox.querySelectorAll(".pat-btn").forEach(b => b.classList.toggle("off", b.dataset.pat !== pk));
@@ -693,6 +713,14 @@
       });
       patBox.appendChild(btn);
     }
+
+    window.addEventListener("cab:lang-change", () => {
+      if (!CT_STATE.loaded) return;
+      refreshCtPatButtons();
+      renderMatrix();
+      renderPhaseHeatmap();
+      renderImpulseChart();
+    });
 
     window.addEventListener("tab-reset", evt => {
       if (evt.detail?.tab !== "ct") return;
@@ -726,11 +754,11 @@
       const [ctData, ainData] = await Promise.all([rCt.json(), rAin.json()]);
       initCtUI(ctData, ainData);
     } catch (err) {
-      const banner = document.getElementById("error-banner");
-      if (banner) {
-        banner.style.display = "block";
-        banner.textContent = `无法加载 CT 数据（${err.message}）`;
-      }
+        const banner = document.getElementById("error-banner");
+        if (banner) {
+          banner.style.display = "block";
+          banner.textContent = _t(`无法加载 CT 数据（${err.message}）`, `Failed to load CT data (${err.message})`);
+        }
     } finally {
       CT_STATE.loading = false;
     }

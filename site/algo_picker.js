@@ -90,14 +90,17 @@
     },
   ];
 
+  const _t = (zh, en) => window.CAB_I18N ? window.CAB_I18N.t(zh, en) : zh;
+  const _ver = d => window.CAB_I18N ? window.CAB_I18N.versionDetailLabel(d) : d;
+
   const TAB_META = {
-    leaderboard: { eyebrow: "LEADERBOARD & OVERVIEW", scoreLabel: "CAB 总分" },
-    acc:  { eyebrow: "GROUND-TRUTH ACCURACY", scoreLabel: "ACC 得分" },
-    ain:  { eyebrow: "ANTI-RATE-INVERSION", scoreLabel: "AIN 得分" },
-    asln: { eyebrow: "ANTI-SHORT LN", scoreLabel: "ASLN 得分" },
-    ct:   { eyebrow: "CONTINUITY", scoreLabel: "CT 得分" },
-    sp:   { eyebrow: "COMPUTATION SPEED", scoreLabel: "SP 得分" },
-    aj:   { eyebrow: "ANTI-JITTER", scoreLabel: "AJ 得分" },
+    leaderboard: { eyebrow: "LEADERBOARD & OVERVIEW" },
+    acc:  { eyebrow: "GROUND-TRUTH ACCURACY" },
+    ain:  { eyebrow: "ANTI-RATE-INVERSION" },
+    asln: { eyebrow: "ANTI-SHORT LN" },
+    ct:   { eyebrow: "CONTINUITY" },
+    sp:   { eyebrow: "COMPUTATION SPEED" },
+    aj:   { eyebrow: "ANTI-JITTER" },
   };
 
   function toSlug(id) {
@@ -135,20 +138,36 @@
     return rec.total;
   }
 
+  function getFamilyMaxTotal(fam) {
+    let best = -Infinity;
+    for (const slug of fam.algos) {
+      const t = PICKER_STATE.bySlug[slug]?.total;
+      if (t !== null && t !== undefined && t > best) best = t;
+    }
+    return best;
+  }
+
+  function getOrderedFamilies() {
+    return FAMILIES
+      .map((fam, idx) => ({ fam, idx, maxTotal: getFamilyMaxTotal(fam) }))
+      .sort((a, b) => (b.maxTotal - a.maxTotal) || (a.idx - b.idx))
+      .map(x => x.fam);
+  }
+
   function renderTree() {
     const wrap = document.getElementById("algo-tree");
     if (!wrap || !Object.keys(PICKER_STATE.bySlug).length) return;
 
     const totalN = Object.keys(PICKER_STATE.bySlug).length;
     const subTree = document.getElementById("tree-sub-count");
-    if (subTree) subTree.textContent = `${totalN} 个模型`;
+    if (subTree) subTree.textContent = _t(`${totalN} 个模型`, `${totalN} models`);
 
     const allCollapsed = FAMILIES.every(f => PICKER_STATE.collapsed.has(f.id));
     const bulkBtn = document.getElementById("algo-bulk-toggle");
-    if (bulkBtn) bulkBtn.textContent = allCollapsed ? "全部展开" : "全部收起";
+    if (bulkBtn) bulkBtn.textContent = allCollapsed ? _t("全部展开", "Expand all") : _t("全部收起", "Collapse all");
 
     const parts = [];
-    for (const fam of FAMILIES) {
+    for (const fam of getOrderedFamilies()) {
       const items = fam.algos.filter(s => PICKER_STATE.bySlug[s]);
       if (!items.length) continue;
       const isCol = PICKER_STATE.collapsed.has(fam.id);
@@ -170,8 +189,9 @@
           const scTxt = sc !== null && sc !== undefined ? sc.toFixed(1) : (rec.total !== null ? rec.total.toFixed(1) : "—");
           const isSel = slug === PICKER_STATE.selectedSlug;
           const showBase = rec.base_name || rec.name;
+          const verTip = rec.version_detail ? " · " + esc(_ver(rec.version_detail)) : "";
           parts.push(
-            `<button class="aitem ${isSel ? "active" : ""}" data-slug="${esc(slug)}" title="${esc(rec.name)}${rec.version_detail ? " · " + esc(rec.version_detail) : ""}">` +
+            `<button class="aitem ${isSel ? "active" : ""}" data-slug="${esc(slug)}" title="${esc(rec.name)}${verTip}">` +
               `<span class="aitem-rank">${String(rank).padStart(2, "0")}</span>` +
               `<span class="aitem-name"><span class="aitem-title">${esc(showBase)}</span></span>` +
               `<span class="aitem-score">${scTxt}</span>` +
@@ -225,50 +245,53 @@
     const heroName = rec.base_name || rec.name;
     const heroIco = rec.icon ? `<img class="algo-ico algo-ico-lg" src="${esc(rec.icon)}" alt="">` : "";
     nameEl.innerHTML = `${heroIco}<span>${esc(heroName)}</span>`;
-    const verMeta = rec.version_detail ? ` · ${rec.version_detail}` : "";
-    subEl.textContent = `${fam.name}${verMeta} · 总榜第 ${rank} 名 / ${totalN} · 校准 RMSE ${rec.rmse?.toFixed(3) ?? "—"}`;
+    const verMeta = rec.version_detail ? ` · ${_ver(rec.version_detail)}` : "";
+    subEl.textContent = _t(
+      `${fam.name}${verMeta} · 总榜第 ${rank} 名 / ${totalN} · 校准 RMSE ${rec.rmse?.toFixed(3) ?? "—"}`,
+      `${fam.name}${verMeta} · Rank #${rank} / ${totalN} · Calib. RMSE ${rec.rmse?.toFixed(3) ?? "—"}`
+    );
 
-    let dimLabel = "ACC 基准分";
+    let dimLabel = _t("ACC 基准分", "ACC Score");
     let dimVal = rec.acc !== null && rec.acc !== undefined ? rec.acc.toFixed(1) : "—";
-    let thirdLabel = rec.isacc !== null && rec.isacc !== undefined ? "范围内 ISACC" : "覆盖 RC 谱面";
+    let thirdLabel = rec.isacc !== null && rec.isacc !== undefined ? _t("范围内 ISACC", "In-Scope ISACC") : _t("覆盖 RC 谱面", "RC Charts");
     let thirdVal = rec.isacc !== null && rec.isacc !== undefined ? rec.isacc.toFixed(1) : `${Object.keys(rec.preds || {}).length}`;
 
     if (PICKER_STATE.tab === "acc") {
-      thirdLabel = "覆盖 RC 谱面";
+      thirdLabel = _t("覆盖 RC 谱面", "RC Charts");
       thirdVal = `${Object.keys(rec.preds || {}).length}`;
     } else if (PICKER_STATE.tab === "ain") {
-      dimLabel = "AIN 得分";
+      dimLabel = _t("AIN 得分", "AIN Score");
       dimVal = (ex.ain ?? rec.ain)?.toFixed(1) ?? "—";
-      thirdLabel = "倒吸谱面数";
-      thirdVal = ex.ain_inv !== undefined ? `${ex.ain_inv} 张` : "—";
+      thirdLabel = _t("倒吸谱面数", "Inverted Charts");
+      thirdVal = ex.ain_inv !== undefined ? _t(`${ex.ain_inv} 张`, `${ex.ain_inv}`) : "—";
     } else if (PICKER_STATE.tab === "asln") {
-      dimLabel = "ASLN 得分";
+      dimLabel = _t("ASLN 得分", "ASLN Score");
       dimVal = (ex.asln ?? rec.asln)?.toFixed(1) ?? "—";
-      thirdLabel = "40–145ms 断崖";
-      thirdVal = ex.asln_cliffs !== undefined ? `${ex.asln_cliffs} 处` : "—";
+      thirdLabel = _t("40–145ms 断崖", "40–145ms Cliffs");
+      thirdVal = ex.asln_cliffs !== undefined ? _t(`${ex.asln_cliffs} 处`, `${ex.asln_cliffs}`) : "—";
     } else if (PICKER_STATE.tab === "sp") {
-      dimLabel = "SP 速度分";
+      dimLabel = _t("SP 速度分", "SP Score");
       dimVal = (ex.sp ?? rec.sp)?.toFixed(1) ?? "—";
-      thirdLabel = "中位耗时";
+      thirdLabel = _t("中位耗时", "Median Time");
       const med = ex.sp_med ?? rec.speed_ms;
       thirdVal = med !== null && med !== undefined ? `${med.toFixed(3)} ms/s` : "—";
     } else if (PICKER_STATE.tab === "aj") {
-      dimLabel = "AJ 得分";
+      dimLabel = _t("AJ 得分", "AJ Score");
       dimVal = (ex.aj ?? rec.aj)?.toFixed(1) ?? "—";
-      thirdLabel = "排列敏感度";
+      thirdLabel = _t("排列敏感度", "Arr. Sensitivity");
       thirdVal = ex.aj_arr !== null && ex.aj_arr !== undefined ? `${ex.aj_arr.toFixed(1)}%` : "—";
     } else if (PICKER_STATE.tab === "ct") {
-      dimLabel = "CT 得分";
+      dimLabel = _t("CT 得分", "CT Score");
       dimVal = (ex.ct ?? rec.ct)?.toFixed(1) ?? "—";
-      thirdLabel = "断崖次数";
-      thirdVal = ex.ct_cliffs !== undefined ? `${ex.ct_cliffs} 次` : "—";
+      thirdLabel = _t("断崖次数", "Cliffs");
+      thirdVal = ex.ct_cliffs !== undefined ? _t(`${ex.ct_cliffs} 次`, `${ex.ct_cliffs}`) : "—";
     }
 
     const totVal = rec.total !== null && rec.total !== undefined ? rec.total.toFixed(1) : "—";
     kpiBox.innerHTML = `
       <div class="kpi-item">
         <div class="kpi-num ${rank === 1 ? "top1" : ""}">${totVal}</div>
-        <div class="kpi-lbl">CAB 总分 · #${rank}</div>
+        <div class="kpi-lbl">${_t("CAB 总分", "CAB Total")} · #${rank}</div>
       </div>
       <div class="kpi-item">
         <div class="kpi-num">${dimVal}</div>
@@ -324,6 +347,7 @@
     }
     renderTree();
     renderHero();
+    window.dispatchEvent(new CustomEvent("cab:landscape-ready"));
   }
 
   function registerExtra(kind, algos) {
@@ -350,11 +374,31 @@
     renderHero();
   }
 
+  function getFamilyBestSlugs() {
+    const out = new Set();
+    for (const fam of FAMILIES) {
+      let bestSlug = null;
+      let bestTot = -Infinity;
+      for (const slug of fam.algos) {
+        const rec = PICKER_STATE.bySlug[slug];
+        if (!rec) continue;
+        const t = rec.total ?? -Infinity;
+        if (bestSlug === null || t > bestTot) {
+          bestTot = t;
+          bestSlug = slug;
+        }
+      }
+      if (bestSlug) out.add(bestSlug);
+    }
+    return out;
+  }
+
   window.CAB_PICKER = {
     registerLandscapeData,
     registerExtra,
     selectAlgo,
     getSlug: () => PICKER_STATE.selectedSlug,
+    getFamilyBestSlugs,
   };
 
   window.addEventListener("tab-activated", evt => {
@@ -365,6 +409,11 @@
       renderTree();
       renderHero();
     }
+  });
+
+  window.addEventListener("cab:lang-change", () => {
+    renderTree();
+    renderHero();
   });
 
   window.addEventListener("DOMContentLoaded", () => {
