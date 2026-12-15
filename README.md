@@ -61,7 +61,7 @@ pip install -e .
 ./cab_run.sh run --algorithm myalgo --mode standard --output-dir results_myalgo_standard
 ```
 
-`quick` 为分层抽样的开发模式（数十秒）；`standard` 为正式模式，ACC 使用全量 **1735 张**谱面，扰动测试使用均匀分层的标准探针清单，SP 单独使用 **34 张**段位探针。协议完整说明、注册表格式与并发建议见 [使用指南 §2](CAB_VA_USAGE_GUIDE.md#2-快速上手-quick-start) 与 [§5](CAB_VA_USAGE_GUIDE.md#5-算法标准接入协议算法兼容基准-algorithm-compatible-benchmark-protocol)。
+`quick` 为分层抽样的开发模式（数十秒）；`standard` 为正式模式，ACC 使用全量 **1735 张**谱面，扰动测试使用均匀分层的标准探针清单，SP 单独使用 **33 张**段位探针。协议完整说明、注册表格式与并发建议见 [使用指南 §2](CAB_VA_USAGE_GUIDE.md#2-快速上手-quick-start) 与 [§5](CAB_VA_USAGE_GUIDE.md#5-算法标准接入协议算法兼容基准-algorithm-compatible-benchmark-protocol)。
 
 ## 评测体系与方法论
 
@@ -73,7 +73,7 @@ pip install -e .
 | 抗倍速倒吸 (AIN) | 15% | 1.0倍速 ~ 2.0倍速 逐档缩放下的单调性包络违例（1ms 量化容忍阈值） |
 | 抗短面虚高 (ASLN) | 15% | 49 ~ 59ms 短面注入；**等效倍速偏差**（目标 r\* ≈ 1.0，双侧对称）+ **长条连续探针门控**（忽略或暴力剥离长条者归零） |
 | 局部连续性 (CT) | 10% | 高密微步进采样 + 局部李普希茨断崖与平滑粗糙度检测 |
-| 计算速度 (SP) | 5% | 相对 **MinaCalc 0.72.3** 的同机串行耗时比（34 张段位探针；锚定 Hill 曲线：**基准自身 = 90 分**，快于基准仍可加分） |
+| 计算速度 (SP) | 5% | 相对 **MinaCalc 0.72.3** 的同机串行耗时比（33 张段位探针；锚定 Hill 曲线：**基准自身 = 90 分**，快于基准仍可加分） |
 | 抗抖动与排列 (AJ) | 5% | **OD 自适应微观抖动**（9 ~ 11ms，判定窗内）+ **同密度局部排列变形探针门控**（惩罚对排列不敏感的粗暴密度算法） |
 
 $$\text{Total} = \text{ACC} \times \prod_{i}\left[1 - \beta_i\left(1 - \frac{s_i}{100}\right)\right]$$

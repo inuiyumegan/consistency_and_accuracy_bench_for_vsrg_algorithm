@@ -701,3 +701,21 @@ def test_materialize_beatmap_path_handles_long_multiline_and_overlong_path():
     with pytest.raises(FileNotFoundError):
         with materialize_beatmap_path("x" * 5000):
             pass
+
+
+def test_is_speed_probe_excludes_theta_and_keeps_33_curated_packs():
+    """SP probe must match only 4K LN Dan Courses v2 + REFORM 1st/2nd Pack (excl. 2nd Pack 6th & THETA)."""
+    from pathlib import Path
+    from cab.parser.bench_loader import BenchmarkSample
+    from cab.runner.suite import _is_speed_probe
+
+    def _s(name: str, pat: str = "course") -> BenchmarkSample:
+        return BenchmarkSample(bid=0, file_path=Path("dummy.osu"), name=name, pattern=pat, sub_pattern=pat, expected=10.0)
+
+    assert _is_speed_probe(_s("Various Artists - 4K LN Dan Courses v2 - Level 1 - [1st Dan (Marathon)]"))
+    assert _is_speed_probe(_s("Various Artists - Dan ~ REFORM ~ 1st Pack (Thaumiel) [~ 1st ~ (Marathon)]"))
+    assert _is_speed_probe(_s("Various Artists - Dan ~ REFORM ~ 2nd Pack (Thaumiel) [~ EXTRA-ALPHA ~ (Marathon)]"))
+    assert not _is_speed_probe(_s("Various Artists - Dan ~ REFORM ~ 2nd Pack (Thaumiel) [~ 6th ~ (Marathon)]"))
+    assert not _is_speed_probe(_s("Various Artists - Dan ~ REFORM ~ FINAL ([GB]Thaumiel) [~ FINAL - ZETA ~ ( Marathon )]"))
+    assert not _is_speed_probe(_s("Various Artists - hsod - Dan ~ REFORM ~ EXTRA ~ THETA (ZAIR9k) [Marathon]"))
+    assert not _is_speed_probe(_s("Various Artists - Dan ~ REFORM ~ 1st Pack (Thaumiel) [~ 1st ~ (Marathon)]", pat="jack"))

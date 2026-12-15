@@ -61,7 +61,7 @@ The benchmark ships without any algorithm. Point it at one in either way:
 ./cab_run.sh run --algorithm myalgo --mode standard --output-dir results_myalgo_standard
 ```
 
-`quick` is a stratified development run (tens of seconds); `standard` uses all **1735** charts for ACC, a pinned stratified perturbation probe manifest, and a separate **34-chart** dan-course probe for SP. Full protocol, registry format and concurrency guidance: [Guide §2](CAB_VA_USAGE_GUIDE_EN.md#2-quick-start) and [§5](CAB_VA_USAGE_GUIDE_EN.md#5-algorithm-integration-protocol).
+`quick` is a stratified development run (tens of seconds); `standard` uses all **1735** charts for ACC, a pinned stratified perturbation probe manifest, and a separate **33-chart** dan-course probe for SP. Full protocol, registry format and concurrency guidance: [Guide §2](CAB_VA_USAGE_GUIDE_EN.md#2-quick-start) and [§5](CAB_VA_USAGE_GUIDE_EN.md#5-algorithm-integration-protocol).
 
 ## Evaluation Methodology
 
@@ -73,7 +73,7 @@ The benchmark ships without any algorithm. Point it at one in either way:
 | Anti-Rate-Inversion (AIN) | 15% | Monotonicity envelope violations under 1.0x–2.0x rate scaling (1 ms quantization tolerance) |
 | Anti-Short-LN Inflation (ASLN) | 15% | 49–59 ms short-LN injection; **equivalent-rate deviation** (target r\* ≈ 1.0, symmetric) + **continuous Hold-Off gate** (LN-blind / brute-force tap stripping gated to 0) |
 | Local Continuity (CT) | 10% | High-density micro-stepping + local Lipschitz cliff & roughness detection |
-| Computation Speed (SP) | 5% | Same-machine serial timing ratio vs **MinaCalc 0.72.3** (34 dan-course probes; anchored Hill curve: **baseline = 90**, beating the baseline still earns extra points) |
+| Computation Speed (SP) | 5% | Same-machine serial timing ratio vs **MinaCalc 0.72.3** (33 dan-course probes; anchored Hill curve: **baseline = 90**, beating the baseline still earns extra points) |
 | Anti-Jitter (AJ) | 5% | **OD-adaptive microscopic jitter** (9–11 ms within hit window) + **intra-window arrangement sensitivity gate** (penalizing permutation-blind density algorithms) |
 
 $$\text{Total} = \text{ACC} \times \prod_{i}\left[1 - \beta_i\left(1 - \frac{s_i}{100}\right)\right]$$

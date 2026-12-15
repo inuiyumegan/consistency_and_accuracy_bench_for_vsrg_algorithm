@@ -1147,23 +1147,13 @@
 
         <div class="side-panel" id="sidebar-sp" style="display:none">
           <div class="side-sec">
-            <span class="side-sec-title" data-en="Speed Ranking Metric">算力榜纵坐标对比</span>
-            <div class="side-field">
-              <select id="sp-rank-metric">
-                <option value="ratio" data-en="Relative Ratio ρ vs MinaCalc 0.72.3">相对 MinaCalc 0.72.3 倍率 ρ</option>
-                <option value="ms_per_s" data-en="Median Time across 34 Probes (ms/s)">34 探针中位耗时 (ms/s)</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="side-sec">
             <span class="side-sec-title" data-en="Per-Chart Probe Profile">单张谱面探针剖面</span>
             <div class="side-field">
               <span class="ctrl-label" style="font-size:13.5px" data-en="X-Axis Feature">横轴特征</span>
               <select id="sp-probe-x">
                 <option value="notes" data-en="Total Notes">谱面总音符数 Notes</option>
                 <option value="nps" data-en="Average Note Density (NPS)">平均音符密度 NPS</option>
-                <option value="idx" data-en="Probe Index (0–33)">探针序列编号 (0–33)</option>
+                <option value="idx" data-en="By Dan ND (Left REFORM · Right LN)">按段位 ND 排列（左 REFORM · 右 LN）</option>
               </select>
             </div>
             <div class="side-field">
@@ -1171,14 +1161,6 @@
               <select id="sp-probe-y">
                 <option value="ms_per_s" data-en="Normalized Time (ms/s audio)">单位耗时 (ms/s 音频)</option>
                 <option value="total_ms" data-en="Total Chart Runtime (ms)">谱面总耗时 (ms)</option>
-              </select>
-            </div>
-            <div class="side-field">
-              <span class="ctrl-label" style="font-size:13.5px" data-en="Dan Probe Source">探针段位来源</span>
-              <select id="sp-group-filter">
-                <option value="all" data-en="All 34 Dan Course Probes">全部 34 张段位探针</option>
-                <option value="LN Dan v2">4K LN Dan Courses v2</option>
-                <option value="REFORM Dan">Dan ~ REFORM ~</option>
               </select>
             </div>
           </div>
@@ -1694,15 +1676,15 @@
             <article class="chart-card">
               <div class="card-head">
                 <div>
-                  <h2 class="card-title" data-en="A. Cross-Algorithm Compute Benchmark (34 Dan Course Probes · Serial)">A. 全库算法算力横评（34 张段位探针 · 串行实测）</h2>
-                  <p class="card-sub" data-en="Runs 405–804s marathon Dan Courses sequentially on the same host; anchored to MinaCalc 0.72.3 (ρ = 1.00x → 90.0 pts) to remove hardware bias">同机连续运行 405–804 秒长段位谱面；以 MinaCalc 0.72.3 为跨机基准（ρ = 1.00x 锚定 90.0 分），消除硬件差异</p>
+                  <h2 class="card-title" data-en="A. Cross-Algorithm Compute Benchmark (33 Dan Course Probes · Serial)">A. 全库算法算力横评（33 张段位探针 · 串行实测）</h2>
+                  <p class="card-sub" data-en="Runs 405–727s marathon Dan Courses sequentially on the same host; anchored to MinaCalc 0.72.3 (ρ = 1.00x → 90.0 pts) to remove hardware bias">同机连续运行 405–727 秒长段位谱面；以 MinaCalc 0.72.3 为跨机基准（ρ = 1.00x 锚定 90.0 分），消除硬件差异</p>
                 </div>
                 <span class="badge-note" id="sp-rank-badge" data-en="Loading...">加载中...</span>
               </div>
               <div class="svg-wrap" id="sp-chart-rank"></div>
               <div class="card-foot">
-                <span data-en="Log scale: further left is faster · Click any row to inspect per-chart timing below">对数刻度越靠左越快 · 点击任意算法行同步切换下方单张谱面剖析</span>
-                <span data-en="Realtime Factor = total audio duration ÷ total compute time">实时倍率 = 谱面音频总时长 ÷ 计算总耗时</span>
+                <span data-en="Ranked by cross-host ratio ρ (log scale, lower = faster) · Click any row to inspect below">严格按跨机校准倍率 ρ 排序（对数刻度越靠左越快）· 点击任意算法行切换下方探针剖析</span>
+                <span data-en="Median ms/s & Realtime are single-host readings (non-cross-host); only ρ and SP are cross-host comparable">中位 ms/s 与实时倍率为各自测试机原始读数；跨设备横评以 ρ 与 SP 分为准</span>
               </div>
             </article>
 
@@ -1730,8 +1712,8 @@
             <article class="chart-card">
               <div class="card-head">
                 <div>
-                  <h2 class="card-title" id="sp-probes-title">C. 34 张段位探针耗时分布</h2>
-                  <p class="card-sub" data-en="Tests runtime scaling across 1.8k–25.3k-note marathon charts (Blue = 4K LN Dan v2 · Orange = REFORM Dan)">检验算法面对 1.8k–25.3k 音符长谱面时的耗时随规模变化趋势（蓝 = 4K LN Dan v2 · 橙 = REFORM Dan）</p>
+                  <h2 class="card-title" id="sp-probes-title">C. 33 张段位探针耗时分布</h2>
+                  <p class="card-sub" data-en="Tests runtime scaling across 1.4k–12.9k-note marathon charts (Blue = 4K LN Dan v2 · Orange = REFORM Dan)">检验算法面对 1.4k–12.9k 音符长谱面时的耗时随规模变化趋势（蓝 = 4K LN Dan v2 · 橙 = REFORM Dan）</p>
                 </div>
                 <span class="badge-note" id="sp-probes-badge">—</span>
               </div>
@@ -1751,7 +1733,7 @@
   <script src="ain.js?v=29"></script>
   <script src="aj_asln.js?v=32"></script>
   <script src="ct.js?v=29"></script>
-  <script src="sp.js?v=33"></script>
+  <script src="sp.js?v=39"></script>
   <script>
     const PAT_META = {
       jack:    { label: "Jack",    short: "JACK",    color: "#c84b31" },

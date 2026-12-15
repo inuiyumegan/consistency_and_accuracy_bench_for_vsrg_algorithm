@@ -509,9 +509,7 @@ def _is_speed_probe(sample: BenchmarkSample) -> bool:
     name = sample.name
     if "4K LN Dan Courses v2" in name:
         return True
-    if "Dan ~ REFORM ~" not in name:
-        return False
-    if "FINAL" in name:
+    if "Dan ~ REFORM ~ 1st Pack" not in name and "Dan ~ REFORM ~ 2nd Pack" not in name:
         return False
     if "2nd Pack" in name and "~ 6th ~" in name:
         return False

@@ -18,6 +18,41 @@ from cab.runner.suite import _is_speed_probe
 from scripts.build_landscape_site import ALGO_DISPLAY_MAP, resolve_run_dir
 
 
+def _classify_host_env(env: Dict[str, Any]) -> Dict[str, Any]:
+    cpu_model = str(env.get("cpu_model") or "").strip()
+    cpu_cores = env.get("cpu_cores")
+    os_str = str(env.get("os") or "").strip()
+
+    if "Xeon" in cpu_model and "2.20GHz" in cpu_model:
+        short_cpu = "Xeon 2.20GHz"
+    elif "EPYC 7B12" in cpu_model:
+        short_cpu = "EPYC 7B12"
+    elif "i7-14650HX" in cpu_model:
+        short_cpu = "i7-14650HX"
+    else:
+        short_cpu = (
+            cpu_model.replace("Intel(R) Core(TM) ", "")
+            .replace("Intel(R) Xeon(R) ", "")
+            .replace("CPU @ ", "")
+            .strip()
+        ) or "Unknown"
+
+    if "i7-14650HX" in cpu_model or "arch" in os_str.lower():
+        host_kind = "local"
+    elif "6.6." in os_str or "Xeon" in cpu_model or "EPYC 7B12" in cpu_model:
+        host_kind = "colab"
+    else:
+        host_kind = "local"
+
+    return {
+        "host_kind": host_kind,
+        "host_cpu": short_cpu,
+        "cpu_model": cpu_model,
+        "cpu_cores": int(cpu_cores) if cpu_cores is not None else None,
+        "os": os_str,
+    }
+
+
 def _shorten_probe_name(name: str) -> str:
     s = name.replace("Various Artists - ", "")
     if "4K LN Dan Courses v2" in s:
@@ -25,8 +60,6 @@ def _shorten_probe_name(name: str) -> str:
         return f"LN Dan · {part}"
     if "Dan ~ REFORM ~" in s:
         part = s.split("[")[-1].rstrip("]").replace(" (Marathon)", "").replace("~ ", "").replace(" ~", "")
-        if "EXTRA ~ THETA" in s:
-            return "REFORM · THETA"
         return f"REFORM · {part}"
     return s[:28]
 
@@ -65,7 +98,7 @@ def main() -> None:
         score_sum = doc.get("score_summary", {})
         d6 = doc.get("dimension_6_speed", {})
 
-        sp_samples_rows: List[List[float]] = []
+        raw_rows: List[tuple[int, float]] = []
         sp_csv = res_dir / "speed_samples.csv"
         if sp_csv.is_file():
             with sp_csv.open(encoding="utf-8-sig", newline="") as fp:
@@ -75,11 +108,31 @@ def main() -> None:
                         ms_s = float(row["speed_ms_per_s"])
                     except (KeyError, TypeError, ValueError):
                         continue
-                    if 0 <= pidx < len(probes):
-                        tot_ms = ms_s * probes[pidx]["duration_s"]
-                        sp_samples_rows.append([pidx, round(ms_s, 5), round(tot_ms, 2)])
+                    raw_rows.append((pidx, ms_s))
 
+        # Legacy 34-probe archives included THETA at index 33 (or index 18 in
+        # 19-probe rice-only runs that skipped the first 15 LN Dan v2 charts).
         ev_cnt = int(d6.get("evaluated_count") or 0)
+        is_legacy_rice_19 = (ev_cnt == 19 and len(raw_rows) == 19 and max((p for p, _ in raw_rows), default=-1) == 18)
+        sp_samples_rows: List[List[float]] = []
+        for pidx, ms_s in raw_rows:
+            if is_legacy_rice_19:
+                if pidx == 18:  # exclude legacy REFORM THETA probe
+                    continue
+                mapped_idx = 15 + pidx
+            elif pidx == 33:    # exclude legacy REFORM THETA probe
+                continue
+            else:
+                mapped_idx = pidx
+            if 0 <= mapped_idx < len(probes):
+                tot_ms = ms_s * probes[mapped_idx]["duration_s"]
+                sp_samples_rows.append([mapped_idx, round(ms_s, 5), round(tot_ms, 2)])
+
+        if is_legacy_rice_19:
+            ev_cnt = 18
+        elif ev_cnt > len(probes):
+            ev_cnt = len(probes)
+        host_info = _classify_host_env(doc.get("environment") or {})
         algos.append(
             {
                 "id": folder,
@@ -88,6 +141,7 @@ def main() -> None:
                 "total": score_sum.get("total_score"),
                 "sp_score": d6.get("speed_score"),
                 "evaluated_count": ev_cnt,
+                **host_info,
                 "median_ms_per_s": round(float(d6["median_speed_ms_per_s"]), 5) if ev_cnt and d6.get("median_speed_ms_per_s") is not None else None,
                 "avg_ms_per_s": round(float(d6["average_speed_ms_per_s"]), 5) if ev_cnt and d6.get("average_speed_ms_per_s") is not None else None,
                 "p95_ms_per_s": round(float(d6["p95_speed_ms_per_s"]), 5) if ev_cnt and d6.get("p95_speed_ms_per_s") is not None else None,

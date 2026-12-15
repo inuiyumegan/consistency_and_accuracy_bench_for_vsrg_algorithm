@@ -6,10 +6,8 @@
     loading: false,
     data: null,
     algoId: "xdc1",
-    rankMetric: "ratio",     // "ratio" | "ms_per_s"
     probeX: "notes",         // "notes" | "nps" | "idx"
     probeY: "ms_per_s",      // "ms_per_s" | "total_ms"
-    groupFilter: "all",      // "all" | "LN Dan v2" | "REFORM Dan"
     hillLabelMode: "rep",    // "rep" | "all"
   };
 
@@ -83,6 +81,23 @@
     if (tip) tip.style.display = "none";
   }
 
+  function cpuBadgeText(a) {
+    if (!a || !a.host_cpu) return "—";
+    return a.host_cpu;
+  }
+
+  function cpuFullText(a) {
+    if (!a || !a.cpu_model) return cpuBadgeText(a);
+    const cores = a.cpu_cores ? _t(` (${a.cpu_cores} 核)`, ` (${a.cpu_cores} cores)`) : "";
+    return `${a.cpu_model}${cores}`;
+  }
+
+  function cpuPillColors(cpu) {
+    if (String(cpu).includes("i7-14650HX")) return { bg: "#ecfdf5", bd: "#a7f3d0", fg: "#047857" };
+    if (String(cpu).includes("EPYC")) return { bg: "#fef3c7", bd: "#fde68a", fg: "#b45309" };
+    return { bg: "#eff6ff", bd: "#bfdbfe", fg: "#1d4ed8" };
+  }
+
   function updateSpSideStat() {
     const a = getSpAlgo();
     const box = document.getElementById("side-stat-sp");
@@ -92,9 +107,11 @@
     const rtTxt = a.realtime_factor ? `${a.realtime_factor.toLocaleString()}x` : "—";
     box.innerHTML = _t(
       `<div>当前选中：<strong>${esc(a.name)}</strong> (SP <strong>${a.sp_score !== null && a.sp_score !== undefined ? a.sp_score.toFixed(1) : "—"}</strong>)</div>` +
-      `<div>中位 <strong>${a.median_ms_per_s !== null && a.median_ms_per_s !== undefined ? a.median_ms_per_s.toFixed(4) + " ms/s" : "未测"}</strong> · 相对基准 <strong>${ratioTxt}</strong> · 实时 <strong>${rtTxt}</strong></div>`,
+      `<div>处理器 <strong>${esc(cpuBadgeText(a))}</strong> · 基准比 <strong>${ratioTxt}</strong></div>` +
+      `<div>中位 <strong>${a.median_ms_per_s !== null && a.median_ms_per_s !== undefined ? a.median_ms_per_s.toFixed(4) + " ms/s" : "未测"}</strong> · 实时 <strong>${rtTxt}</strong></div>`,
       `<div>Selected: <strong>${esc(a.name)}</strong> (SP <strong>${a.sp_score !== null && a.sp_score !== undefined ? a.sp_score.toFixed(1) : "—"}</strong>)</div>` +
-      `<div>Median <strong>${a.median_ms_per_s !== null && a.median_ms_per_s !== undefined ? a.median_ms_per_s.toFixed(4) + " ms/s" : "N/A"}</strong> · Ratio <strong>${ratioTxt}</strong> · RT <strong>${rtTxt}</strong></div>`
+      `<div>CPU <strong>${esc(cpuBadgeText(a))}</strong> · Ratio <strong>${ratioTxt}</strong></div>` +
+      `<div>Median <strong>${a.median_ms_per_s !== null && a.median_ms_per_s !== undefined ? a.median_ms_per_s.toFixed(4) + " ms/s" : "N/A"}</strong> · RT <strong>${rtTxt}</strong></div>`
     );
   }
 
@@ -108,45 +125,44 @@
       return b.sp_score - a.sp_score;
     });
 
-    const isRatio = SP_STATE.rankMetric === "ratio";
-    const W = 1240;
+    const W = 1296;
     const rowH = 29;
-    const PAD = { top: 32, right: 410, bottom: 48, left: 268 };
+    const PAD = { top: 32, right: 542, bottom: 48, left: 256 };
     const PW = W - PAD.left - PAD.right;
     const PH = Math.max(algos.length * rowH, 80);
     const H = PAD.top + PH + PAD.bottom;
 
-    const xLo = isRatio ? Math.log10(0.5) : Math.log10(0.01);
-    const xHi = isRatio ? Math.log10(350) : Math.log10(6.0);
-    const sx = v => PAD.left + ((clamp(Math.log10(Math.max(v, isRatio ? 0.5 : 0.01)), xLo, xHi) - xLo) / (xHi - xLo)) * PW;
+    const xLo = Math.log10(0.5);
+    const xHi = Math.log10(350);
+    const sx = v => PAD.left + ((clamp(Math.log10(Math.max(v, 0.5)), xLo, xHi) - xLo) / (xHi - xLo)) * PW;
 
     const parts = [];
     parts.push(`<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`);
     parts.push(`<rect x="${PAD.left}" y="${PAD.top}" width="${PW}" height="${PH}" fill="#ffffff" stroke="#d4d0c7" stroke-width="1"/>`);
 
-    const ticks = isRatio ? [0.5, 1, 2, 5, 10, 30, 100, 300] : [0.015, 0.05, 0.15, 0.5, 1.5, 4.0];
+    const ticks = [0.5, 1, 2, 5, 10, 30, 100, 300];
     for (const tv of ticks) {
       const px = sx(tv);
-      const isRef = (isRatio && tv === 1) || (!isRatio && tv === 0.015);
+      const isRef = tv === 1;
       parts.push(`<line x1="${px.toFixed(1)}" y1="${PAD.top}" x2="${px.toFixed(1)}" y2="${PAD.top + PH}" stroke="${isRef ? "#2563eb" : "#f0ede6"}" stroke-width="${isRef ? 1.4 : 1}" ${isRef ? 'stroke-dasharray="4 3"' : ""}/>`);
-      const lbl = isRatio ? `${tv}x` : `${tv}`;
-      parts.push(`<text x="${px.toFixed(1)}" y="${PAD.top + PH + 20}" text-anchor="middle" font-size="14.5" fill="#646a73">${lbl}</text>`);
+      parts.push(`<text x="${px.toFixed(1)}" y="${PAD.top + PH + 20}" text-anchor="middle" font-size="14.5" fill="#646a73">${tv}x</text>`);
     }
 
-    const refX = sx(isRatio ? 1.0 : 0.015);
-    const refText = isRatio
-      ? _t("基准 1.0x (MinaCalc 0.72.3 = 90分)", "Baseline 1.0x (MinaCalc 0.72.3 = 90 pts)")
-      : _t("下限 0.015 ms/s", "Floor 0.015 ms/s");
+    const refX = sx(1.0);
+    const refText = _t("基准 1.0x (MinaCalc 0.72.3 = 90分)", "Baseline 1.0x (MinaCalc 0.72.3 = 90 pts)");
     parts.push(`<text x="${refX.toFixed(1)}" y="${PAD.top - 9}" text-anchor="middle" font-size="14" font-weight="650" fill="#1d4ed8">${refText}</text>`);
-    parts.push(`<text x="${PAD.left + PW / 2}" y="${H - 6}" text-anchor="middle" font-size="15.5" font-weight="600" fill="#4b5563">${isRatio ? _t("相对 MinaCalc 0.72.3 算力倍率 ρ（对数刻度，越小越快）", "Compute Ratio ρ vs MinaCalc 0.72.3 (log scale, lower = faster)") : _t("34 张段位探针中位耗时 ms/s（对数刻度，越小越快）", "Median Time across 34 Dan Probes ms/s (log scale, lower = faster)")}</text>`);
+    parts.push(`<text x="${PAD.left + PW / 2}" y="${H - 6}" text-anchor="middle" font-size="15.5" font-weight="600" fill="#4b5563">${_t("相对 MinaCalc 0.72.3 算力倍率 ρ（对数刻度，越小越快）", "Compute Ratio ρ vs MinaCalc 0.72.3 (log scale, lower = faster)")}</text>`);
 
-    const colMedX = PAD.left + PW + 18;
-    const colRhoX = colMedX + 115;
-    const colRtX = colRhoX + 110;
+    const colEnvX = PAD.left + PW + 16;
+    const envPillW = 120;
+    const colMedX = colEnvX + envPillW + 14;
+    const colRhoX = colMedX + 106;
+    const colRtX = colRhoX + 94;
     const colSpX = W - 12;
-    parts.push(`<text x="${colMedX + 86}" y="${PAD.top - 9}" text-anchor="end" font-size="14" font-weight="700" fill="#475569">${_t("中位耗时", "Median")}</text>`);
+    parts.push(`<text x="${colEnvX + envPillW / 2}" y="${PAD.top - 9}" text-anchor="middle" font-size="14" font-weight="700" fill="#475569">${_t("处理器", "CPU")}</text>`);
+    parts.push(`<text x="${colMedX + 86}" y="${PAD.top - 9}" text-anchor="end" font-size="14" font-weight="700" fill="#475569">${_t("单机中位", "Host Med.")}</text>`);
     parts.push(`<text x="${colRhoX + 78}" y="${PAD.top - 9}" text-anchor="end" font-size="14" font-weight="700" fill="#475569">${_t("相对基准 ρ", "Ratio ρ")}</text>`);
-    parts.push(`<text x="${colRtX + 90}" y="${PAD.top - 9}" text-anchor="end" font-size="14" font-weight="700" fill="#475569">${_t("实时倍率", "Realtime")}</text>`);
+    parts.push(`<text x="${colRtX + 86}" y="${PAD.top - 9}" text-anchor="end" font-size="14" font-weight="700" fill="#475569">${_t("单机实时", "Host RT")}</text>`);
     parts.push(`<text x="${colSpX}" y="${PAD.top - 9}" text-anchor="end" font-size="14" font-weight="700" fill="#475569">${_t("SP 分", "SP")}</text>`);
 
     algos.forEach((a, idx) => {
@@ -162,17 +178,21 @@
       parts.push(`<text x="${PAD.left - 8}" y="${yc + 5}" text-anchor="end" font-size="15" font-weight="${isSel ? 750 : 550}" fill="${isSel ? "#111827" : "#374151"}">${esc(a.name)}</text>`);
 
       const er = effRatio(a);
-      const val = isRatio ? er.ratio : a.median_ms_per_s;
+      const val = er.ratio;
       if (!a.evaluated_count || val === null || val === undefined || val <= 0) {
         parts.push(`<rect x="${PAD.left + 8}" y="${y + 4}" width="${PW - 16}" height="${rowH - 8}" rx="4" fill="#f1f5f9" stroke="#e2e8f0" stroke-width="0.8"/>`);
         parts.push(`<text x="${PAD.left + PW / 2}" y="${yc + 4.5}" text-anchor="middle" font-size="13.5" fill="#64748b" font-weight="600">${_t("未测评 SP 计算速度探针", "SP speed probes not evaluated")}</text>`);
       } else {
         const xEnd = sx(val);
         const col = spColor(a.sp_score);
-        const isDerBar = isRatio && er.derived;
+        const isDerBar = er.derived;
         parts.push(`<rect x="${PAD.left}" y="${yc - 6}" width="${Math.max(4, xEnd - PAD.left).toFixed(1)}" height="12" rx="3" fill="${col}" fill-opacity="${isDerBar ? "0.46" : "0.72"}"${isDerBar ? ` stroke="${col}" stroke-width="1" stroke-dasharray="3 2"` : ""}/>`);
         parts.push(`<circle cx="${xEnd.toFixed(1)}" cy="${yc}" r="4.5" fill="${col}" stroke="#ffffff" stroke-width="1"/>`);
       }
+
+      const pc = cpuPillColors(a.host_cpu);
+      parts.push(`<rect x="${colEnvX}" y="${yc - 10}" width="${envPillW}" height="20" rx="5" fill="${pc.bg}" stroke="${pc.bd}" stroke-width="0.9"/>`);
+      parts.push(`<text x="${colEnvX + envPillW / 2}" y="${yc + 4}" text-anchor="middle" font-size="11.5" font-weight="650" fill="${pc.fg}">${esc(cpuBadgeText(a))}</text>`);
 
       const medTxt = a.median_ms_per_s !== null && a.median_ms_per_s !== undefined ? `${a.median_ms_per_s.toFixed(4)} ms/s` : "—";
       const rhoTxt = er.ratio !== null ? `${er.derived ? "~" : ""}${er.ratio.toFixed(2)}x${er.derived ? "*" : ""}` : "—";
@@ -181,7 +201,7 @@
 
       parts.push(`<text x="${colMedX + 86}" y="${yc + 5}" text-anchor="end" font-size="13.5" fill="#334155" style="font-variant-numeric:tabular-nums">${medTxt}</text>`);
       parts.push(`<text x="${colRhoX + 78}" y="${yc + 5}" text-anchor="end" font-size="13.5" fill="${er.derived ? "#64748b" : "#334155"}" style="font-variant-numeric:tabular-nums">${rhoTxt}</text>`);
-      parts.push(`<text x="${colRtX + 90}" y="${yc + 5}" text-anchor="end" font-size="13.5" fill="#475569" style="font-variant-numeric:tabular-nums">${rtTxt}</text>`);
+      parts.push(`<text x="${colRtX + 86}" y="${yc + 5}" text-anchor="end" font-size="13.5" fill="#475569" style="font-variant-numeric:tabular-nums">${rtTxt}</text>`);
       parts.push(`<text x="${colSpX}" y="${yc + 5}" text-anchor="end" font-size="15" font-weight="750" fill="${spColor(a.sp_score)}" style="font-variant-numeric:tabular-nums">${spTxt}</text>`);
 
       parts.push(`<rect x="4" y="${y}" width="${W - 8}" height="${rowH}" fill="transparent" class="sp-orow" data-slug="${esc(a.slug)}" style="cursor:pointer"/>`);
@@ -193,7 +213,8 @@
     const bdg = document.getElementById("sp-rank-badge");
     if (bdg) {
       const valid = algos.filter(a => a.sp_score !== null && a.sp_score !== undefined).length;
-      bdg.textContent = _t(`已测评 ${valid} / ${algos.length} 款 · 34 张段位探针`, `Evaluated ${valid} / ${algos.length} · 34 Dan probes`);
+      const pN = SP_STATE.data.probes?.length || 33;
+      bdg.textContent = _t(`已测评 ${valid} / ${algos.length} 款 · ${pN} 张段位探针`, `Evaluated ${valid} / ${algos.length} · ${pN} Dan probes`);
     }
 
     wrap.querySelectorAll(".sp-orow").forEach(el => {
@@ -213,6 +234,7 @@
         showSpTip(evt, `
           <div class="tt-name">${esc(a.name)}</div>
           <div class="tt-sub">${_t(`SP 得分 ${a.sp_score !== null && a.sp_score !== undefined ? a.sp_score.toFixed(2) : "—"} · 覆盖 ${a.evaluated_count} 张探针`, `SP ${a.sp_score !== null && a.sp_score !== undefined ? a.sp_score.toFixed(2) : "—"} · ${a.evaluated_count} probes`)}</div>
+          <div class="tt-row"><span>${_t("测试处理器", "CPU")}</span><strong>${esc(cpuFullText(a))}</strong></div>
           <div class="tt-row"><span>${_t("中位耗时", "Median Time")}</span><strong>${a.median_ms_per_s !== null ? a.median_ms_per_s.toFixed(4) + " ms/s" : "—"}</strong></div>
           <div class="tt-row"><span>${_t("P95 / 最慢谱面", "P95 / Slowest")}</span><strong>${a.p95_ms_per_s !== null ? a.p95_ms_per_s.toFixed(4) + " / " + a.max_ms_per_s.toFixed(4) + " ms/s" : "—"}</strong></div>
           <div class="tt-row"><span>${_t("相对基准 (MinaCalc 0.72.3)", "vs Baseline (MinaCalc 0.72.3)")}</span><strong>${rhoTip}</strong></div>
@@ -410,6 +432,7 @@
         showSpTip(evt, `
           <div class="tt-name">${esc(p.a.name)}</div>
           <div class="tt-sub">${_t(`SP ${p.a.sp_score.toFixed(2)} 分 · ρ = ${rhoStr}`, `SP ${p.a.sp_score.toFixed(2)} pts · ρ = ${rhoStr}`)}</div>
+          <div class="tt-row"><span>${_t("测试处理器", "CPU")}</span><strong>${esc(cpuBadgeText(p.a))}</strong></div>
           <div class="tt-row"><span>${_t("中位单位耗时", "Median Normalized Time")}</span><strong>${p.a.median_ms_per_s.toFixed(4)} ms/s</strong></div>
           <div class="tt-row"><span>${_t("实时倍率", "Realtime Factor")}</span><strong>${Math.round(p.a.realtime_factor).toLocaleString()}x</strong></div>
         `);
@@ -430,27 +453,25 @@
     const algo = getSpAlgo();
     if (!wrap || !algo || !SP_STATE.data) return;
 
-    if (titleEl) titleEl.textContent = _t(`C. ${algo.name}：34 张段位探针耗时分布`, `C. ${algo.name}: 34 Dan Course Probes Timing`);
+    const pN = SP_STATE.data.probes?.length || 33;
+    if (titleEl) titleEl.textContent = _t(`C. ${algo.name}：${pN} 张段位探针耗时分布`, `C. ${algo.name}: ${pN} Dan Course Probes Timing`);
     if (badgeEl) badgeEl.textContent = algo.evaluated_count
-      ? _t(`${algo.evaluated_count} / 34 张 · 实时 ${Math.round(algo.realtime_factor || 0).toLocaleString()}x`, `${algo.evaluated_count} / 34 · RT ${Math.round(algo.realtime_factor || 0).toLocaleString()}x`)
+      ? _t(`${algo.evaluated_count} / ${pN} 张 · 实时 ${Math.round(algo.realtime_factor || 0).toLocaleString()}x`, `${algo.evaluated_count} / ${pN} · RT ${Math.round(algo.realtime_factor || 0).toLocaleString()}x`)
       : _t("未测", "N/A");
 
     if (detail) {
       detail.innerHTML = algo.evaluated_count
         ? `<div class="detail-grid">
+            <div class="detail-kv"><span>${_t("测试处理器：", "CPU: ")}</span><strong>${esc(cpuFullText(algo))}</strong></div>
             <div class="detail-kv"><span>${_t("中位耗时：", "Median: ")}</span><strong>${algo.median_ms_per_s.toFixed(4)} ms/s</strong></div>
             <div class="detail-kv"><span>${_t("平均耗时：", "Average: ")}</span><strong>${algo.avg_ms_per_s.toFixed(4)} ms/s</strong></div>
             <div class="detail-kv"><span>${_t("P95 / 最慢谱面：", "P95 / Slowest: ")}</span><strong>${algo.p95_ms_per_s.toFixed(4)} / ${algo.max_ms_per_s.toFixed(4)} ms/s</strong></div>
             <div class="detail-kv"><span>${_t("全量基准总耗时：", "Full Benchmark Time: ")}</span><strong>${algo.duration_seconds !== null ? algo.duration_seconds.toFixed(1) + " s" : "—"}</strong></div>
           </div>`
-        : `<div style="color:var(--muted)">${_t(`${esc(algo.name)} 未运行 34 张段位计算速度探针。`, `${esc(algo.name)} was not evaluated on the 34 Dan speed probes.`)}</div>`;
+        : `<div style="color:var(--muted)">${_t(`${esc(algo.name)} 未运行 ${pN} 张段位计算速度探针。`, `${esc(algo.name)} was not evaluated on the ${pN} Dan speed probes.`)}</div>`;
     }
 
-    const samples = (algo.samples || []).filter(([pidx]) => {
-      const pr = SP_STATE.data.probes[pidx];
-      if (!pr) return false;
-      return SP_STATE.groupFilter === "all" || pr.group === SP_STATE.groupFilter;
-    });
+    const samples = (algo.samples || []).filter(([pidx]) => Boolean(SP_STATE.data.probes[pidx]));
 
     if (!samples.length) {
       const msg = algo.evaluated_count
@@ -460,22 +481,48 @@
       return;
     }
 
-    const W = 1240, H = 390;
-    const PAD = { top: 28, right: 28, bottom: 52, left: 76 };
+    const isDanOrder = SP_STATE.probeX === "idx";
+    const W = 1240, H = isDanOrder ? 406 : 390;
+    const PAD = { top: 28, right: 28, bottom: isDanOrder ? 60 : 52, left: 76 };
     const PW = W - PAD.left - PAD.right;
     const PH = H - PAD.top - PAD.bottom;
 
+    const danAxisProbes = [...SP_STATE.data.probes]
+      .sort((a, b) => ((a.group === "LN Dan v2" ? 1 : 0) - (b.group === "LN Dan v2" ? 1 : 0)) || (a.expected - b.expected) || (a.notes - b.notes));
+    const danRankByIdx = new Map();
+    danAxisProbes.forEach((pr, rank) => danRankByIdx.set(pr.idx, rank));
+
+    const danTickLabel = pr => {
+      const s = pr.short_name || "";
+      if (pr.group === "LN Dan v2") {
+        const m = s.match(/(\d+)/);
+        return m ? `L${m[1]}` : s;
+      }
+      if (s.includes("INTRO-1st")) return "I1";
+      if (s.includes("INTRO-2nd")) return "I2";
+      if (s.includes("INTRO-3rd")) return "I3";
+      if (s.includes("ALPHA")) return "α";
+      if (s.includes("BETA")) return "β";
+      if (s.includes("GAMMA")) return "γ";
+      if (s.includes("DELTA")) return "δ";
+      if (s.includes("EPSILON")) return "ε";
+      const m = s.match(/(\d+)/);
+      return m ? m[1] : s;
+    };
+
     const pts = samples.map(([pidx, msPerS, totMs]) => {
       const pr = SP_STATE.data.probes[pidx];
-      const xv = SP_STATE.probeX === "notes" ? pr.notes : (SP_STATE.probeX === "nps" ? pr.nps : pr.idx);
+      const xv = SP_STATE.probeX === "notes"
+        ? pr.notes
+        : (SP_STATE.probeX === "nps" ? pr.nps : (danRankByIdx.get(pr.idx) ?? 0));
       const yv = SP_STATE.probeY === "total_ms" ? totMs : msPerS;
       return { pr, msPerS, totMs, xv, yv };
     });
 
     const xVals = pts.map(p => p.xv);
     const yVals = pts.map(p => p.yv);
-    const xMin = SP_STATE.probeX === "idx" ? 0 : Math.min(...xVals) * 0.92;
-    const xMax = SP_STATE.probeX === "idx" ? 33 : Math.max(...xVals) * 1.05;
+    const xMin = isDanOrder ? -0.6 : Math.min(...xVals) * 0.92;
+    const xMax = isDanOrder ? Math.max(0.6, danAxisProbes.length - 0.4) : Math.max(...xVals) * 1.05;
     const yMax = Math.max(1e-4, Math.max(...yVals) * 1.12);
 
     const sx = v => PAD.left + ((v - xMin) / Math.max(xMax - xMin, 1e-6)) * PW;
@@ -485,12 +532,33 @@
     parts.push(`<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`);
     parts.push(`<rect x="${PAD.left}" y="${PAD.top}" width="${PW}" height="${PH}" fill="#ffffff" stroke="#d4d0c7" stroke-width="1"/>`);
 
-    for (let k = 0; k <= 4; k++) {
-      const xv = xMin + (k / 4) * (xMax - xMin);
-      const px = sx(xv);
-      parts.push(`<line x1="${px.toFixed(1)}" y1="${PAD.top}" x2="${px.toFixed(1)}" y2="${PAD.top + PH}" stroke="#f0ede6" stroke-width="1"/>`);
-      const xTxt = SP_STATE.probeX === "notes" ? `${(xv / 1000).toFixed(1)}k` : (SP_STATE.probeX === "nps" ? xv.toFixed(0) : Math.round(xv));
-      parts.push(`<text x="${px.toFixed(1)}" y="${PAD.top + PH + 20}" text-anchor="middle" font-size="14.5" fill="#646a73">${xTxt}</text>`);
+    if (isDanOrder) {
+      const firstLn = danAxisProbes.findIndex(pr => pr.group === "LN Dan v2");
+      const hasRf = danAxisProbes.some(pr => pr.group !== "LN Dan v2");
+      const hasLn = firstLn >= 0;
+      if (hasRf && hasLn) {
+        const splitX = sx(firstLn - 0.5);
+        parts.push(`<rect x="${PAD.left}" y="${PAD.top}" width="${(splitX - PAD.left).toFixed(1)}" height="${PH}" fill="#fff7ed" fill-opacity="0.55"/>`);
+        parts.push(`<rect x="${splitX.toFixed(1)}" y="${PAD.top}" width="${(PAD.left + PW - splitX).toFixed(1)}" height="${PH}" fill="#eff6ff" fill-opacity="0.55"/>`);
+        parts.push(`<line x1="${splitX.toFixed(1)}" y1="${PAD.top}" x2="${splitX.toFixed(1)}" y2="${PAD.top + PH}" stroke="#94a3b8" stroke-width="1.3" stroke-dasharray="5 3"/>`);
+      }
+      danAxisProbes.forEach((pr, rank) => {
+        const px = sx(rank);
+        const isLn = pr.group === "LN Dan v2";
+        parts.push(`<line x1="${px.toFixed(1)}" y1="${PAD.top}" x2="${px.toFixed(1)}" y2="${PAD.top + PH}" stroke="#f0ede6" stroke-width="0.9"/>`);
+        parts.push(`<text x="${px.toFixed(1)}" y="${PAD.top + PH + 18}" text-anchor="middle" font-size="12" font-weight="600" fill="${isLn ? "#1d4ed8" : "#c2410c"}">${esc(danTickLabel(pr))}</text>`);
+        if (rank === 0 || pr.expected % 5 === 0 || (firstLn >= 0 && rank === firstLn)) {
+          parts.push(`<text x="${px.toFixed(1)}" y="${PAD.top + PH + 33}" text-anchor="middle" font-size="10.5" fill="#64748b">${pr.expected}</text>`);
+        }
+      });
+    } else {
+      for (let k = 0; k <= 4; k++) {
+        const xv = xMin + (k / 4) * (xMax - xMin);
+        const px = sx(xv);
+        parts.push(`<line x1="${px.toFixed(1)}" y1="${PAD.top}" x2="${px.toFixed(1)}" y2="${PAD.top + PH}" stroke="#f0ede6" stroke-width="1"/>`);
+        const xTxt = SP_STATE.probeX === "notes" ? `${(xv / 1000).toFixed(1)}k` : xv.toFixed(0);
+        parts.push(`<text x="${px.toFixed(1)}" y="${PAD.top + PH + 20}" text-anchor="middle" font-size="14.5" fill="#646a73">${xTxt}</text>`);
+      }
     }
     for (let k = 0; k <= 4; k++) {
       const yv = (k / 4) * yMax;
@@ -515,11 +583,13 @@
 
     const xLabel = SP_STATE.probeX === "notes"
       ? _t("谱面总音符数 Notes", "Total Notes")
-      : (SP_STATE.probeX === "nps" ? _t("平均音符密度 NPS", "Average Density (NPS)") : _t("探针序号（0–33）", "Probe Index (0–33)"));
+      : (SP_STATE.probeX === "nps"
+        ? _t("平均音符密度 NPS", "Average Density (NPS)")
+        : _t("按段位 ND 升序排列（左侧 REFORM 纯米段位 · 右侧 LN Dan v2）", "Ordered by Dan ND (Left: REFORM Rice · Right: LN Dan v2)"));
     const yLabel = SP_STATE.probeY === "total_ms"
       ? _t("谱面计算总耗时（ms）", "Total Chart Runtime (ms)")
       : _t("单位耗时（ms/s 音频时长）", "Normalized Time (ms/s audio)");
-    parts.push(`<text x="${PAD.left + PW / 2}" y="${H - 8}" text-anchor="middle" font-size="15" font-weight="600" fill="#4b5563">${xLabel}</text>`);
+    parts.push(`<text x="${PAD.left + PW / 2}" y="${H - 6}" text-anchor="middle" font-size="14.5" font-weight="600" fill="#4b5563">${xLabel}</text>`);
     parts.push(`<text transform="rotate(-90)" x="${-(PAD.top + PH / 2)}" y="19" text-anchor="middle" font-size="15" font-weight="600" fill="#4b5563">${yLabel}</text>`);
     parts.push(`</svg>`);
     wrap.innerHTML = parts.join("");
@@ -529,7 +599,7 @@
       el.addEventListener("mouseenter", evt => {
         showSpTip(evt, `
           <div class="tt-name">${esc(p.pr.short_name)}</div>
-          <div class="tt-sub">${esc(p.pr.group)} · ${p.pr.duration_s.toFixed(0)}s · ${p.pr.notes.toLocaleString()} ${_t("个音符", "notes")} (${p.pr.nps.toFixed(1)} NPS)</div>
+          <div class="tt-sub">${esc(p.pr.group)} · ND ${p.pr.expected} · ${p.pr.duration_s.toFixed(0)}s · ${p.pr.notes.toLocaleString()} ${_t("个音符", "notes")} (${p.pr.nps.toFixed(1)} NPS)</div>
           <div class="tt-row"><span>${_t("单位耗时", "Normalized Time")}</span><strong>${p.msPerS.toFixed(4)} ms/s</strong></div>
           <div class="tt-row"><span>${_t("谱面总耗时", "Total Runtime")}</span><strong>${p.totMs.toFixed(2)} ms</strong></div>
         `);
@@ -573,13 +643,6 @@
       window.CAB_PICKER.registerExtra("sp", data.algorithms);
     }
 
-    const rSel = document.getElementById("sp-rank-metric");
-    if (rSel) {
-      rSel.addEventListener("change", () => {
-        SP_STATE.rankMetric = rSel.value;
-        renderSpRank();
-      });
-    }
     const xSel = document.getElementById("sp-probe-x");
     if (xSel) {
       xSel.addEventListener("change", () => {
@@ -594,13 +657,6 @@
         renderSpProbes();
       });
     }
-    const gSel = document.getElementById("sp-group-filter");
-    if (gSel) {
-      gSel.addEventListener("change", () => {
-        SP_STATE.groupFilter = gSel.value;
-        renderSpProbes();
-      });
-    }
 
     document.querySelectorAll("#sp-hill-label-mode .toggle-btn").forEach(btn => {
       btn.addEventListener("click", () => {
@@ -612,15 +668,11 @@
 
     window.addEventListener("tab-reset", evt => {
       if (evt.detail?.tab !== "sp") return;
-      SP_STATE.rankMetric = "ratio";
       SP_STATE.probeX = "notes";
       SP_STATE.probeY = "ms_per_s";
-      SP_STATE.groupFilter = "all";
       SP_STATE.hillLabelMode = "rep";
-      if (rSel) rSel.value = "ratio";
       if (xSel) xSel.value = "notes";
       if (ySel) ySel.value = "ms_per_s";
-      if (gSel) gSel.value = "all";
       document.querySelectorAll("#sp-hill-label-mode .toggle-btn").forEach(b => b.classList.toggle("active", b.dataset.mode === "rep"));
       renderSpAll();
     });
@@ -642,7 +694,7 @@
     if (SP_STATE.loaded || SP_STATE.loading) return;
     SP_STATE.loading = true;
     try {
-      const res = await fetch("sp_data.json?v=20261215b");
+      const res = await fetch("sp_data.json?v=20261215e");
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const d = await res.json();
       initSpUI(d);

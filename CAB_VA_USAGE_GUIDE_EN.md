@@ -39,7 +39,7 @@ CAB-VA is an industrial-grade, multi-dimensional quantitative benchmark framewor
    - Evaluates compute cost in ms/s (compute milliseconds per music second). The absolute number is **not comparable across machines**, so every run re-runs MinaCalc on the same probe set right after the algorithm and scores the ratio $\rho = v_{\text{algo}} / v_{\text{MinaCalc}}$:
      $$\text{SP} = \frac{100}{1 + k \cdot \rho^{0.65}}, \qquad k = \frac{100}{90} - 1$$
      Anchors: same speed as the same-session MinaCalc ($\rho = 1$) scores **90 points**; 100x slower ($\rho = 100$) about **31.09**; 100 points is the "instant" asymptote and is never reachable. Because scoring is relative, changing machines does not reorder the algorithms.
-   - **Sample rule**: 34 dan-course marathons, measured **serially on a single worker** and reduced by median (JSON `median_speed_ms_per_s`); short charts are excluded and the value does not depend on `--workers`.
+   - **Sample rule**: 33 dan-course marathons, measured **serially on a single worker** and reduced by median (JSON `median_speed_ms_per_s`); short charts are excluded and the value does not depend on `--workers`.
 6. **Dimension 6: Anti-Jitter Perturbation Robustness (discount β 5%)**
    - **OD-Adaptive Microscopic Timing Jitter**: timing perturbation bounds adapt dynamically to the chart's OD hit window ($W_{300}(\text{OD}) = 64.0 - 3.0 \times \text{OD}$ ms). The per-note jitter cap is set to $\text{max\_ms} = 0.25 \times W_{300}(\text{OD})$ (OD7~10 corresponds to $9.1\sim 10.8\text{ ms}$), with $\sigma = 0.55\times\text{max\_ms}$ and symmetric midpoint collision constraints between adjacent notes. The micro-jitter falls strictly within the player's 300 judgement window, leaving subjective playfeel completely unchanged; a robust algorithm should leave the reading unchanged ($r^* \approx 1$).
    - **The ideal reading is "difficulty unchanged"**: a ~10 ms nudge sits inside the 300 hit window and changes nothing subjectively, so the equivalent clock rate $r^*$ should be 1.0. The old MAPE-based curve penalised the *magnitude* of change regardless of direction and is retired (kept only as a fallback for historical artefacts).
@@ -113,7 +113,7 @@ ISACC is that subset converted with **exactly the same** scoring standard as ACC
 #### 1.9.4 Columns of the raw-metrics table
 
 - **ND-RMSE** is the two-marginal balanced RMSE the score actually uses (JSON `weighted_stratified_rmse`), blending the sub-pattern marginal with the difficulty-band marginal at 50/50 (see §1.10). It is **not** the "calibrated ND-RMSE" from the per-run report (JSON `calibrated_rmse`), which is the global root-mean-square of per-chart error.
-- **Speed** is the **serial-probe median over 34 dan tiers** (JSON `median_speed_ms_per_s`), the same value the score uses; it is not an average over all 1735 charts and does not depend on `--workers`.
+- **Speed** is the **serial-probe median over 33 dan tiers** (JSON `median_speed_ms_per_s`), the same value the score uses; it is not an average over all 1735 charts and does not depend on `--workers`.
 - The table does **not** feed any score; it is for verification only. ↓ = lower is better, ↑ = higher is better.
 
 #### 1.9.5 Weight of the catch-all bucket
@@ -242,7 +242,7 @@ Lookup order and the two entry kinds: §5.1.2.
 | `standard` | all 1735 ACC charts; pinned stratified perturbation manifest (204 main probes) | the published, comparable numbers | minutes to tens of minutes |
 | `full` | all ACC charts and all eligible perturbation charts, with a denser rate grid | investigating rate inversion | longest |
 
-Rate, jitter and short-LN injection candidates exclude `course` and `ln`. SP uses its own 34-chart dan-course probe; hold and arrangement capability gates use separate probes.
+Rate, jitter and short-LN injection candidates exclude `course` and `ln`. SP uses its own 33-chart dan-course probe; hold and arrangement capability gates use separate probes.
 
 ```bash
 # Development: stratified sample, results in under a minute
@@ -545,7 +545,7 @@ CAB-VA natively supports multi-tier sliced evaluation to accommodate different a
 
 #### 1. Sub-tier dimension pruning & multiplicative discount rule
 
-- **Dynamic rate dimensions and Speed do not participate in sub-tiers**: AIN (dim 2) and CT (dim 4) are dynamic clock-scaling perturbations (1.0x ~ 2.00x). Rate-increased maps necessarily cross fixed static tier boundaries, so they are **evaluated only in All Range**, shown as `-` in Number/Greek/Inhuman. Likewise, **Computation Speed (SP) is an algorithm-level global metric** (one measurement over the 34-chart probe) and is independent of tier slicing, so it is not scored in sub-tiers either.
+- **Dynamic rate dimensions and Speed do not participate in sub-tiers**: AIN (dim 2) and CT (dim 4) are dynamic clock-scaling perturbations (1.0x ~ 2.00x). Rate-increased maps necessarily cross fixed static tier boundaries, so they are **evaluated only in All Range**, shown as `-` in Number/Greek/Inhuman. Likewise, **Computation Speed (SP) is an algorithm-level global metric** (one measurement over the 33-chart probe) and is independent of tier slicing, so it is not scored in sub-tiers either.
 - **Sub-tier composite under multiplicative discounts**:
   $$\text{Total}_{\text{subtier}} = \text{ACC}\times\prod_{i\in\{\text{ASLN, AJ}\}}\left[1-\beta_i\left(1-\frac{s_i}{100}\right)\right]$$
   Per-dimension discount strengths $\beta_i$ stay identical to All Range (ASLN 15%, AJ 5%). The unevaluated AIN, CT and SP simply drop out of the product (discount = 1.0) with **no weight renormalisation needed**, preserving ACC backbone integrity and penalty consistency.
@@ -634,7 +634,7 @@ Notes:
 
 **(3) Same-session MinaCalc baseline (on by default)**
 
-After the 34-chart speed probe for the algorithm under test, the benchmark runs the built-in **MinaCalc-0.72.3** baseline (the default `etternaVersion` of `estimator_cli.mjs`) over the **same probe, on the same machine, moments later**, giving the baseline speed `v_ref`. SP then scores the ratio instead of absolute ms/s:
+After the 33-chart speed probe for the algorithm under test, the benchmark runs the built-in **MinaCalc-0.72.3** baseline (the default `etternaVersion` of `estimator_cli.mjs`) over the **same probe, on the same machine, moments later**, giving the baseline speed `v_ref`. SP then scores the ratio instead of absolute ms/s:
 
 $$\rho = \frac{v_{\text{algo}}}{v_{\text{ref}}}, \qquad \text{SP} = \frac{100}{1 + k \cdot \rho^{0.65}}, \quad k = \frac{100}{90} - 1 \approx 0.1111$$
 
