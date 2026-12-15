@@ -9,8 +9,8 @@
 CAB-VA is an industrial-grade, multi-dimensional quantitative benchmark framework for VSRG difficulty algorithms (osu!mania, Malody, BMS, Etterna, etc.). It covers six core dimensions (each scored out of 100; total 100):
 
 1. **Dimension 1: Ground-Truth Accuracy & Calibration (score backbone)**
-   - Checks rating accuracy against the benchmark map library: calibrated ND-RMSE, global MAE, Spearman rank correlation ρ, and within-tier dispersion (WTD).
-   - **RMSE metric**: the RMSE sub-score of the accuracy dimension uses **two-level weighting** — fixed pattern weights (jack/speed/stamina/tech 0.20 each, ln 0.15, course/unsigned 0.05 each) split inside each pattern across **sub-patterns** (binomial `pattern-subpattern` ids; classified buckets count 3, `Unsigned` counts 1, re-normalised within the pattern) rather than a sample-count-weighted global RMSE, so that large-sample buckets cannot dominate the total (see "ACC Metric: Sub-Pattern Weighting" in the README).
+   - Checks rating accuracy against the benchmark map library: calibrated ND-RMSE, global MAE, capped-bucket weighted Spearman rank correlation ($\rho$), and within-tier dispersion (WTD).
+   - **RMSE & $\rho$ metric**: the RMSE sub-score of the accuracy dimension blends **two marginals at 50/50** — the **sub-pattern marginal** (fixed pattern weights: jack/speed/stamina/tech 0.20 each, ln 0.15, course/unsigned 0.05 each; within each pattern classified buckets count 3 and `Unsigned` counts 1) and the **difficulty-band marginal** (**1.0-wide ND buckets** starting at −2.5 with capped bucket weight $w_b = \min(n_b, 20)$). **Spearman $\rho$** uses the same 1.0-ND capped bucket weights (each chart receives weight $w_b / n_b$) to compute weighted rank correlation. See §1.10.
    - **Sample rule**: includes marathon courses and dan-course sets (`/samples/4k/course`) plus regular single maps by default.
 2. **Dimension 2: Anti-Rate-Inversion / Monotonicity (discount β 15%)**
    - Samples clock rates from 1.0x to 2.0x (a decimal ladder plus adaptive refinement of suspicious intervals) and checks that the difficulty output is **strictly non-decreasing**.
@@ -39,7 +39,7 @@ CAB-VA is an industrial-grade, multi-dimensional quantitative benchmark framewor
    - Evaluates compute cost in ms/s (compute milliseconds per music second). The absolute number is **not comparable across machines**, so every run re-runs MinaCalc on the same probe set right after the algorithm and scores the ratio $\rho = v_{\text{algo}} / v_{\text{MinaCalc}}$:
      $$\text{SP} = \frac{100}{1 + k \cdot \rho^{0.65}}, \qquad k = \frac{100}{90} - 1$$
      Anchors: same speed as the same-session MinaCalc ($\rho = 1$) scores **90 points**; 100x slower ($\rho = 100$) about **31.09**; 100 points is the "instant" asymptote and is never reachable. Because scoring is relative, changing machines does not reorder the algorithms.
-   - **Sample rule**: 33 dan-course marathons, measured **serially on a single worker** and reduced by median (JSON `median_speed_ms_per_s`); short charts are excluded and the value does not depend on `--workers`.
+   - **Sample rule**: 34 dan-course marathons, measured **serially on a single worker** and reduced by median (JSON `median_speed_ms_per_s`); short charts are excluded and the value does not depend on `--workers`.
 6. **Dimension 6: Anti-Jitter Perturbation Robustness (discount β 5%)**
    - **OD-Adaptive Microscopic Timing Jitter**: timing perturbation bounds adapt dynamically to the chart's OD hit window ($W_{300}(\text{OD}) = 64.0 - 3.0 \times \text{OD}$ ms). The per-note jitter cap is set to $\text{max\_ms} = 0.25 \times W_{300}(\text{OD})$ (OD7~10 corresponds to $9.1\sim 10.8\text{ ms}$), with $\sigma = 0.55\times\text{max\_ms}$ and symmetric midpoint collision constraints between adjacent notes. The micro-jitter falls strictly within the player's 300 judgement window, leaving subjective playfeel completely unchanged; a robust algorithm should leave the reading unchanged ($r^* \approx 1$).
    - **The ideal reading is "difficulty unchanged"**: a ~10 ms nudge sits inside the 300 hit window and changes nothing subjectively, so the equivalent clock rate $r^*$ should be 1.0. The old MAPE-based curve penalised the *magnitude* of change regardless of direction and is retired (kept only as a fallback for historical artefacts).
@@ -73,7 +73,7 @@ The README tables carry a one-line pointer each; the full conventions live here.
 
 #### 1.9.1 Dataset snapshot
 
-Every number in the scoreboard (ISACC included) comes from **one batch** of standard-mode runs. The current batch is **1106 charts**, produced by 21 algorithms. ISACC is re-derived from each run's `predictions.csv` by a maintainer-only offline script (it lives in the private `selfcheck` submodule) — calibration anchors are **re-fitted inside the declared scope**, and the structural-inversion penalty is **recomputed from those in-scope anchors** (never inherited from the full run: once a declaration removes the charts responsible for a dip, the in-scope anchor sequence is usually close to monotonic, so reusing the full-run penalty would charge the same defect twice).
+Every number in the scoreboard (ISACC included) comes from **one batch** of standard-mode runs. The current batch is **1735 charts**, produced by **43 algorithms/versions**. ISACC is re-derived from each run's `predictions.csv` by a maintainer-only offline script (it lives in the private `selfcheck` submodule) — calibration anchors are **re-fitted inside the declared scope**, and the structural-inversion penalty is **recomputed from those in-scope anchors** (never inherited from the full run: once a declaration removes the charts responsible for a dip, the in-scope anchor sequence is usually close to monotonic, so reusing the full-run penalty would charge the same defect twice).
 
 "Excl. LN" excludes LN **content**, i.e. `pattern = ln` together with the LN dan courses (`pattern = course` / `subPattern = ln course`).
 
@@ -88,7 +88,7 @@ A name carrying † **refuses LN charts outright** (it throws instead of returni
 | Type | Behaviour | Examples |
 | :--- | :--- | :--- |
 | Declared scope | Rates every chart, but ISACC only counts the in-scope ones | Daniel, Companella, ISOR, MinaCalc, Mixed, xdc1 |
-| Hard refusal | Throws on LN charts and **returns no value** | Koishi (`lnRatio > 18%` raises `UnsupportedLN`; 979 of 1106 charts rated) |
+| Hard refusal | Throws on LN charts and **returns no value** | Koishi, Lunacy, MMA Azusa/Roxy (`UnsupportedLN`; 1606 of 1735 charts rated) |
 
 #### 1.9.3 "Scope" and "In-Scope Accuracy" (ISACC)
 
@@ -103,6 +103,7 @@ Declared scopes today:
 | Companella | LN | 2 < ND < 15 |
 | ISOR | LN | 10.5 ≤ ND ≤ 16.5 |
 | Koishi | LN | 11 ≤ ND < 17 |
+| Lunacy | LN | full range |
 | MinaCalc (all versions) | LN, jack | full range |
 
 "Excludes jack" works the same way as "excludes LN": the matching dan courses go with it, i.e. `pattern = jack` *and* `jack course`.
@@ -112,7 +113,7 @@ ISACC is that subset converted with **exactly the same** scoring standard as ACC
 #### 1.9.4 Columns of the raw-metrics table
 
 - **ND-RMSE** is the two-marginal balanced RMSE the score actually uses (JSON `weighted_stratified_rmse`), blending the sub-pattern marginal with the difficulty-band marginal at 50/50 (see §1.10). It is **not** the "calibrated ND-RMSE" from the per-run report (JSON `calibrated_rmse`), which is the global root-mean-square of per-chart error.
-- **Speed** is the **serial-probe median over 33 dan tiers** (JSON `median_speed_ms_per_s`), the same value the score uses; it is not an average over all 1106 charts and does not depend on `--workers`.
+- **Speed** is the **serial-probe median over 34 dan tiers** (JSON `median_speed_ms_per_s`), the same value the score uses; it is not an average over all 1735 charts and does not depend on `--workers`.
 - The table does **not** feed any score; it is for verification only. ↓ = lower is better, ↑ = higher is better.
 
 #### 1.9.5 Weight of the catch-all bucket
@@ -128,13 +129,17 @@ The README keeps only the conclusion; the derivation is here.
 | Marginal | The question it answers | How it buckets |
 | :--- | :--- | :--- |
 | **Sub-pattern** | Can it tell `high chordjack` from `anchor chordjack`? | Fixed pattern weights × within-pattern 3:1 |
-| **Difficulty band** | Does it put a 13.x chart at 13.x? | 1.0-wide ND bands from −2.5, weighted by chart count |
+| **Difficulty band** | Does it put a 13.x chart at 13.x? | 1.0-wide ND bands from −2.5, capped weight $w_b = \min(n_b, 20)$ |
 
 $$\text{RMSE}_{scored} = 0.5 \times \text{RMSE}_{subpattern} + 0.5 \times \text{RMSE}_{segment}$$
 
+**Why capped bucket weight $w_b = \min(n_b, 20)$**: raw sample-count weighting lets heavily populated high-difficulty bands (e.g. ND 12–15) dominate the difficulty marginal, while pure equal bucket weighting amplifies single-chart noise in sparse bands (1–3 charts). Capping at $w_b = \min(n_b, 20)$ gives every well-populated 1.0-ND band ($n_b \ge 20$) strictly equal weight while smoothly down-weighting sparse tails.
+
+**Why Spearman $\rho$ uses the same bucket weights**: unweighted Spearman $\rho$ would still let densely packed difficulty bands dominate the 60-point rank-correlation sub-score. ACC therefore computes **weighted Spearman $\rho$** using the exact same 1.0-ND capped bucket weights distributed equally across charts inside each bucket ($w_i = w_b / n_b$).
+
 **Why half each**: the two marginals are projections of the same error distribution — ordering patterns correctly does not imply the absolute level is right, and vice versa. They are **not independent evidence** (one defect raises both), so they are blended rather than summed; and **nothing a priori** says one view matters more, hence equal weight.
 
-**Why no extra normalisation**: both are RMSE in ND units, and across the 21 runs their ratio sits at **0.89–1.18** — the same order of magnitude, so a plain blend cannot skew the result.
+**Why no extra normalisation**: both are RMSE in ND units on the same scale, so a plain 50/50 blend stays balanced.
 
 #### 1.10.2 Sub-pattern marginal internals
 
@@ -144,7 +149,7 @@ Inside a pattern, every classified sub-pattern counts **3** and the `Unsigned` c
 
 #### 1.10.3 Why not the global RMSE
 
-The global RMSE is a sample-count-weighted aggregate, so the library's composition drives the score directly: a heavily populated pattern (e.g. `jack` at 258 charts) has its error amplified, while a sparse one (`unsigned`, 12 charts) barely moves the total even when it is completely wrong. Fixed pattern + sub-pattern weights remove that dependence, closing the "farm the biggest pattern" loophole and giving small buckets the attention they deserve.
+The global RMSE is a sample-count-weighted aggregate, so the library's composition drives the score directly: a heavily populated pattern (e.g. `jack` at 479 charts) has its error amplified, while a sparse one (`unsigned`, 12 charts) barely moves the total even when it is completely wrong. Fixed pattern + sub-pattern weights remove that dependence, closing the "farm the biggest pattern" loophole and giving small buckets the attention they deserve.
 
 #### 1.10.4 Pattern-coverage discount (2026-12-04)
 
@@ -168,7 +173,7 @@ where $w_p$ reuses the very same pattern weights as §1.10.2 (jack/speed/stamina
 
 `coverage` and its per-bucket detail `coverage_counts` are written to both JSON and the report. Historical artefacts recorded before the field existed carry `null` and are not discounted, so old results stay readable.
 
-Measured on the 2026-12-04 batch (21 algorithms): only Koishi falls below 100% — `ln 0/101`, `course 154/178`, `unsigned 10/12`, $\text{coverage}=0.8428$, ACC 91.48 → 77.04, total 72.92 → 61.40. The other 20 all sit at 1.0000 and are untouched.
+Measured on the 1735-chart batch (43 algorithms): rice-only models that refuse LN (Koishi, Lunacy, MMA Azusa/Roxy) score $\text{coverage}=0.8413$ (`ln 0/101`, `course 154/178`, `tech 261/263`, `unsigned 10/12`, `1606/1735` rated), discounting ACC proportionally to the missing pattern weight; full-coverage models sit at `1.0000` (`SPMRating 0.4.0` drops 1 marathon course, `0.9997`).
 
 ---
 
@@ -234,10 +239,10 @@ Lookup order and the two entry kinds: §5.1.2.
 | Mode | Sample | Use | Typical time |
 | :--- | :--- | :--- | :--- |
 | `quick` | up to 120 ACC charts and 40 perturbation charts, both stratified | development, verifying the integration works | tens of seconds |
-| `standard` | all 1106 ACC charts; up to 300 stratified perturbation charts | the published, comparable numbers | minutes to tens of minutes |
+| `standard` | all 1735 ACC charts; pinned stratified perturbation manifest (204 main probes) | the published, comparable numbers | minutes to tens of minutes |
 | `full` | all ACC charts and all eligible perturbation charts, with a denser rate grid | investigating rate inversion | longest |
 
-Rate, jitter and short-LN injection candidates exclude `course` and `ln`. SP uses its own 33-chart dan-course probe; hold and arrangement capability gates use separate probes.
+Rate, jitter and short-LN injection candidates exclude `course` and `ln`. SP uses its own 34-chart dan-course probe; hold and arrangement capability gates use separate probes.
 
 ```bash
 # Development: stratified sample, results in under a minute
@@ -532,15 +537,15 @@ CAB-VA natively supports multi-tier sliced evaluation to accommodate different a
 
 | Tier flag (`--tier`) | Name | Difficulty range | Sample size (full) | Focus & positioning |
 | :--- | :--- | :---: | :---: | :--- |
-| **`multi`** *(default)* | **Automatic 4-tier joint run** | all | 1106 maps | **Default**: single-run, zero-redundancy output of all 4 tier reports and comparison charts |
-| **`all`** | **All Range** | ≥ -2.5 | 1106 maps | Overall capability and cross-tier generality (full 6 dimensions) |
-| **`number`** | **Number Dan** | [-2.5, 10.5) | 262 maps | Intro 1~3 through 10th Dan; low-speed perception and density continuity (static 3 dims) |
-| **`greek`** | **Greek Dan** | [10.5, 15.5] | 724 maps | Alpha–Epsilon; the core competitive/exam tier (static 3 dims) |
-| **`inhuman`** | **Inhuman Dan** | > 15.5 | 120 maps | Zeta through Theta/Kappa (18+); extrapolation stability at physical limits (static 3 dims) |
+| **`multi`** *(default)* | **Automatic 4-tier joint run** | all | 1735 maps | **Default**: single-run, zero-redundancy output of all 4 tier reports and comparison charts |
+| **`all`** | **All Range** | ≥ -2.5 | 1735 maps | Overall capability and cross-tier generality (full 6 dimensions) |
+| **`number`** | **Number Dan** | [-2.5, 10.5) | 272 maps | Intro 1~3 through 10th Dan; low-speed perception and density continuity (static 3 dims) |
+| **`greek`** | **Greek Dan** | [10.5, 15.5] | 1338 maps | Alpha–Epsilon; the core competitive/exam tier (static 3 dims) |
+| **`inhuman`** | **Inhuman Dan** | > 15.5 | 125 maps | Zeta through Theta/Kappa (18+); extrapolation stability at physical limits (static 3 dims) |
 
 #### 1. Sub-tier dimension pruning & multiplicative discount rule
 
-- **Dynamic rate dimensions and Speed do not participate in sub-tiers**: AIN (dim 2) and CT (dim 4) are dynamic clock-scaling perturbations (1.0x ~ 2.00x). Rate-increased maps necessarily cross fixed static tier boundaries, so they are **evaluated only in All Range**, shown as `-` in Number/Greek/Inhuman. Likewise, **Computation Speed (SP) is an algorithm-level global metric** (one measurement over the 33-chart probe) and is independent of tier slicing, so it is not scored in sub-tiers either.
+- **Dynamic rate dimensions and Speed do not participate in sub-tiers**: AIN (dim 2) and CT (dim 4) are dynamic clock-scaling perturbations (1.0x ~ 2.00x). Rate-increased maps necessarily cross fixed static tier boundaries, so they are **evaluated only in All Range**, shown as `-` in Number/Greek/Inhuman. Likewise, **Computation Speed (SP) is an algorithm-level global metric** (one measurement over the 34-chart probe) and is independent of tier slicing, so it is not scored in sub-tiers either.
 - **Sub-tier composite under multiplicative discounts**:
   $$\text{Total}_{\text{subtier}} = \text{ACC}\times\prod_{i\in\{\text{ASLN, AJ}\}}\left[1-\beta_i\left(1-\frac{s_i}{100}\right)\right]$$
   Per-dimension discount strengths $\beta_i$ stay identical to All Range (ASLN 15%, AJ 5%). The unevaluated AIN, CT and SP simply drop out of the product (discount = 1.0) with **no weight renormalisation needed**, preserving ACC backbone integrity and penalty consistency.
@@ -629,7 +634,7 @@ Notes:
 
 **(3) Same-session MinaCalc baseline (on by default)**
 
-After the 33-chart speed probe for the algorithm under test, the benchmark runs the built-in **MinaCalc-0.72.3** baseline (the default `etternaVersion` of `estimator_cli.mjs`) over the **same probe, on the same machine, moments later**, giving the baseline speed `v_ref`. SP then scores the ratio instead of absolute ms/s:
+After the 34-chart speed probe for the algorithm under test, the benchmark runs the built-in **MinaCalc-0.72.3** baseline (the default `etternaVersion` of `estimator_cli.mjs`) over the **same probe, on the same machine, moments later**, giving the baseline speed `v_ref`. SP then scores the ratio instead of absolute ms/s:
 
 $$\rho = \frac{v_{\text{algo}}}{v_{\text{ref}}}, \qquad \text{SP} = \frac{100}{1 + k \cdot \rho^{0.65}}, \quad k = \frac{100}{90} - 1 \approx 0.1111$$
 

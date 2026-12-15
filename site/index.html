@@ -1,0 +1,2279 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CAB-VA · RC 谱面物理特征与算法地形视图</title>
+  <style>
+    :root {
+      --bg: #f3f6fb;
+      --card: #ffffff;
+      --border: #dce3ee;
+      --ink: #0f172a;
+      --muted: #5b6575;
+      --subtle: #f1f5f9;
+      --accent: #2563eb;
+      --accent-red: #dc2626;
+      --accent-soft: #eff6ff;
+      --lime: #fee2e2;
+      --jack: #c84b31;
+      --tech: #2563eb;
+      --speed: #d97706;
+      --stamina: #16a34a;
+      --shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 20px rgba(15, 23, 42, 0.05);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+      font-size: 16px;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.55;
+    }
+
+    /* Dark top navbar pinned at top */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      background: #0f172a;
+      color: #f8fafc;
+      border-top: 3px solid #2563eb;
+      border-image: linear-gradient(90deg, #2563eb 0%, #dc2626 100%) 1 0 0 0;
+      border-bottom: 1px solid #1e293b;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.22);
+    }
+    .topbar-inner {
+      max-width: 1920px;
+      margin: 0 auto;
+      padding: 0 28px;
+      display: flex;
+      align-items: stretch;
+      justify-content: space-between;
+      gap: 16px;
+      min-height: 70px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 0;
+      flex-shrink: 0;
+    }
+    .brand-badge {
+      background: linear-gradient(135deg, #2563eb, #dc2626);
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 13px;
+      letter-spacing: 0.04em;
+      padding: 6px 9px;
+      clip-path: polygon(0 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%);
+      border-radius: 4px 4px 0 4px;
+    }
+    .brand-txt {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+    }
+    .brand-zh { font-size: 14px; font-weight: 750; color: #ffffff; }
+    .brand-en { font-size: 9.5px; letter-spacing: 0.09em; color: #9ca3af; font-weight: 600; }
+
+    .tabs-bar {
+      display: flex;
+      align-items: stretch;
+      gap: 2px;
+      flex-wrap: nowrap;
+    }
+    .tab-btn {
+      appearance: none;
+      border: none;
+      border-bottom: 3px solid transparent;
+      background: transparent;
+      color: #a1a1aa;
+      padding: 10px 18px;
+      white-space: nowrap;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      transition: all 0.14s ease;
+    }
+    .tab-btn .t-zh { font-size: 17.5px; font-weight: 700; }
+    .tab-btn .t-en { font-size: 12px; letter-spacing: 0.08em; opacity: 0.8; font-weight: 600; }
+    .tab-btn:hover { color: #ffffff; background: rgba(255,255,255,0.04); }
+    .tab-btn.active {
+      color: #ffffff;
+      border-bottom-color: #ef4444;
+      background: linear-gradient(180deg, rgba(37,99,235,0.06) 0%, rgba(37,99,235,0.22) 70%, rgba(220,38,38,0.18) 100%);
+    }
+    .tab-btn.active .t-en { color: #93c5fd; opacity: 1; }
+
+    .top-meta {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 14px;
+      color: #cbd5e1;
+      flex-shrink: 0;
+    }
+    .top-meta .pill {
+      background: rgba(255,255,255,0.07);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 7px;
+      padding: 6px 12px;
+      font-size: 14px;
+      color: #cbd5e1;
+    }
+    .top-meta .pill strong { color: #ffffff; }
+    @media (max-width: 1180px) {
+      .topbar-inner { flex-wrap: wrap; padding-bottom: 6px; }
+      .tabs-bar { flex-wrap: wrap; }
+      .top-meta { display: none; }
+    }
+
+    .page {
+      max-width: 1920px;
+      margin: 0 auto;
+      padding: 20px 28px 52px;
+    }
+
+    /* Main right-column Hero header */
+    .model-hero {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 22px;
+      box-shadow: var(--shadow);
+      margin-bottom: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+      position: relative;
+      overflow: hidden;
+    }
+    .model-hero::before {
+      content: "";
+      position: absolute;
+      left: 0; top: 0;
+      width: 72px; height: 3px;
+      background: linear-gradient(90deg, #2563eb, #dc2626);
+    }
+    .hero-eyebrow {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      color: var(--accent);
+      text-transform: uppercase;
+      margin-bottom: 3px;
+    }
+    .hero-title-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .hero-algo-name {
+      margin: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 38px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+    .algo-ico {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      object-fit: cover;
+      flex-shrink: 0;
+      background: #ffffff;
+      border: 1px solid rgba(15, 23, 42, 0.12);
+    }
+    .algo-ico-sm {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+    }
+    .algo-ico-lg {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+    }
+    .hero-ver-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      color: #475569;
+      font-size: 13px;
+      font-weight: 650;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      white-space: nowrap;
+    }
+    .hero-rule {
+      width: 64px;
+      height: 1px;
+      background: #cbd5e1;
+      display: inline-block;
+    }
+    .hero-algo-meta {
+      margin-top: 5px;
+      font-size: 15.5px;
+      color: var(--muted);
+    }
+    .hero-kpis {
+      display: flex;
+      align-items: center;
+      gap: 32px;
+    }
+    .kpi-item { text-align: right; }
+    .kpi-num {
+      font-size: 36px;
+      font-weight: 800;
+      line-height: 1.08;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 5px;
+    }
+    .kpi-num.top1 {
+      background: #fee2e2;
+      color: #b91c1c;
+      border: 1px solid #fecaca;
+    }
+    .kpi-lbl {
+      font-size: 14px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    /* Grouped collapsible algorithm sidebar tree */
+    .algo-tree-card {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .tree-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+    }
+    .tree-eyebrow { font-size: 12.5px; font-weight: 750; letter-spacing: 0.09em; color: var(--muted); }
+    .tree-title { font-size: 19.5px; font-weight: 750; color: var(--ink); line-height: 1.25; }
+    .tree-sub { font-size: 14.5px; color: var(--muted); }
+    .bulk-link {
+      appearance: none;
+      border: none;
+      background: none;
+      color: var(--accent);
+      font-size: 15px;
+      font-weight: 650;
+      cursor: pointer;
+      padding: 0;
+      text-decoration: underline;
+    }
+    #algo-tree {
+      max-height: clamp(220px, calc(100vh - 540px), 540px);
+      overflow-y: auto;
+      padding-right: 3px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .afam-head {
+      width: 100%;
+      appearance: none;
+      border: none;
+      background: transparent;
+      padding: 6px 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--ink);
+      border-radius: 6px;
+    }
+    .afam-head:hover { background: var(--subtle); }
+    .afam-left { display: inline-flex; align-items: center; gap: 8px; }
+    .afam-chev { font-size: 13px; color: var(--muted); width: 13px; text-align: center; }
+    .afam-cnt { font-size: 13.5px; color: var(--muted); font-weight: 600; }
+    .afam-list {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding-left: 8px;
+    }
+    .aitem {
+      width: 100%;
+      appearance: none;
+      border: none;
+      border-left: 2.5px solid transparent;
+      background: transparent;
+      padding: 5px 6px;
+      display: grid;
+      grid-template-columns: 26px 1fr auto;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      font-size: 15.5px;
+      color: #374151;
+      text-align: left;
+      border-radius: 0 5px 5px 0;
+    }
+    .aitem:hover { background: var(--subtle); color: var(--ink); }
+    .aitem.active {
+      background: var(--accent-soft);
+      border-left-color: var(--accent);
+      color: var(--ink);
+      font-weight: 700;
+    }
+    .aitem-rank {
+      font-size: 14px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .aitem-name {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+    .aitem-title {
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .aitem-ver {
+      font-size: 11.5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: #64748b;
+      background: rgba(100, 116, 139, 0.09);
+      padding: 0 5px;
+      border-radius: 4px;
+      flex-shrink: 0;
+    }
+    .aitem-score {
+      font-size: 15.5px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+    }
+    .ctrl-label {
+      color: var(--muted);
+      font-weight: 600;
+      white-space: nowrap;
+      font-size: 14px;
+    }
+    .pat-toggle, .pat-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 6px;
+      padding: 4px 7px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #fff;
+      cursor: pointer;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--ink);
+      transition: all 0.15s ease;
+      user-select: none;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .pat-toggle.off, .pat-btn.off {
+      opacity: 0.42;
+      background: var(--subtle);
+    }
+    .pat-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    select, input[type="search"], input[type="number"] {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 11px;
+      font-size: 15px;
+      background: #fff;
+      color: var(--ink);
+      outline: none;
+    }
+    select:focus, input:focus {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
+    }
+    .nd-input { width: 100%; min-width: 0; text-align: center; }
+    .search-input { width: 100%; }
+
+    /* Workspace: sticky left sidebar + main visualization column */
+    .workspace {
+      display: flex;
+      align-items: flex-start;
+      gap: 20px;
+    }
+    aside.sidebar {
+      width: 356px;
+      position: fixed;
+      top: 76px;
+      left: max(28px, calc(50vw - 932px));
+      z-index: 40;
+      max-height: calc(100vh - 84px);
+      overflow-y: auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px 13px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .workspace-main {
+      flex: 1;
+      min-width: 0;
+      margin-left: 380px;
+    }
+    .side-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 5px;
+      border-bottom: 1px solid var(--border);
+    }
+    .side-head-title {
+      font-size: 15.5px;
+      font-weight: 720;
+      letter-spacing: 0.02em;
+      color: var(--ink);
+    }
+    .side-reset {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      color: var(--muted);
+      border-radius: 6px;
+      padding: 3px 9px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .side-reset:hover { color: var(--ink); border-color: #cbd5e1; }
+    .side-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .side-sec {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .side-sec-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--muted);
+      letter-spacing: 0.02em;
+    }
+    .side-field {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .side-field select { width: 100%; font-size: 14px; padding: 4px 8px; }
+    .pat-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 5px;
+    }
+    .pat-grid.pat-6 {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    .pat-grid.pat-6 .pat-btn {
+      padding: 4px 8px;
+      font-size: 13px;
+      flex: 0 0 auto;
+    }
+    .nd-row {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 6px;
+    }
+    .side-stat {
+      background: var(--subtle);
+      border-radius: 9px;
+      padding: 8px 10px;
+      font-size: 13.5px;
+      color: var(--muted);
+      line-height: 1.45;
+      font-variant-numeric: tabular-nums;
+    }
+    .side-stat strong { color: var(--ink); }
+    @media (max-width: 1120px) {
+      .workspace { flex-direction: column; }
+      aside.sidebar { position: static; width: 100%; max-height: none; }
+      .workspace-main { margin-left: 0; }
+    }
+    .toggle-btn {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+      padding: 7px 13px;
+      font-size: 14.5px;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--ink);
+    }
+    .toggle-btn.active {
+      background: #1d4ed8;
+      color: #fff;
+      border-color: #1d4ed8;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+    @media (max-width: 1080px) {
+      .grid-4 { grid-template-columns: 1fr; }
+    }
+    .chart-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px 14px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+    }
+    .chart-card::before {
+      content: "";
+      position: absolute;
+      left: 0; top: 0;
+      width: 64px; height: 3px;
+      background: linear-gradient(90deg, #2563eb, #dc2626);
+    }
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+    .card-title {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 720;
+      letter-spacing: -0.01em;
+    }
+    .card-sub {
+      margin: 5px 0 0;
+      font-size: 16px;
+      color: var(--muted);
+    }
+    .badge-note {
+      font-size: 14.5px;
+      color: var(--muted);
+      background: var(--subtle);
+      padding: 5px 12px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+    .svg-wrap {
+      width: 100%;
+      position: relative;
+    }
+    .grid-4 .svg-wrap {
+      margin-top: auto;
+    }
+    .svg-wrap svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+    .card-foot {
+      margin-top: 9px;
+      padding-top: 9px;
+      border-top: 1px dashed var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+    .colorbar {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .cb-grad {
+      width: 130px;
+      height: 8px;
+      border-radius: 99px;
+      border: 1px solid rgba(0,0,0,0.08);
+    }
+
+    .inspector {
+      margin-top: 18px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 18px;
+      box-shadow: var(--shadow);
+      display: grid;
+      grid-template-columns: 1.5fr 1fr;
+      gap: 18px;
+    }
+    @media (max-width: 960px) {
+      .inspector { grid-template-columns: 1fr; }
+    }
+    .insp-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin: 0 0 8px;
+    }
+    .stat-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 15px;
+    }
+    .stat-table th, .stat-table td {
+      padding: 8px 9px;
+      text-align: right;
+      border-bottom: 1px solid #efece6;
+    }
+    .stat-table th:first-child, .stat-table td:first-child { text-align: left; white-space: nowrap; }
+    .stat-table th { color: var(--muted); font-weight: 600; font-size: 14px; }
+    .detail-box {
+      background: var(--subtle);
+      border-radius: 10px;
+      padding: 14px 16px;
+      font-size: 15px;
+    }
+    .detail-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px 14px;
+      margin-top: 8px;
+    }
+    .detail-kv span { color: var(--muted); }
+    .detail-kv strong { color: var(--ink); font-variant-numeric: tabular-nums; }
+
+    #tooltip {
+      position: fixed;
+      pointer-events: none;
+      z-index: 99;
+      background: rgba(24, 26, 30, 0.94);
+      color: #f9fafb;
+      padding: 11px 14px;
+      border-radius: 9px;
+      font-size: 14.5px;
+      line-height: 1.5;
+      max-width: 360px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.22);
+      display: none;
+    }
+    #tooltip .tt-name { font-weight: 700; font-size: 15.5px; margin-bottom: 4px; word-break: break-word; }
+    #tooltip .tt-sub { color: #cbd5e1; font-size: 13.5px; margin-bottom: 6px; }
+    #tooltip .tt-row { display: flex; justify-content: space-between; gap: 14px; font-variant-numeric: tabular-nums; }
+    .error-banner {
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #991b1b;
+      padding: 14px 18px;
+      border-radius: 12px;
+      margin: 18px 0;
+      font-size: 15px;
+      display: none;
+    }
+
+    /* AIN diagnostic workspace */
+    .ain-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .ain-split {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 18px;
+    }
+    @media (max-width: 960px) {
+      .ain-split { grid-template-columns: 1fr; }
+    }
+    .ain-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 2px 0 10px;
+    }
+    .ain-chip {
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      color: var(--ink);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.12s ease;
+    }
+    .ain-chip:hover { border-color: #9ca3af; }
+    .ain-chip.active {
+      background: #1d4ed8;
+      color: #ffffff;
+      border-color: #1d4ed8;
+    }
+    .ain-chip .drop-tag {
+      color: #dc2626;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    .ain-chip.active .drop-tag { color: #fca5a5; }
+
+    /* Home Leaderboard table (octathlon-inspired + full README metrics) */
+    .lb-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+    .lb-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 16px;
+    }
+    .lb-table th {
+      padding: 11px 11px;
+      text-align: right;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+      user-select: none;
+    }
+    .lb-table th.col-rank,
+    .lb-table th.col-name,
+    .lb-table th.col-bar,
+    .lb-table th.col-scp,
+    .lb-table th:not(.col-num):not(.col-rank) { text-align: left; }
+    .lb-table th.lb-sort { cursor: pointer; }
+    .lb-table th.lb-sort:hover { color: var(--ink); }
+    .lb-table td {
+      padding: 11px 11px;
+      border-bottom: 1px solid #efedf5;
+      vertical-align: middle;
+      font-variant-numeric: tabular-nums;
+    }
+    .lb-table td.col-num { text-align: right; white-space: nowrap; }
+    .lb-row { cursor: pointer; transition: background 0.12s ease; }
+    .lb-row:hover { background: #f8fafc; }
+    .lb-row.active { background: #eff6ff; }
+    .lb-rk {
+      display: inline-block;
+      min-width: 28px;
+      text-align: center;
+      font-weight: 700;
+      color: var(--muted);
+      font-size: 15px;
+    }
+    .lb-rk.top3 { color: var(--ink); }
+    .lb-name-main {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      flex-wrap: wrap;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .lb-ver-pill {
+      display: inline-block;
+      font-size: 11.5px;
+      font-weight: 600;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: #475569;
+      background: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      padding: 1px 6px;
+      border-radius: 5px;
+      white-space: nowrap;
+    }
+    .lb-name-sub { font-size: 12px; color: var(--muted); margin-top: 1px; white-space: nowrap; }
+    .lb-dag { color: #b91c1c; font-weight: 700; margin-left: 2px; }
+    .lb-bar-track {
+      position: relative;
+      width: 170px;
+      height: 14px;
+      border-radius: 4px;
+      background: #f1eff7;
+      overflow: hidden;
+    }
+    .lb-bar-ref {
+      position: absolute;
+      top: 0; bottom: 0;
+      width: 1px;
+      border-left: 1px dashed rgba(100, 116, 139, 0.45);
+      z-index: 1;
+    }
+    .lb-bar-fill {
+      position: relative;
+      height: 100%;
+      border-radius: 4px;
+      background: linear-gradient(90deg, #60a5fa, #2563eb);
+      z-index: 2;
+    }
+    .lb-bar-fill.top1 {
+      background: linear-gradient(90deg, #f87171, #dc2626);
+    }
+    .lb-tot {
+      display: inline-block;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 5px;
+      color: var(--ink);
+    }
+    .lb-tot.top1 {
+      background: #fee2e2;
+      color: #b91c1c;
+      border: 1px solid #fecaca;
+    }
+    .lb-best { font-weight: 800; color: var(--ink); }
+    .lb-dash { color: #9ca3af; }
+    .lb-scp-pill {
+      display: inline-block;
+      font-size: 12.5px;
+      color: #475569;
+      background: var(--subtle);
+      padding: 2px 8px;
+      border-radius: 5px;
+      white-space: nowrap;
+    }
+    .lb-warn-pill {
+      display: inline-block;
+      font-size: 12.5px;
+      color: #b91c1c;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      padding: 2px 8px;
+      border-radius: 5px;
+      white-space: nowrap;
+    }
+    .lb-repo-link {
+      color: #2563eb;
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .lb-repo-link:hover { text-decoration: underline; }
+    .home-stack { display: flex; flex-direction: column; gap: 18px; }
+    .dp-pill {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 5px;
+      margin: 1px 2px 1px 0;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+    .dp-str { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+    .dp-ade { background: #f8fafc; color: #475569; border-color: #cbd5e1; }
+    .dp-weak { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
+
+    .repo-footer-bar {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 12px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <nav class="tabs-bar" aria-label="视图切换">
+        <button class="tab-btn active" data-tab="leaderboard">
+          <span class="t-zh">排行总榜</span>
+          <span class="t-en">LEADERBOARD</span>
+        </button>
+        <button class="tab-btn" data-tab="acc">
+          <span class="t-zh">基准准确性</span>
+          <span class="t-en">ACC</span>
+        </button>
+        <button class="tab-btn" data-tab="ain">
+          <span class="t-zh">抗倍速倒吸</span>
+          <span class="t-en">AIN</span>
+        </button>
+        <button class="tab-btn" data-tab="asln">
+          <span class="t-zh">抗短面虚高</span>
+          <span class="t-en">ASLN</span>
+        </button>
+        <button class="tab-btn" data-tab="ct">
+          <span class="t-zh">局部连续性</span>
+          <span class="t-en">CT</span>
+        </button>
+        <button class="tab-btn" data-tab="sp">
+          <span class="t-zh">计算速度</span>
+          <span class="t-en">SP</span>
+        </button>
+        <button class="tab-btn" data-tab="aj">
+          <span class="t-zh">抗抖动与排列</span>
+          <span class="t-en">AJ</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="page">
+    <div class="error-banner" id="error-banner"></div>
+
+    <div class="workspace">
+      <aside class="sidebar" aria-label="分组算法列表与参数筛选">
+        <div class="algo-tree-card">
+          <div class="tree-top">
+            <div>
+              <div class="tree-eyebrow">ALGORITHMS</div>
+              <div class="tree-title">全部算法</div>
+              <div class="tree-sub" id="tree-sub-count">43 个模型</div>
+            </div>
+            <button class="bulk-link" id="algo-bulk-toggle">全部收起</button>
+          </div>
+          <div id="algo-tree"></div>
+        </div>
+
+        <div class="side-head" style="padding-top:6px;border-top:1px solid var(--border)">
+          <span class="side-head-title">筛选与参数</span>
+          <button class="side-reset" id="side-reset-btn" title="恢复当前视图默认筛选">重置</button>
+        </div>
+
+        <div style="display:none">
+          <select id="algo-select"></select>
+          <select id="ain-algo-select"></select>
+          <select id="asln-algo-select"></select>
+          <select id="aj-algo-select"></select>
+          <select id="ct-algo-select"></select>
+          <select id="sp-algo-select"></select>
+        </div>
+
+        <div class="side-panel" id="sidebar-leaderboard">
+          <div class="side-sec">
+            <span class="side-sec-title">排行榜横向对比条</span>
+            <div class="side-field">
+              <select id="home-bar-metric">
+                <option value="total">CAB 综合总分</option>
+                <option value="acc">ACC 基准准确性</option>
+                <option value="isacc">ISACC 范围内准确性</option>
+                <option value="ain">AIN 抗倍速倒吸</option>
+                <option value="asln">ASLN 抗短面虚高</option>
+                <option value="ct">CT 局部连续性</option>
+                <option value="sp">SP 计算速度</option>
+                <option value="aj">AJ 抗抖动与排列</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="side-sec">
+            <span class="side-sec-title">榜单算法池与搜索</span>
+            <div class="side-field">
+              <select id="home-pool-filter">
+                <option value="all">全部收录算法 (39)</option>
+                <option value="readme21">README 主表正式榜单 (21)</option>
+                <option value="no_refuse">仅完整评测 LN 算法</option>
+              </select>
+            </div>
+            <input class="search-input" id="home-search-input" type="search" placeholder="筛选算法、体系或范围..." />
+          </div>
+
+          <div class="side-sec">
+            <span class="side-sec-title">RC 地形图键型筛选</span>
+            <div class="pat-grid" id="home-pattern-toggles"></div>
+          </div>
+
+          <div class="side-stat" id="side-stat-leaderboard">排行榜：加载中...</div>
+        </div>
+
+        <div class="side-panel" id="sidebar-acc" style="display:none">
+          <div class="side-sec">
+            <span class="side-sec-title">校准地形着色指标</span>
+            <div class="side-field">
+              <select id="metric-select">
+                <option value="delta">校准偏差 Δ = 预测 - 真值</option>
+                <option value="abs_delta">绝对偏差 |Δ| (ND)</option>
+                <option value="rstar_jitter">微抖动偏移 r* (AJ)</option>
+                <option value="inv_drop">倍速倒吸最大跌幅 (%)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="side-sec">
+            <span class="side-sec-title">键型筛选（至少保留 1 类）</span>
+            <div class="pat-grid" id="pattern-toggles"></div>
+          </div>
+
+          <div class="side-sec">
+            <span class="side-sec-title">ND 难度区间</span>
+            <div class="nd-row">
+              <input class="nd-input" id="nd-min" type="number" step="0.5" value="1.0" />
+              <span style="color:var(--muted)">–</span>
+              <input class="nd-input" id="nd-max" type="number" step="0.5" value="18.5" />
+            </div>
+          </div>
+
+          <div class="side-sec">
+            <span class="side-sec-title">样本集与搜索</span>
+            <button class="toggle-btn" id="probe-only-btn" style="width:100%" title="仅显示 probe_manifest.json 内的均匀探针样本">仅看均匀探针集</button>
+            <input class="search-input" id="search-input" type="search" placeholder="搜索曲名高亮..." />
+          </div>
+
+          <div class="side-stat" id="side-stat-acc">当前显示：加载中...</div>
+        </div>
+
+        <div class="side-panel" id="sidebar-sp" style="display:none">
+          <div class="side-sec">
+            <span class="side-sec-title">算力榜纵坐标对比</span>
+            <div class="side-field">
+              <select id="sp-rank-metric">
+                <option value="ratio">相对 MinaCalc 0.72.3 倍率 ρ</option>
+                <option value="ms_per_s">34 探针中位耗时 (ms/s)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="side-sec">
+            <span class="side-sec-title">单张谱面探针剖面</span>
+            <div class="side-field">
+              <span class="ctrl-label" style="font-size:13.5px">横轴特征</span>
+              <select id="sp-probe-x">
+                <option value="notes">谱面总音符数 Notes</option>
+                <option value="nps">平均音符密度 NPS</option>
+                <option value="idx">探针序列编号 (0–33)</option>
+              </select>
+            </div>
+            <div class="side-field">
+              <span class="ctrl-label" style="font-size:13.5px">纵轴耗时口径</span>
+              <select id="sp-probe-y">
+                <option value="ms_per_s">单位耗时 (ms/s 音频)</option>
+                <option value="total_ms">谱面总耗时 (ms)</option>
+              </select>
+            </div>
+            <div class="side-field">
+              <span class="ctrl-label" style="font-size:13.5px">探针段位来源</span>
+              <select id="sp-group-filter">
+                <option value="all">全部 34 张段位探针</option>
+                <option value="LN Dan v2">4K LN Dan Courses v2</option>
+                <option value="REFORM Dan">Dan ~ REFORM ~</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="side-stat" id="side-stat-sp">当前选中：加载中...</div>
+        </div>
+
+        <div class="side-panel" id="sidebar-ain" style="display:none">
+          <div class="side-sec">
+            <span class="side-sec-title">曲线叠加对照</span>
+            <div class="side-field">
+              <select id="ain-ref-select"></select>
+            </div>
+          </div>
+
+          <div class="side-sec">
+            <span class="side-sec-title">矩阵与曲线视图</span>
+            <div class="side-field">
+              <span class="ctrl-label" style="font-size:13.5px">矩阵着色指标</span>
+              <select id="ain-matrix-metric">
+                <option value="dd_pct">处于回撤谱面占比 (%)</option>
+                <option value="inv_pct">瞬时负斜率触发占比 (%)</option>
+                <option value="max_drop">槽内最大回撤深度 (%)</option>
+              </select>
+            </div>
+            <div class="side-field">
+              <span class="ctrl-label" style="font-size:13.5px">矩阵排序方式</span>
+              <select id="ain-sort-select">
+                <option value="ain_asc">按倒吸严重度 (AIN 升序)</option>
+                <option value="cab_desc">按 CAB 总分降序</option>
+              </select>
+            </div>
+            <button class="toggle-btn active" id="ain-norm-btn" style="width:100%;margin-top:2px" title="除以各自 1.00倍速 读数，便于跨量纲同图对比">相对 1.0倍速 比值 D(r)/D(1.0)</button>
+          </div>
+
+          <div class="side-sec">
+            <span class="side-sec-title">相图键型筛选</span>
+            <div class="pat-grid pat-6" id="ain-pattern-filter"></div>
+          </div>
+
+          <div class="side-stat" id="side-stat-ain">当前选中：加载中...</div>
+        </div>
+
+        <div class="side-panel" id="sidebar-asln" style="display:none">
+          <div class="side-sec">
+            <span class="side-sec-title">列表排序与筛选</span>
+            <div class="side-field">
+              <span class="ctrl-label" style="font-size:13.5px">算法列表排序</span>
+              <select id="asln-sort-select">
+                <option value="asln_desc">按 ASLN 得分降序</option>
+                <option value="rstar_dev">按 |r*_sln - 1| 偏离降序</option>
+                <option value="cab_desc">按 CAB 总分降序</option>
+              </select>
+            </div>
+            <div class="side-field">
+              <span class="ctrl-label" style="font-size:13.5px">算法池筛选</span>
+              <select id="asln-gate-filter">
+                <option value="all">全部算法</option>
+                <option value="no_bf">隐藏无长条响应算法</option>
+                <option value="cliffs_only">仅看存在时长断崖算法</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="side-sec">
+            <span class="side-sec-title">探针分布图纵轴</span>
+            <select id="asln-metric-select" style="width:100%;font-size:14.5px;padding:7px 9px">
+              <option value="rstar">等效倍速 r*_sln</option>
+              <option value="rel_pct">短面相对涨跌 %</option>
+            </select>
+          </div>
+
+          <div class="side-sec">
+            <span class="side-sec-title">探针键型筛选</span>
+            <div class="pat-grid pat-6" id="asln-pattern-filter"></div>
+          </div>
+
+          <div class="side-stat" id="side-stat-asln">当前选中：加载中...</div>
+        </div>
+
+        <div class="side-panel" id="sidebar-aj" style="display:none">
+          <div class="side-sec">
+            <span class="side-sec-title">象限图纵轴指标</span>
+            <div class="side-field">
+              <select id="aj-quad-y">
+                <option value="rstar">中位 r*_jitter (虚高 &gt;1 / 虚低 &lt;1)</option>
+                <option value="abs_dev">绝对偏移 |r*_jitter - 1|</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="side-sec">
+            <span class="side-sec-title">探针散布与结构轴</span>
+            <div class="side-field">
+              <span class="ctrl-label" style="font-size:13.5px">纵轴偏移指标</span>
+              <select id="aj-metric-select">
+                <option value="rstar">等效倍速 r*_jitter</option>
+                <option value="rel_pct">抖动相对涨跌 %</option>
+              </select>
+            </div>
+            <div class="side-field">
+              <span class="ctrl-label" style="font-size:13.5px">图 C 横轴物理特征</span>
+              <select id="aj-x-select">
+                <option value="expected">真值难度 ND</option>
+                <option value="span">行跨度 span</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="side-sec">
+            <span class="side-sec-title">探针键型筛选</span>
+            <div class="pat-grid pat-6" id="aj-pattern-filter"></div>
+          </div>
+
+          <div class="side-stat" id="side-stat-aj">当前选中：加载中...</div>
+        </div>
+
+        <div class="side-panel" id="sidebar-ct" style="display:none">
+          <div class="side-sec">
+            <span class="side-sec-title">矩阵排序与指标</span>
+            <div class="side-field">
+              <span class="ctrl-label" style="font-size:13.5px">矩阵排序方式</span>
+              <select id="ct-sort-select">
+                <option value="ct_asc">按连续性问题严重度 (CT 升序)</option>
+                <option value="rough_desc">按平均斜率波动降序</option>
+                <option value="cab_desc">按 CAB 总分降序</option>
+              </select>
+            </div>
+            <div class="side-field">
+              <span class="ctrl-label" style="font-size:13.5px">矩阵着色指标</span>
+              <select id="ct-matrix-metric">
+                <option value="mean_imp">平均局部斜率脉冲</option>
+                <option value="cliff_pct">触发断崖谱面占比 (%)</option>
+                <option value="max_imp">槽内最大斜率脉冲</option>
+              </select>
+            </div>
+            <button class="toggle-btn active" id="ct-norm-btn" style="width:100%;margin-top:2px" title="将上方曲线图归一化到 1.00倍速 基线">曲线相对 1.0倍速 比值</button>
+          </div>
+
+          <div class="side-sec">
+            <span class="side-sec-title">相图键型筛选</span>
+            <div class="pat-grid pat-6" id="ct-pattern-filter"></div>
+          </div>
+
+          <div class="side-stat" id="side-stat-ct">当前选中：加载中...</div>
+        </div>
+      </aside>
+
+      <div class="workspace-main">
+        <section class="model-hero" id="model-hero">
+          <div>
+            <div class="hero-eyebrow" id="hero-eyebrow">// RC LANDSCAPE</div>
+            <div class="hero-title-row">
+              <h1 class="hero-algo-name" id="hero-algo-name">Daniel 2.1 XDC1</h1>
+              <span class="hero-rule"></span>
+            </div>
+            <div class="hero-algo-meta" id="hero-algo-meta">仅包含 RC 四大键型（Jack / Tech / Speed / Stamina），不含 LN 与 Course</div>
+          </div>
+          <div class="hero-kpis" id="hero-kpis"></div>
+        </section>
+        <div id="panel-leaderboard">
+          <div class="home-stack">
+            <article class="chart-card">
+              <div class="card-head">
+                <div>
+                  <h2 class="card-title">CAB-VA 跨算法横评主表（Standard 全域段 1735 谱面）</h2>
+                  <p class="card-sub">总分 = ACC 主干 × 五维乘性折扣；点击任意列标题排序，点击任意行切换全局查看的算法对象</p>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                  <div id="home-mode-tabs" style="display:inline-flex;gap:5px">
+                    <button class="toggle-btn active" data-mode="scores">评分主表</button>
+                    <button class="toggle-btn" data-mode="raw">原始指标</button>
+                    <button class="toggle-btn" data-mode="domains">擅长领域</button>
+                    <button class="toggle-btn" data-mode="meta">来源与仓库</button>
+                  </div>
+                  <span class="badge-note" id="home-lb-badge">加载中...</span>
+                </div>
+              </div>
+              <div class="lb-wrap" id="home-leaderboard-wrap"></div>
+              <div class="card-foot">
+                <span>† = 拒绝 LN 谱面（ACC 已按键型覆盖率折算，同口径可比）· 加粗为当前筛选集该列最优 · 分数仅供横向参考，日常选算法可重点关注 ISACC</span>
+                <span>红色底高亮 = 综合总榜第 1 名</span>
+              </div>
+            </article>
+
+            <main class="grid-4">
+              <article class="chart-card">
+                <div class="card-head">
+                  <div>
+                    <h2 class="card-title">1. 全量 RC 数据库：行跨度 × 相对密度</h2>
+                    <p class="card-sub">横轴近似双手同时按程度（0–3）；纵轴 = 本谱活跃 NPS ÷ 同段位其余三类均值</p>
+                  </div>
+                  <span class="badge-note">虚线 = 1.00 | 灰带 = ±10%</span>
+                </div>
+                <div class="svg-wrap" id="chart-ds-density"></div>
+                <div class="card-foot">
+                  <span>点越大 ND 段位越高；虚线椭圆覆盖每类 80% 核心样本</span>
+                  <span id="foot-ds-density"></span>
+                </div>
+              </article>
+
+              <article class="chart-card">
+                <div class="card-head">
+                  <div>
+                    <h2 class="card-title">2. 全量 RC 数据库：行跨度 × 列序列熵 H</h2>
+                    <p class="card-sub">纵轴 = 8 秒窗内 2 阶列条件熵均值 (bit)；越低越公式化，越高越不规则难预测</p>
+                  </div>
+                  <span class="badge-note">Tech 熵最高 · Speed 最公式化</span>
+                </div>
+                <div class="svg-wrap" id="chart-ds-entropy"></div>
+                <div class="card-foot">
+                  <span>同样采用 80% 最小面积覆盖椭圆；鼠标联动高亮</span>
+                  <span id="foot-ds-entropy"></span>
+                </div>
+              </article>
+            </main>
+
+            <article class="chart-card" id="nd-span-card">
+              <div class="card-head">
+                <div>
+                  <h2 class="card-title">3. 细粒度 ND 物理倍速跨度曲线 r(ND)</h2>
+                  <p class="card-sub">将每张 RC 谱的倍速曲线映射回算法自身标尺，拟合当前 ND 再加速多少倍会涨 +1.0 ND（黑线 = 11 算法集成中位 · 灰带 = IQR · 红线 = 当前选中算法）</p>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                  <div id="nd-span-submode" style="display:inline-flex;gap:5px">
+                    <button class="toggle-btn active" data-sub="growth">附图：每 +0.1 ND 增速 (%)</button>
+                    <button class="toggle-btn" data-sub="cum6">附图：相对 ND 6.0 累计倍速 (×)</button>
+                  </div>
+                  <span class="badge-note" id="nd-span-badge">11 算法参考集成</span>
+                </div>
+              </div>
+              <div class="svg-wrap" id="chart-nd-span"></div>
+              <div class="card-foot">
+                <span id="foot-nd-span-left">浅细线 = 11 门参考成员 · 灰带 = 25%–75% IQR · 黑线 = 参考集成中位 · 红线 = 全局选中算法</span>
+                <span id="foot-nd-span-right">移动鼠标可逐 0.1 ND 查看对比读数；点击上方榜单任意行切换高亮红线</span>
+              </div>
+            </article>
+
+            <div class="repo-footer-bar">
+              <span><strong>CAB-VA 开源仓库：</strong><a class="lb-repo-link" href="https://github.com/inuiyumegan/consistency_and_accuracy_bench_for_vsrg_algorithm" target="_blank" rel="noopener noreferrer">https://github.com/inuiyumegan/consistency_and_accuracy_bench_for_vsrg_algorithm ↗</a></span>
+            </div>
+          </div>
+        </div>
+
+        <div id="panel-acc" style="display:none">
+    <main class="grid-4">
+      <article class="chart-card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title" id="title-algo-density">1. 算法校准偏差（行跨度 × 相对密度）</h2>
+            <p class="card-sub" id="sub-algo-density">同一物理坐标系下观察算法偏差或鲁棒性失真集中在哪个结构区域</p>
+          </div>
+          <span class="badge-note" id="algo-badge-1">—</span>
+        </div>
+        <div class="svg-wrap" id="chart-algo-density"></div>
+        <div class="card-foot">
+          <div class="colorbar" id="cb-density"></div>
+          <span id="foot-algo-density"></span>
+        </div>
+      </article>
+
+      <article class="chart-card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title" id="title-algo-entropy">2. 算法校准偏差（行跨度 × 列序列熵 H）</h2>
+            <p class="card-sub" id="sub-algo-entropy">检验算法对高熵复杂 Tech 与公式化交互等不同结构区域的误差分布</p>
+          </div>
+          <span class="badge-note" id="algo-badge-2">—</span>
+        </div>
+        <div class="svg-wrap" id="chart-algo-entropy"></div>
+        <div class="card-foot">
+          <div class="colorbar" id="cb-entropy"></div>
+          <span id="foot-algo-entropy"></span>
+        </div>
+      </article>
+    </main>
+
+    <section class="inspector">
+      <div>
+        <h3 class="insp-title">各键型结构汇总 & 当前算法表现</h3>
+        <table class="stat-table" id="summary-table">
+          <thead>
+            <tr>
+              <th>键型簇</th>
+              <th>当前点数</th>
+              <th>行跨度中位</th>
+              <th>相对密度中位</th>
+              <th>条件熵 H 中位</th>
+              <th>算法 RMSE (ND)</th>
+              <th>平均偏差 Δ</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div>
+        <h3 class="insp-title">单张谱面细节检视（悬浮或点击图上任意点固定）</h3>
+        <div class="detail-box" id="chart-detail">
+          <div style="color:var(--muted)">将鼠标悬停在任意点上可四图同步高亮；点击可锁定单曲查看详细读数。</div>
+        </div>
+      </div>
+    </section>
+    </div>
+
+    <div id="panel-ain" style="display:none">
+      <div class="ain-stack">
+        <article class="chart-card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title" id="ain-matrix-title">A. 全库算法 × 倍速档位“崩溃指纹矩阵”（1.00倍速 → 2.00倍速）</h2>
+              <p class="card-sub">每格为 0.02 倍速槽；一眼看清各算法从多少倍速开始大面积倒吸或触发单点断崖。点击任意一行切换下方精细诊断对象</p>
+            </div>
+            <span class="badge-note" id="ain-matrix-badge">加载中...</span>
+          </div>
+          <div class="svg-wrap" id="ain-chart-matrix"></div>
+          <div class="card-foot">
+            <div class="colorbar" id="ain-cb-matrix"></div>
+            <span>虚线 = 1.25倍速 (Inhuman 上限) / 1.50倍速 (Greek 上限) · 右侧列出 AIN 得分、倒吸谱面数与最大相对跌幅</span>
+          </div>
+        </article>
+
+        <div class="ain-split">
+          <article class="chart-card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title" id="ain-phase-title">B. 倍速 × 探针谱面 倒吸相图（Phase Heatmap）</h2>
+                <p class="card-sub" id="ain-phase-sub">纵轴按键型分区并按真值 ND 从上到下升序排列；灰色为超出协议倍速上限未测区，点击任意行在右侧剖析曲线</p>
+              </div>
+              <span class="badge-note" id="ain-phase-badge">—</span>
+            </div>
+            <div class="svg-wrap" id="ain-chart-phase"></div>
+            <div class="card-foot">
+              <div class="colorbar" id="ain-cb-phase"></div>
+              <span id="ain-phase-foot">浅灰底 = 正常单调 · 深灰 = 超出协议倍速上限</span>
+            </div>
+          </article>
+
+          <article class="chart-card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title" id="ain-curve-title">C. 单张谱面倍速响应曲线 & 峰谷缺口（IDA）</h2>
+                <p class="card-sub">红色阴影区 = 单调运行峰值包络 M(r) − 实测读数 D(r)；红点 = 扣除 1ms 量化噪声后的真实负斜率倒吸步</p>
+              </div>
+              <span class="badge-note" id="ain-curve-badge">相对 1.0倍速 比值</span>
+            </div>
+            <div class="ain-chips" id="ain-worst-chips"></div>
+            <div class="svg-wrap" id="ain-chart-curve"></div>
+            <div class="detail-box" id="ain-curve-detail" style="margin-top:10px"></div>
+          </article>
+        </div>
+      </div>
+    </div>
+
+    <div id="panel-asln" style="display:none">
+      <div class="ain-stack">
+        <article class="chart-card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">A. 全库算法短面等效倍速 r*_sln 分布与长条检验</h2>
+              <p class="card-sub">将 49~59ms 短面注入等效为“原谱面倍速偏移 r*”（基准 1.00倍速）；右侧对照长条响应度与 40~145ms 时长阶跃断崖</p>
+            </div>
+            <span class="badge-note" id="asln-overview-badge">加载中...</span>
+          </div>
+          <div class="svg-wrap" id="asln-chart-overview"></div>
+          <div class="card-foot">
+            <span>横须 = P10–P90 · 盒体 = P25–P75 · 菱形 = 中位 r*_sln · 绿带 = ±10% 容忍区间</span>
+            <span>点击任意算法行切换下方精细剖析</span>
+          </div>
+        </article>
+
+        <div class="ain-split">
+          <article class="chart-card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title" id="asln-scatter-title">B. 短面扰动分布（真值 ND × r*_sln）</h2>
+                <p class="card-sub" id="asln-scatter-sub">观察算法在低难 vs 高难、不同键型注入短面后的偏移聚集；悬停看单张谱面读数变动</p>
+              </div>
+              <span class="badge-note" id="asln-scatter-badge">—</span>
+            </div>
+            <div class="svg-wrap" id="asln-chart-scatter"></div>
+            <div class="card-foot">
+              <span id="asln-scatter-foot1">虚线 = 目标基准 (1.00倍速 / 0%)</span>
+              <span id="asln-scatter-foot2">边界箭头点为超出坐标上限的极端样本</span>
+            </div>
+          </article>
+
+          <article class="chart-card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title" id="asln-cliff-title">C. 40–145ms 长条时长断崖 & 各键型偏置</h2>
+                <p class="card-sub" id="asln-cliff-sub">观察长条时长连续渐变时是否存在突然的难度阶跃；无断崖时展示各键型短面分布对比</p>
+              </div>
+              <span class="badge-note" id="asln-cliff-badge">—</span>
+            </div>
+            <div class="svg-wrap" id="asln-chart-cliff"></div>
+            <table class="stat-table" id="asln-pat-table" style="margin-top:8px">
+              <thead>
+                <tr>
+                  <th>键型</th>
+                  <th>样本数</th>
+                  <th>r*_sln 中位</th>
+                  <th>P25 – P75</th>
+                  <th>涨跌中位 %</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </article>
+        </div>
+      </div>
+    </div>
+
+    <div id="panel-aj" style="display:none">
+      <div class="ain-stack">
+        <article class="chart-card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">A. 全库算法 排列敏感度 × 抖动偏移象限图</h2>
+              <p class="card-sub">横轴为同密度下局部排列变形敏感度；纵轴为 9~11ms 微抖动等效倍速 r*_jitter（基准 1.00倍速）</p>
+            </div>
+            <span class="badge-note" id="aj-quad-badge">加载中...</span>
+          </div>
+          <div class="svg-wrap" id="aj-chart-quad"></div>
+          <div class="card-foot">
+            <span>右下区 = 高排列敏感且 r* 接近 1.00 · 左下区 = 排列不敏感 · 点击气泡切换下方剖析</span>
+            <span id="aj-quad-foot">色标按 AJ 最终得分（绿优 → 红差）</span>
+          </div>
+        </article>
+
+        <div class="ain-split">
+          <article class="chart-card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title" id="aj-pat-title">B. 各键型抖动偏移方向与分散度</h2>
+                <p class="card-sub">显示每类键型的虚高（&gt;1.0）与虚低（&lt;1.0）占比，检验不同结构下的偏移方向</p>
+              </div>
+              <span class="badge-note" id="aj-pat-badge">—</span>
+            </div>
+            <div class="svg-wrap" id="aj-chart-pat"></div>
+            <div class="card-foot">
+              <span>竖条 = P10–P90 · 盒体 = IQR · 黑横线 = 中位数</span>
+              <span id="aj-pat-foot">红字 = 虚高占比 · 蓝字 = 虚低占比</span>
+            </div>
+          </article>
+
+          <article class="chart-card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title" id="aj-struct-title">C. 抖动偏移 × 谱面物理特征 &amp; 极端样本</h2>
+                <p class="card-sub" id="aj-struct-sub">观察 10ms 抖动引发的失真究竟集中在哪类物理结构区，以及最极端的正向/负向偏移谱面</p>
+              </div>
+              <span class="badge-note" id="aj-struct-badge">—</span>
+            </div>
+            <div class="svg-wrap" id="aj-chart-struct"></div>
+            <div class="detail-box" id="aj-detail-box" style="margin-top:8px"></div>
+          </article>
+        </div>
+      </div>
+    </div>
+
+    <div id="panel-ct" style="display:none">
+      <div class="ain-stack">
+        <article class="chart-card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">A. 全库算法 × 倍速档位“局部脉冲与断崖指纹矩阵”（1.00倍速 → 2.00倍速）</h2>
+              <p class="card-sub">检测所有脱离左右邻域斜率的双向孤立跳变台阶；右侧同步展示局部斜率波动、断崖次数与 CT 得分</p>
+            </div>
+            <span class="badge-note" id="ct-matrix-badge">加载中...</span>
+          </div>
+          <div class="svg-wrap" id="ct-chart-matrix"></div>
+          <div class="card-foot">
+            <div class="colorbar" id="ct-cb-matrix"></div>
+            <span>点击任意算法行切换下方细节剖析 · 斜率波动越低代表倍速曲线越平滑</span>
+          </div>
+        </article>
+
+        <div class="ain-split">
+          <article class="chart-card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title" id="ct-phase-title">B. 倍速 × 175 张探针谱面 粗糙度与双向断崖相图</h2>
+                <p class="card-sub">琥珀黄 = 局部斜率波动；蓝色 = 正向阶跃断崖 (+Δ)；正红 = 负向跌落断崖 (-Δ)；点击任意行剖析脉冲</p>
+              </div>
+              <span class="badge-note" id="ct-phase-badge">—</span>
+            </div>
+            <div class="svg-wrap" id="ct-chart-phase"></div>
+            <div class="card-foot">
+              <div class="colorbar" id="ct-cb-phase"></div>
+              <span>蓝格 = +Δ 向上阶跃 · 红格 = -Δ 向下断崖 · 深灰 = 1.50倍速 上限外</span>
+            </div>
+          </article>
+
+          <article class="chart-card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title" id="ct-curve-title">C. 单张谱面台阶跳变 & 双边斜率脉冲剖面</h2>
+                <p class="card-sub">上图看原始台阶跳变 D(r)；下图同步展示各步标准化斜率 g_norm 相对左右邻域包络带 [lo, hi] 的冲出突刺</p>
+              </div>
+              <span class="badge-note" id="ct-curve-badge">双联同步</span>
+            </div>
+            <div class="ain-chips" id="ct-worst-chips"></div>
+            <div class="svg-wrap" id="ct-chart-impulse"></div>
+            <div class="detail-box" id="ct-detail-box" style="margin-top:8px"></div>
+          </article>
+        </div>
+      </div>
+    </div>
+        <div id="panel-sp" style="display:none">
+          <div class="ain-stack">
+            <article class="chart-card">
+              <div class="card-head">
+                <div>
+                  <h2 class="card-title">A. 全库算法算力横评（34 张段位探针 · 串行实测）</h2>
+                  <p class="card-sub">同机连续运行 405–804 秒长段位谱面；以 MinaCalc 0.72.3 为跨机基准（ρ = 1.00x 锚定 90.0 分），消除硬件差异</p>
+                </div>
+                <span class="badge-note" id="sp-rank-badge">加载中...</span>
+              </div>
+              <div class="svg-wrap" id="sp-chart-rank"></div>
+              <div class="card-foot">
+                <span>对数刻度越靠左越快 · 点击任意算法行同步切换下方单张谱面剖析</span>
+                <span>实时倍率 = 谱面音频总时长 ÷ 计算总耗时</span>
+              </div>
+            </article>
+
+            <div class="ain-split">
+              <article class="chart-card">
+                <div class="card-head">
+                  <div>
+                    <h2 class="card-title">B. 跨机锚定 Hill 评分曲线（倍率 ρ → SP 分）</h2>
+                    <p class="card-sub">基准 MinaCalc 锚定 90 分而非 100 分，使快于基准的算法仍有加分空间，同时避免慢速算法分数塌缩</p>
+                  </div>
+                  <span class="badge-note">Hill γ = 0.65</span>
+                </div>
+                <div class="svg-wrap" id="sp-chart-hill"></div>
+                <div class="card-foot">
+                  <span>点击气泡可切换右侧单张谱面探针视图</span>
+                  <span>悬停查看 P95 与全流程 Standard 耗时</span>
+                </div>
+              </article>
+
+              <article class="chart-card">
+                <div class="card-head">
+                  <div>
+                    <h2 class="card-title" id="sp-probes-title">C. 34 张段位探针耗时分布</h2>
+                    <p class="card-sub">检验算法面对 1.8k–25.3k 音符长谱面时的耗时随规模变化趋势（蓝 = 4K LN Dan v2 · 橙 = REFORM Dan）</p>
+                  </div>
+                  <span class="badge-note" id="sp-probes-badge">—</span>
+                </div>
+                <div class="svg-wrap" id="sp-chart-probes"></div>
+                <div class="detail-box" id="sp-detail-box" style="margin-top:8px"></div>
+              </article>
+            </div>
+          </div>
+        </div>
+      </div><!-- /.workspace-main -->
+    </div><!-- /.workspace -->
+  </div>
+
+  <div id="tooltip"></div>
+  <script src="algo_picker.js?v=27"></script>
+  <script src="home.js?v=27"></script>
+  <script src="ain.js?v=27"></script>
+  <script src="aj_asln.js?v=27"></script>
+  <script src="ct.js?v=27"></script>
+  <script src="sp.js?v=27"></script>
+  <script>
+    const PAT_META = {
+      jack:    { label: "Jack",    short: "JACK",    color: "#c84b31" },
+      tech:    { label: "Tech",    short: "TECH",    color: "#2563eb" },
+      speed:   { label: "Speed",   short: "SPEED",   color: "#d97706" },
+      stamina: { label: "Stamina", short: "STAMINA", color: "#16a34a" }
+    };
+
+    const STATE = {
+      data: null,
+      activePatterns: new Set(["jack", "tech", "speed", "stamina"]),
+      ndMin: 1.0,
+      ndMax: 18.5,
+      probeOnly: false,
+      search: "",
+      algoId: "",
+      metric: "delta",
+      hoveredPath: null,
+      pinnedPath: null
+    };
+
+    const W = 680, H = 456;
+    const PAD = { left: 74, right: 24, top: 24, bottom: 58 };
+    const PW = W - PAD.left - PAD.right;
+    const PH = H - PAD.top - PAD.bottom;
+
+    function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
+    function lerpHex(c1, c2, t) {
+      t = clamp(t, 0, 1);
+      const a = [parseInt(c1.slice(1,3),16), parseInt(c1.slice(3,5),16), parseInt(c1.slice(5,7),16)];
+      const b = [parseInt(c2.slice(1,3),16), parseInt(c2.slice(3,5),16), parseInt(c2.slice(5,7),16)];
+      const r = Math.round(a[0] + (b[0] - a[0]) * t);
+      const g = Math.round(a[1] + (b[1] - a[1]) * t);
+      const bl = Math.round(a[2] + (b[2] - a[2]) * t);
+      return `rgb(${r},${g},${bl})`;
+    }
+
+    function metricColor(val, metric) {
+      if (val === null || val === undefined || Number.isNaN(val)) return null;
+      if (metric === "delta") {
+        // -1.5 blue -> 0 neutral grey -> +1.5 red
+        if (val < 0) return lerpHex("#1d4ed8", "#d6d3cd", clamp(1 + val / 1.5, 0, 1));
+        return lerpHex("#d6d3cd", "#dc2626", clamp(val / 1.5, 0, 1));
+      }
+      if (metric === "abs_delta") {
+        return lerpHex("#10b981", "#dc2626", clamp(val / 1.6, 0, 1));
+      }
+      if (metric === "rstar_jitter") {
+        const dev = val - 1.0;
+        if (dev < 0) return lerpHex("#dc2626", "#d6d3cd", clamp(1 + dev / 0.12, 0, 1));
+        return lerpHex("#d6d3cd", "#0284c7", clamp(dev / 0.12, 0, 1));
+      }
+      if (metric === "inv_drop") {
+        return lerpHex("#d6d3cd", "#dc2626", clamp(val / 6.0, 0, 1));
+      }
+      return "#999";
+    }
+
+    function colorbarHtml(metric) {
+      if (metric === "delta") {
+        return `<span>-1.5 低估</span><span class="cb-grad" style="background:linear-gradient(90deg,#1d4ed8,#d6d3cd,#dc2626)"></span><span>+1.5 高估</span>`;
+      }
+      if (metric === "abs_delta") {
+        return `<span>0 精准</span><span class="cb-grad" style="background:linear-gradient(90deg,#10b981,#f59e0b,#dc2626)"></span><span>≥1.6 误差(ND)</span>`;
+      }
+      if (metric === "rstar_jitter") {
+        return `<span>0.88 判轻</span><span class="cb-grad" style="background:linear-gradient(90deg,#dc2626,#d6d3cd,#0284c7)"></span><span>1.12 判重</span>`;
+      }
+      return `<span>0% 无倒吸</span><span class="cb-grad" style="background:linear-gradient(90deg,#d6d3cd,#dc2626)"></span><span>≥6% 倒吸跌幅</span>`;
+    }
+
+    function getAlgo() {
+      return STATE.data.algorithms.find(a => a.id === STATE.algoId) || STATE.data.algorithms[0];
+    }
+
+    function getChartMetric(algo, chart, metric) {
+      if (!algo) return null;
+      if (metric === "delta") {
+        const p = algo.preds[chart.path];
+        return p ? p[1] : null;
+      }
+      if (metric === "abs_delta") {
+        const p = algo.preds[chart.path];
+        return p ? Math.abs(p[1]) : null;
+      }
+      if (metric === "rstar_jitter") {
+        const r = algo.rstars[chart.path];
+        return r ? r[0] : null;
+      }
+      if (metric === "inv_drop") {
+        const d = algo.inv_drops[chart.path];
+        return d !== undefined ? d : null;
+      }
+      return null;
+    }
+
+    function ellipsePath(ell, sx, sy) {
+      const rad = (ell.angle_deg * Math.PI) / 180;
+      const cosA = Math.cos(rad), sinA = Math.sin(rad);
+      const pts = [];
+      for (let i = 0; i < 72; i++) {
+        const th = (i / 72) * Math.PI * 2;
+        const dx = ell.rx * Math.cos(th);
+        const dy = ell.ry * Math.sin(th);
+        const x = ell.cx + dx * cosA - dy * sinA;
+        const y = ell.cy + dx * sinA + dy * cosA;
+        pts.push(`${i === 0 ? "M" : "L"}${sx(x).toFixed(2)},${sy(y).toFixed(2)}`);
+      }
+      return pts.join(" ") + " Z";
+    }
+
+    function niceTicks(minV, maxV, step) {
+      const out = [];
+      let v = Math.ceil(minV / step) * step;
+      while (v <= maxV + 1e-9) {
+        out.push(Number(v.toFixed(4)));
+        v += step;
+      }
+      return out;
+    }
+
+    function filteredCharts() {
+      const q = STATE.search.trim().toLowerCase();
+      return STATE.data.charts.filter(c => {
+        if (!STATE.activePatterns.has(c.pattern)) return false;
+        if (c.expected < STATE.ndMin - 1e-6 || c.expected > STATE.ndMax + 1e-6) return false;
+        if (STATE.probeOnly && !c.in_probe) return false;
+        if (q && !c.name.toLowerCase().includes(q) && !c.sub_pattern.toLowerCase().includes(q)) return false;
+        return true;
+      });
+    }
+
+    function renderScatter(containerId, opts) {
+      const {
+        charts,
+        yField,
+        yLabel,
+        yDomain,
+        yStep,
+        ellipses,
+        showRefBand,
+        mode // "pattern" | "algo"
+      } = opts;
+
+      const xMin = 0, xMax = 2.45;
+      const [yMin, yMax] = yDomain;
+      const sx = x => PAD.left + ((x - xMin) / (xMax - xMin)) * PW;
+      const sy = y => PAD.top + PH - ((y - yMin) / (yMax - yMin)) * PH;
+
+      const algo = mode === "algo" ? getAlgo() : null;
+      const clipId = `clip-${containerId}`;
+
+      const parts = [];
+      parts.push(`<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`);
+      parts.push(`<defs><clipPath id="${clipId}"><rect x="${PAD.left}" y="${PAD.top}" width="${PW}" height="${PH}"/></clipPath></defs>`);
+
+      // Plot border & grid
+      parts.push(`<rect x="${PAD.left}" y="${PAD.top}" width="${PW}" height="${PH}" fill="#ffffff" stroke="#d4d0c7" stroke-width="1"/>`);
+
+      const xTicks = niceTicks(0, 2.2, 0.5);
+      const yTicks = niceTicks(yMin, yMax, yStep);
+      for (const xt of xTicks) {
+        const px = sx(xt);
+        parts.push(`<line x1="${px}" y1="${PAD.top}" x2="${px}" y2="${PAD.top + PH}" stroke="#f0ede6" stroke-width="1"/>`);
+        parts.push(`<text x="${px}" y="${PAD.top + PH + 22}" text-anchor="middle" font-size="16" fill="#646a73">${xt.toFixed(xt % 1 === 0 ? 0 : 1)}</text>`);
+      }
+      for (const yt of yTicks) {
+        const py = sy(yt);
+        parts.push(`<line x1="${PAD.left}" y1="${py}" x2="${PAD.left + PW}" y2="${py}" stroke="#f0ede6" stroke-width="1"/>`);
+        parts.push(`<text x="${PAD.left - 10}" y="${py + 5.5}" text-anchor="end" font-size="16" fill="#646a73">${yt.toFixed(2)}</text>`);
+      }
+
+      // Optional +-10% grey band and 1.00 reference line
+      if (showRefBand) {
+        const yTop = sy(1.10), yBot = sy(0.90), yMid = sy(1.00);
+        parts.push(`<rect x="${PAD.left}" y="${yTop}" width="${PW}" height="${yBot - yTop}" fill="#9ca3af" fill-opacity="0.09" clip-path="url(#${clipId})"/>`);
+        parts.push(`<line x1="${PAD.left}" y1="${yMid}" x2="${PAD.left + PW}" y2="${yMid}" stroke="#6b7280" stroke-width="1.2" stroke-dasharray="5 4"/>`);
+      }
+
+      // 80% Confidence Ellipses
+      parts.push(`<g clip-path="url(#${clipId})">`);
+      for (const pat of ["speed", "tech", "stamina", "jack"]) {
+        if (!STATE.activePatterns.has(pat)) continue;
+        const ell = ellipses[pat];
+        const col = PAT_META[pat].color;
+        const d = ellipsePath(ell, sx, sy);
+        if (mode === "pattern") {
+          parts.push(`<path d="${d}" fill="${col}" fill-opacity="0.11" stroke="${col}" stroke-opacity="0.72" stroke-width="1.6" stroke-dasharray="5 4"/>`);
+        } else {
+          parts.push(`<path d="${d}" fill="none" stroke="${col}" stroke-opacity="0.55" stroke-width="1.4" stroke-dasharray="4 4"/>`);
+        }
+      }
+
+      // Points (draw missing-metric grey points first in algo mode so active colored points stay crisp on top)
+      const ordered = [...charts].sort((a, b) => {
+        if (mode === "algo") {
+          const ma = getChartMetric(algo, a, STATE.metric);
+          const mb = getChartMetric(algo, b, STATE.metric);
+          if ((ma === null) !== (mb === null)) return ma === null ? -1 : 1;
+        }
+        return b.expected - a.expected; // smaller dots on top of huge ones
+      });
+
+      const activeHighlight = STATE.pinnedPath || STATE.hoveredPath;
+      for (const c of ordered) {
+        const px = sx(c.span);
+        const py = sy(clamp(c[yField], yMin + 0.015, yMax - 0.015));
+        const r = 2.6 + ((clamp(c.expected, 1, 18.5) - 1) / 17.5) * 4.4;
+        let fill = PAT_META[c.pattern].color;
+        let fillOp = 0.72;
+        let stroke = "#ffffff";
+        let sw = 0.75;
+
+        if (mode === "algo") {
+          const val = getChartMetric(algo, c, STATE.metric);
+          const mc = metricColor(val, STATE.metric);
+          if (mc === null) {
+            fill = "#d6d3cd";
+            fillOp = 0.25;
+            stroke = "none";
+            sw = 0;
+          } else {
+            fill = mc;
+            fillOp = 0.88;
+            stroke = "rgba(17,24,39,0.28)";
+            sw = 0.65;
+          }
+        }
+
+        const isSel = activeHighlight === c.path;
+        if (isSel) {
+          stroke = "#111827";
+          sw = 2.2;
+          fillOp = 1.0;
+        }
+        parts.push(
+          `<circle class="pt" data-path="${c.path.replace(/"/g, "&quot;")}" cx="${px.toFixed(2)}" cy="${py.toFixed(2)}" r="${isSel ? (r + 2.4).toFixed(2) : r.toFixed(2)}" fill="${fill}" fill-opacity="${fillOp}" stroke="${stroke}" stroke-width="${sw}"/>`
+        );
+      }
+
+      // Ellipse labels on top
+      for (const pat of ["speed", "tech", "stamina", "jack"]) {
+        if (!STATE.activePatterns.has(pat)) continue;
+        const ell = ellipses[pat];
+        const col = PAT_META[pat].color;
+        const lx = sx(ell.cx), ly = sy(ell.cy);
+        const lbl = PAT_META[pat].short;
+        const bw = lbl.length * 10.5 + 18;
+        parts.push(`<rect x="${(lx - bw/2).toFixed(1)}" y="${(ly - 13).toFixed(1)}" width="${bw.toFixed(1)}" height="26" rx="5" fill="#ffffff" fill-opacity="0.72" stroke="${col}" stroke-opacity="0.45" stroke-width="1" pointer-events="none"/>`);
+        parts.push(`<text x="${lx.toFixed(1)}" y="${(ly + 5.5).toFixed(1)}" text-anchor="middle" font-size="15.5" font-weight="750" fill="${col}" letter-spacing="0.04em" pointer-events="none">${lbl}</text>`);
+      }
+      parts.push(`</g>`);
+
+      // Axis titles
+      parts.push(`<text x="${PAD.left + PW / 2}" y="${H - 10}" text-anchor="middle" font-size="16.5" font-weight="650" fill="#374151">行跨度 span（每行最左与最右列的差，0–3）</text>`);
+      parts.push(`<text x="20" y="${PAD.top + PH / 2}" text-anchor="middle" font-size="16.5" font-weight="650" fill="#374151" transform="rotate(-90 20 ${PAD.top + PH / 2})">${yLabel}</text>`);
+      parts.push(`</svg>`);
+
+      const wrap = document.getElementById(containerId);
+      wrap.innerHTML = parts.join("");
+      wrap.querySelectorAll("circle.pt").forEach(el => {
+        el.addEventListener("mouseenter", evt => {
+          STATE.hoveredPath = el.dataset.path;
+          syncHighlight();
+          showTooltip(evt, el.dataset.path);
+        });
+        el.addEventListener("mousemove", moveTooltip);
+        el.addEventListener("mouseleave", () => {
+          STATE.hoveredPath = null;
+          hideTooltip();
+          syncHighlight();
+        });
+        el.addEventListener("click", () => {
+          STATE.pinnedPath = (STATE.pinnedPath === el.dataset.path) ? null : el.dataset.path;
+          hideTooltip();
+          syncHighlight();
+          renderInspectorDetail();
+        });
+      });
+    }
+
+    function syncHighlight() {
+      const target = STATE.pinnedPath || STATE.hoveredPath;
+      document.querySelectorAll("circle.pt").forEach(el => {
+        const isHit = target && el.dataset.path === target;
+        if (isHit) {
+          el.setAttribute("stroke", "#111827");
+          el.setAttribute("stroke-width", "2.4");
+        } else {
+          const isAlgo = Boolean(el.closest("#chart-algo-density, #chart-algo-entropy"));
+          el.setAttribute("stroke", isAlgo ? "rgba(17,24,39,0.28)" : "#ffffff");
+          el.setAttribute("stroke-width", isAlgo ? "0.65" : "0.75");
+        }
+      });
+      if (STATE.hoveredPath || STATE.pinnedPath) renderInspectorDetail();
+    }
+
+    function findChart(path) {
+      return STATE.data.charts.find(c => c.path === path);
+    }
+
+    function showTooltip(evt, path) {
+      const c = findChart(path);
+      if (!c) return;
+      const algo = getAlgo();
+      const pred = algo.preds[c.path];
+      const rs = algo.rstars[c.path];
+      const inv = algo.inv_drops[c.path];
+      const col = PAT_META[c.pattern].color;
+      const deltaStr = pred ? `${pred[0].toFixed(2)} (Δ ${pred[1] >= 0 ? "+" : ""}${pred[1].toFixed(2)})` : "域外 / 拒测";
+
+      const tt = document.getElementById("tooltip");
+      tt.innerHTML = `
+        <div class="tt-name">${c.name}</div>
+        <div class="tt-sub"><span style="color:${col};font-weight:700">${PAT_META[c.pattern].label}</span> · ${c.sub_pattern} · ND ${c.expected.toFixed(1)}${c.in_probe ? " · 探针池" : ""}</div>
+        <div class="tt-row"><span>行跨度 span / 平均多押</span><strong>${c.span.toFixed(3)} / ${c.chord_avg.toFixed(2)}键</strong></div>
+        <div class="tt-row"><span>列序列熵 H / 活跃 NPS</span><strong>${c.entropy.toFixed(3)} bit / ${c.active_nps.toFixed(1)}</strong></div>
+        <div class="tt-row"><span>同段位相对密度</span><strong>${c.rel_density.toFixed(3)}x</strong></div>
+        <div class="tt-row" style="margin-top:4px;padding-top:4px;border-top:1px solid rgba(255,255,255,0.14)"><span>${algo.name} 校准读数</span><strong>${deltaStr}</strong></div>
+        ${rs && rs[0] !== null ? `<div class="tt-row"><span>抖动等效 r*</span><strong>${rs[0].toFixed(4)}倍速</strong></div>` : ""}
+        ${inv !== undefined ? `<div class="tt-row"><span>倍速最大倒吸</span><strong>${inv.toFixed(2)}%</strong></div>` : ""}
+      `;
+      tt.style.display = "block";
+      moveTooltip(evt);
+    }
+
+    function moveTooltip(evt) {
+      const tt = document.getElementById("tooltip");
+      const x = Math.min(window.innerWidth - 330, evt.clientX + 14);
+      const y = Math.min(window.innerHeight - 210, evt.clientY + 14);
+      tt.style.left = `${x}px`;
+      tt.style.top = `${y}px`;
+    }
+
+    function hideTooltip() {
+      document.getElementById("tooltip").style.display = "none";
+    }
+    window.addEventListener("scroll", hideTooltip, { passive: true });
+
+    function renderInspectorDetail() {
+      const path = STATE.pinnedPath || STATE.hoveredPath;
+      const box = document.getElementById("chart-detail");
+      if (!path) {
+        box.innerHTML = `<div style="color:var(--muted)">将鼠标悬停在任意点上可四图同步高亮；点击可锁定单曲查看详细读数与全库算法对比。</div>`;
+        return;
+      }
+      const c = findChart(path);
+      if (!c) return;
+      const algo = getAlgo();
+      const pred = algo.preds[c.path];
+      const rs = algo.rstars[c.path];
+      const inv = algo.inv_drops[c.path];
+      const lockNote = STATE.pinnedPath === path ? " <span class='badge-note' style='background:#1f2328;color:#fff'>已锁定 · 再点击解锁</span>" : "";
+
+      // Top 4 closest & worst algos on this chart
+      const peerRows = STATE.data.algorithms
+        .map(a => ({ name: a.name, p: a.preds[c.path] }))
+        .filter(x => x.p)
+        .sort((a, b) => Math.abs(a.p[1]) - Math.abs(b.p[1]));
+      const bestTxt = peerRows.slice(0, 3).map(x => `${x.name}(${x.p[1] >= 0 ? "+" : ""}${x.p[1].toFixed(2)})`).join(" · ");
+
+      box.innerHTML = `
+        <div style="font-weight:720;font-size:15px;word-break:break-word">${c.name}${lockNote}</div>
+        <div style="color:var(--muted);font-size:13.5px;margin-top:3px">
+          <strong style="color:${PAT_META[c.pattern].color}">${PAT_META[c.pattern].label}</strong> · ${c.sub_pattern} · 真值 ND <strong>${c.expected.toFixed(1)}</strong> · 总音符 ${c.notes} (${c.dur}s, LN ${c.ln_pct}%)
+        </div>
+        <div class="detail-grid">
+          <div class="detail-kv"><span>行跨度 span：</span><strong>${c.span.toFixed(3)}</strong></div>
+          <div class="detail-kv"><span>条件熵 H：</span><strong>${c.entropy.toFixed(3)} bit</strong></div>
+          <div class="detail-kv"><span>相对密度：</span><strong>${c.rel_density.toFixed(3)}x</strong> (${c.active_nps.toFixed(1)} NPS)</div>
+          <div class="detail-kv"><span>${algo.name} 校准：</span><strong>${pred ? `${pred[0].toFixed(2)} (Δ ${pred[1] >= 0 ? "+" : ""}${pred[1].toFixed(2)})` : "域外/拒测"}</strong></div>
+          <div class="detail-kv"><span>抖动 r* / 倒吸：</span><strong>${rs && rs[0] ? rs[0].toFixed(3) + "倍速" : "—"} / ${inv !== undefined ? inv.toFixed(2) + "%" : "—"}</strong></div>
+          <div class="detail-kv"><span>204 探针集：</span><strong>${c.in_probe ? "是" : "否"}</strong></div>
+        </div>
+        <div style="margin-top:8px;font-size:13.5px;color:var(--muted)">全库对该图最准前三：${bestTxt || "—"}</div>
+      `;
+    }
+
+    function median(arr) {
+      if (!arr.length) return null;
+      const s = [...arr].sort((a, b) => a - b);
+      const mid = Math.floor(s.length / 2);
+      return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
+    }
+
+    function renderSummaryTable(charts) {
+      const algo = getAlgo();
+      const tbody = document.querySelector("#summary-table tbody");
+      const rows = [];
+      for (const pat of ["jack", "tech", "speed", "stamina"]) {
+        const sub = charts.filter(c => c.pattern === pat);
+        if (!sub.length) continue;
+        const deltas = [];
+        for (const c of sub) {
+          const p = algo.preds[c.path];
+          if (p) deltas.push(p[1]);
+        }
+        const rmse = deltas.length ? Math.sqrt(deltas.reduce((a, d) => a + d * d, 0) / deltas.length) : null;
+        const bias = deltas.length ? deltas.reduce((a, d) => a + d, 0) / deltas.length : null;
+        rows.push(`
+          <tr>
+            <td><span class="pat-dot" style="background:${PAT_META[pat].color};margin-right:6px"></span><strong>${PAT_META[pat].label}</strong></td>
+            <td>${sub.length}</td>
+            <td>${median(sub.map(c => c.span)).toFixed(3)}</td>
+            <td>${median(sub.map(c => c.rel_density)).toFixed(3)}</td>
+            <td>${median(sub.map(c => c.entropy)).toFixed(3)}</td>
+            <td><strong>${rmse !== null ? rmse.toFixed(3) : "—"}</strong></td>
+            <td style="color:${bias === null ? 'inherit' : (bias > 0.15 ? '#dc2626' : bias < -0.15 ? '#1d4ed8' : 'inherit')}">${bias !== null ? `${bias >= 0 ? "+" : ""}${bias.toFixed(3)}` : "—"}</td>
+          </tr>
+        `);
+      }
+      tbody.innerHTML = rows.join("");
+    }
+
+    function renderAll() {
+      const charts = filteredCharts();
+      const algo = getAlgo();
+
+      renderScatter("chart-ds-density", {
+        charts,
+        yField: "rel_density",
+        yLabel: "相对密度（本谱 ÷ 同段位其余三类均值）",
+        yDomain: [0.70, 1.44],
+        yStep: 0.10,
+        ellipses: STATE.data.ellipses.density,
+        showRefBand: true,
+        mode: "pattern"
+      });
+
+      renderScatter("chart-ds-entropy", {
+        charts,
+        yField: "entropy",
+        yLabel: "列序列熵 H（2 阶条件熵，8 秒窗，bit）",
+        yDomain: [0.70, 1.46],
+        yStep: 0.10,
+        ellipses: STATE.data.ellipses.entropy,
+        showRefBand: false,
+        mode: "pattern"
+      });
+
+      renderScatter("chart-algo-density", {
+        charts,
+        yField: "rel_density",
+        yLabel: "相对密度（本谱 ÷ 同段位其余三类均值）",
+        yDomain: [0.70, 1.44],
+        yStep: 0.10,
+        ellipses: STATE.data.ellipses.density,
+        showRefBand: true,
+        mode: "algo"
+      });
+
+      renderScatter("chart-algo-entropy", {
+        charts,
+        yField: "entropy",
+        yLabel: "列序列熵 H（2 阶条件熵，8 秒窗，bit）",
+        yDomain: [0.70, 1.46],
+        yStep: 0.10,
+        ellipses: STATE.data.ellipses.entropy,
+        showRefBand: false,
+        mode: "algo"
+      });
+
+      document.getElementById("foot-ds-density").textContent = `当前显示 ${charts.length} / ${STATE.data.meta.total_rc} 张 RC 谱`;
+      document.getElementById("foot-ds-entropy").textContent = `探针入池 ${charts.filter(c => c.in_probe).length} 张`;
+      document.getElementById("algo-badge-1").textContent = `${algo.name} · CAB ${algo.total ?? "—"}`;
+      document.getElementById("algo-badge-2").textContent = `ACC ${algo.acc ?? "—"} · RMSE ${algo.rmse?.toFixed(3) ?? "—"}`;
+      document.getElementById("cb-density").innerHTML = colorbarHtml(STATE.metric);
+      document.getElementById("cb-entropy").innerHTML = colorbarHtml(STATE.metric);
+
+      const metricLabels = {
+        delta: "校准偏差 Δ",
+        abs_delta: "绝对偏差 |Δ|",
+        rstar_jitter: "微抖动偏移 r*",
+        inv_drop: "倍速倒吸跌幅 %"
+      };
+      document.getElementById("title-algo-density").textContent = `1. ${algo.name} ${metricLabels[STATE.metric]}（行跨度 × 相对密度）`;
+      document.getElementById("title-algo-entropy").textContent = `2. ${algo.name} ${metricLabels[STATE.metric]}（行跨度 × 列序列熵 H）`;
+
+      const evaluated = charts.filter(c => getChartMetric(algo, c, STATE.metric) !== null).length;
+      document.getElementById("foot-algo-density").textContent = `已覆盖 ${evaluated} / ${charts.length} 张`;
+      document.getElementById("foot-algo-entropy").textContent = `灰点 = 该指标未测/域外`;
+      const statSide = document.getElementById("side-stat-acc");
+      if (statSide) {
+        statSide.innerHTML = `<div>当前命中：<strong>${charts.length}</strong> / ${STATE.data.meta.total_rc} 张</div><div>探针：<strong>${charts.filter(c => c.in_probe).length}</strong> 张 · 指标覆盖 <strong>${evaluated}</strong> 张</div>`;
+      }
+
+      renderSummaryTable(charts);
+      renderInspectorDetail();
+    }
+
+    function initUI(data) {
+      STATE.data = data;
+      STATE.algoId = data.algorithms[0]?.id || "";
+
+      const m = data.meta;
+
+      function buildPatternButtons(containerId) {
+        const patWrap = document.getElementById(containerId);
+        if (!patWrap) return;
+        patWrap.innerHTML = "";
+        for (const pat of ["jack", "tech", "speed", "stamina"]) {
+          const btn = document.createElement("button");
+          btn.className = "pat-toggle" + (STATE.activePatterns.has(pat) ? "" : " off");
+          btn.dataset.pat = pat;
+          btn.innerHTML = `<span class="pat-dot" style="background:${PAT_META[pat].color}"></span>${PAT_META[pat].label} (${m.summary[pat].count})`;
+          btn.addEventListener("click", () => {
+            if (STATE.activePatterns.has(pat)) {
+              if (STATE.activePatterns.size === 1) return;
+              STATE.activePatterns.delete(pat);
+            } else {
+              STATE.activePatterns.add(pat);
+            }
+            document.querySelectorAll(".pat-toggle[data-pat]").forEach(b => {
+              b.classList.toggle("off", !STATE.activePatterns.has(b.dataset.pat));
+            });
+            renderAll();
+          });
+          patWrap.appendChild(btn);
+        }
+      }
+      buildPatternButtons("pattern-toggles");
+      buildPatternButtons("home-pattern-toggles");
+
+      const sel = document.getElementById("algo-select");
+      for (const a of data.algorithms) {
+        const opt = document.createElement("option");
+        opt.value = a.id;
+        opt.textContent = `${a.name} (CAB ${a.total?.toFixed(1) ?? "—"} / ACC ${a.acc?.toFixed(1) ?? "—"})`;
+        sel.appendChild(opt);
+      }
+      sel.value = STATE.algoId;
+      if (window.CAB_PICKER) window.CAB_PICKER.registerLandscapeData(data);
+      if (window.CAB_HOME) window.CAB_HOME.initHomeUI(data);
+      sel.addEventListener("change", () => {
+        STATE.algoId = sel.value;
+        if (window.CAB_PICKER) window.CAB_PICKER.selectAlgo(sel.value, false);
+        renderAll();
+      });
+
+      const msel = document.getElementById("metric-select");
+      msel.addEventListener("change", () => {
+        STATE.metric = msel.value;
+        renderAll();
+      });
+
+      document.getElementById("nd-min").addEventListener("input", e => {
+        STATE.ndMin = parseFloat(e.target.value) || 0;
+        renderAll();
+      });
+      document.getElementById("nd-max").addEventListener("input", e => {
+        STATE.ndMax = parseFloat(e.target.value) || 25;
+        renderAll();
+      });
+
+      const probeBtn = document.getElementById("probe-only-btn");
+      probeBtn.addEventListener("click", () => {
+        STATE.probeOnly = !STATE.probeOnly;
+        probeBtn.classList.toggle("active", STATE.probeOnly);
+        renderAll();
+      });
+
+      document.getElementById("search-input").addEventListener("input", e => {
+        STATE.search = e.target.value;
+        renderAll();
+      });
+
+      document.getElementById("side-reset-btn").addEventListener("click", () => {
+        if (document.getElementById("panel-acc").style.display !== "none") {
+          STATE.activePatterns = new Set(["jack", "tech", "speed", "stamina"]);
+          STATE.ndMin = 1.0;
+          STATE.ndMax = 18.5;
+          STATE.probeOnly = false;
+          STATE.search = "";
+          STATE.pinnedPath = null;
+          document.querySelectorAll(".pat-toggle[data-pat]").forEach(b => b.classList.remove("off"));
+          document.getElementById("nd-min").value = "1.0";
+          document.getElementById("nd-max").value = "18.5";
+          document.getElementById("probe-only-btn").classList.remove("active");
+          document.getElementById("search-input").value = "";
+          renderAll();
+        } else if (document.getElementById("panel-leaderboard").style.display !== "none") {
+          STATE.activePatterns = new Set(["jack", "tech", "speed", "stamina"]);
+          document.querySelectorAll(".pat-toggle[data-pat]").forEach(b => b.classList.remove("off"));
+          window.dispatchEvent(new CustomEvent("tab-reset", { detail: { tab: "leaderboard" } }));
+          renderAll();
+        } else {
+          const activeBtn = document.querySelector(".tab-btn.active");
+          const tab = activeBtn ? activeBtn.dataset.tab : "ain";
+          window.dispatchEvent(new CustomEvent("tab-reset", { detail: { tab } }));
+          if (tab === "ain") window.dispatchEvent(new CustomEvent("ain-reset"));
+        }
+      });
+
+      renderAll();
+    }
+
+    fetch("data.json")
+      .then(res => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      })
+      .then(initUI)
+      .catch(err => {
+        const banner = document.getElementById("error-banner");
+        banner.style.display = "block";
+        banner.innerHTML = `无法加载 <code>data.json</code>（${err.message}）。请通过本地 HTTP 服务打开本页，例如在仓库根目录执行：<code>python3 -m http.server -d site 8765</code>，然后访问 <code>http://127.0.0.1:8765</code>。`;
+      });
+  </script>
+</body>
+</html>
