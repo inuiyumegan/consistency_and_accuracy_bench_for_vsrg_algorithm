@@ -686,3 +686,18 @@ def test_partial_coverage_keeps_measured_score():
     jit = evaluate_jitter([10.0, 11.0], [10.2, 11.1], num_expected_maps=40)
     s = _score_with_probe(jit=jit).s_jitter
     assert s is not None and s > 0.0
+
+
+def test_materialize_beatmap_path_handles_long_multiline_and_overlong_path():
+    """Python 3.13 raises ENAMETOOLONG from Path.is_file(); never leak it."""
+    import pytest
+    from cab.adapter.in_memory import materialize_beatmap_path
+
+    multiline = "osu file format v14\n" + ("64,192,1000,1,0,0:0:0:0:\n" * 300)
+    with materialize_beatmap_path(multiline) as p:
+        assert p.is_file()
+        assert p.read_text(encoding="utf-8") == multiline
+
+    with pytest.raises(FileNotFoundError):
+        with materialize_beatmap_path("x" * 5000):
+            pass

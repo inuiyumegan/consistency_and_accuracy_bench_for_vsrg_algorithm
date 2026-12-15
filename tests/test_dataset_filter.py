@@ -42,7 +42,12 @@ class _StubAdapter(BaseAdapter):
 # chordjack/stamina/tech fill.  The key_count / bpm / length columns were
 # dropped in the same pass -- they are display-only metadata that no metric
 # reads, and keeping them in sync across three CSVs kept drifting.
-_EXPECTED_CHARTS = 1106
+#
+# 1106 -> 1735 (2026-12-14): dataset expansion adding 629 curated charts across
+# jack/speed/stamina/tech/course (including VSRG-DanEstimation-Benchmark &
+# Signicial calibration additions) with OD normalization and speed polyphony
+# subPattern reclassification.
+_EXPECTED_CHARTS = 1735
 _BENCH_CSV = Path("samples/4k/uuzs_bench.csv")
 _needs_dataset = pytest.mark.skipif(
     not _BENCH_CSV.exists(),

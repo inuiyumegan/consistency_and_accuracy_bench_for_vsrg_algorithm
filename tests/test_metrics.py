@@ -845,6 +845,60 @@ class TestShortLNDurationContinuity(unittest.TestCase):
         self.assertTrue(all(st == starts_per_step[0] for st in starts_per_step))
         self.assertEqual([[d for _, _, d in step] for step in durations_seen], [[50]*len(starts_per_step[0]), [80]*len(starts_per_step[0]), [90]*len(starts_per_step[0]), [140]*len(starts_per_step[0])])
 
+    def test_capped_segment_rmse_and_weighted_spearman(self):
+        from pathlib import Path
+        import numpy as np
+        from scipy import stats
+        from cab.metrics.accuracy import (
+            SEGMENT_WEIGHT_CAP,
+            balanced_segment_rmse,
+            evaluate_accuracy,
+            weighted_spearman_rho,
+        )
+        from cab.parser.bench_loader import BenchmarkSample
+
+        self.assertEqual(SEGMENT_WEIGHT_CAP, 20)
+
+        # Sparse bucket (n=5) uses weight 5; dense buckets (n=20 vs n=400) both cap at 20.
+        seg_rmse = {5.5: 1.0, 13.5: 0.2}
+        r_20 = balanced_segment_rmse(seg_rmse, {5.5: 5, 13.5: 20})
+        r_400 = balanced_segment_rmse(seg_rmse, {5.5: 5, 13.5: 400})
+        self.assertAlmostEqual(r_20, (5 * 1.0 + 20 * 0.2) / 25.0, places=9)
+        self.assertAlmostEqual(r_400, r_20, places=9)
+
+        # Uniform weights match scipy.stats.spearmanr exactly.
+        rng = np.random.default_rng(7)
+        x = rng.normal(10.0, 3.0, size=40)
+        y = x + rng.normal(0.0, 0.5, size=40)
+        rho_w, p_w = weighted_spearman_rho(x, y, np.ones_like(x))
+        rho_s, _ = stats.spearmanr(x, y)
+        self.assertAlmostEqual(rho_w, float(rho_s), places=9)
+        self.assertLess(p_w, 1e-6)
+
+        # Constant or single-element inputs degrade cleanly without NaN.
+        self.assertEqual(weighted_spearman_rho(np.array([1.0]), np.array([2.0])), (0.0, 1.0))
+        self.assertEqual(weighted_spearman_rho(np.ones(5), np.arange(5, dtype=float)), (0.0, 1.0))
+
+        # Swelling one 1-ND bucket from 20 to 400 noisy samples keeps both ACC components stable.
+        def _build(n_dense: int):
+            samples = []
+            preds = []
+            for seg_idx, base in enumerate([2.0, 6.0, 10.0]):
+                for j in range(10):
+                    val = base + 0.08 * j
+                    samples.append(BenchmarkSample(None, f"b{seg_idx}_{j}", "jack", "mid chordjack", val, Path(f"/tmp/b{seg_idx}_{j}.osu")))
+                    preds.append(val)
+            for j in range(n_dense):
+                val = 13.8 + 0.02 * (j % 25)
+                samples.append(BenchmarkSample(None, f"d_{j}", "speed", "high stream", val, Path(f"/tmp/d_{j}.osu")))
+                preds.append(val + (0.25 if j % 2 == 0 else -0.25))
+            return evaluate_accuracy(samples, preds, scale_type="nd")
+
+        res_20 = _build(20)
+        res_400 = _build(400)
+        self.assertLess(abs(res_400.spearman_rho - res_20.spearman_rho), 0.005)
+        self.assertLess(abs(res_400.weighted_stratified_rmse - res_20.weighted_stratified_rmse), 0.005)
+
 
 if __name__ == "__main__":
     unittest.main()

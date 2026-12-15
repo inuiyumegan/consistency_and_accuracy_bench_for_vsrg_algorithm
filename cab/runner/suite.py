@@ -2249,7 +2249,11 @@ class BenchmarkSuite:
                             if tr.score.s_speed is not None
                             else "-"
                         )
-                        aj_str = f"{tr.score.s_jitter:5.1f}"
+                        aj_str = (
+                            f"{tr.score.s_jitter:5.1f}"
+                            if tr.score.s_jitter is not None
+                            else "-"
+                        )
 
                     print(
                         f"{tr.tier_name:<20} {range_str:<15} {map_count:<6} "

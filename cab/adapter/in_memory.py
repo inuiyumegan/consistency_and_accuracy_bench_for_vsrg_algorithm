@@ -59,15 +59,18 @@ def materialize_beatmap_path(
     yields the path, and guarantees immediate cleanup on exit.
     """
     if isinstance(target, (str, Path)):
-        p = Path(target)
-        if p.is_file():
-            yield p
-            return
-        # A bare string that is not a file is NOT beatmap content: writing it
-        # out produced a valid-looking .osu whose body was the file name, and
-        # the algorithm then returned 0 (or crashed) for no visible reason.
         text = str(target)
-        if "\n" not in text:
+        if "\n" not in text and "\r" not in text:
+            p = Path(target)
+            try:
+                if p.is_file():
+                    yield p
+                    return
+            except OSError:
+                pass
+            # A bare string that is not a file is NOT beatmap content: writing it
+            # out produced a valid-looking .osu whose body was the file name, and
+            # the algorithm then returned 0 (or crashed) for no visible reason.
             raise FileNotFoundError(f"beatmap file not found: {p}")
 
     # Serialize to shm

@@ -171,6 +171,7 @@ def balanced_subpattern_rmse(
 # low-end bands tile the real -2.0..18.3 range without a stray half band.
 SEGMENT_ORIGIN: float = -2.5
 SEGMENT_WIDTH: float = 1.0
+SEGMENT_WEIGHT_CAP: int = 20
 
 #: Share of the RMSE term taken by the sub-pattern marginal; the remainder is
 #: the difficulty-segment marginal.  0.5 because the two views are equally
@@ -184,34 +185,117 @@ def segment_of(expected: float) -> float:
     return round(SEGMENT_ORIGIN + k * SEGMENT_WIDTH, 1)
 
 
+def _weighted_midranks(values: np.ndarray, weights: np.ndarray) -> np.ndarray:
+    """Compute weighted mid-ranks aligned with standard Spearman tie handling."""
+    order = np.argsort(values, kind="mergesort")
+    v_sorted = values[order]
+    w_sorted = weights[order]
+    r_sorted = np.zeros_like(v_sorted, dtype=float)
+    n = len(v_sorted)
+    i = 0
+    cum_w = 0.0
+    while i < n:
+        j = i + 1
+        while j < n and v_sorted[j] == v_sorted[i]:
+            j += 1
+        grp_w = float(np.sum(w_sorted[i:j]))
+        r_sorted[i:j] = cum_w + 0.5 * grp_w
+        cum_w += grp_w
+        i = j
+    out = np.empty_like(r_sorted)
+    out[order] = r_sorted
+    return out
+
+
+def weighted_spearman_rho(
+    x: np.ndarray,
+    y: np.ndarray,
+    weights: Optional[np.ndarray] = None,
+) -> Tuple[float, float]:
+    """Compute bucket-weighted Spearman rank correlation ``(rho, p_value)``.
+
+    Uses weighted mid-ranks so dense difficulty bands cannot drown out sparse
+    bands.  Reduces identically to standard Spearman correlation when weights
+    are uniform, and returns ``(0.0, 1.0)`` when variance is zero or ``n < 2``.
+    """
+    n = len(x)
+    if n < 2 or len(y) != n:
+        return 0.0, 1.0
+
+    w = np.ones(n, dtype=float) if weights is None else np.asarray(weights, dtype=float)
+    valid = np.isfinite(x) & np.isfinite(y) & np.isfinite(w) & (w > 0.0)
+    if int(valid.sum()) < 2:
+        return 0.0, 1.0
+
+    xv = np.asarray(x[valid], dtype=float)
+    yv = np.asarray(y[valid], dtype=float)
+    wv = w[valid]
+    w_sum = float(np.sum(wv))
+    if w_sum <= 0.0:
+        return 0.0, 1.0
+
+    rx = _weighted_midranks(xv, wv)
+    ry = _weighted_midranks(yv, wv)
+    mx = float(np.sum(wv * rx)) / w_sum
+    my = float(np.sum(wv * ry)) / w_sum
+    dx = rx - mx
+    dy = ry - my
+    var_x = float(np.sum(wv * dx * dx))
+    var_y = float(np.sum(wv * dy * dy))
+    if var_x <= 1e-18 or var_y <= 1e-18:
+        return 0.0, 1.0
+
+    rho = float(np.sum(wv * dx * dy)) / math.sqrt(var_x * var_y)
+    rho = max(-1.0, min(1.0, rho))
+
+    n_eff = (w_sum * w_sum) / max(float(np.sum(wv * wv)), 1e-18)
+    if n_eff <= 2.0:
+        return rho, 1.0
+    if abs(rho) >= 1.0 - 1e-12:
+        return rho, 0.0
+    t_stat = abs(rho) * math.sqrt((n_eff - 2.0) / max(1.0 - rho * rho, 1e-18))
+    p_val = float(2.0 * stats.t.sf(t_stat, df=n_eff - 2.0))
+    if not math.isfinite(p_val):
+        p_val = 1.0
+    return rho, p_val
+
+
 def balanced_segment_rmse(
     segment_rmse: Dict[float, float],
     segment_counts: Dict[float, int] | None = None,
+    weight_cap: Optional[int] = SEGMENT_WEIGHT_CAP,
 ) -> float | None:
-    """Sample-weighted RMSE across difficulty bands.
+    """Sample-capped weighted RMSE across 1.0-ND difficulty bands.
 
-    Weighted by chart count, unlike the sub-pattern marginal: bands carry no
-    fixed meaning analogous to the family weights (there is no reason a 14.x
-    band should count as much as a 2.x band), and every band holds at least
-    6 charts on the current 1106-chart library.
+    Each populated band receives weight ``min(n_bucket, weight_cap)`` when
+    ``segment_counts`` are supplied: sparse bands (``n < weight_cap``) scale by
+    their actual count so a 1-chart edge band does not distort the metric, while
+    dense bands are capped at ``weight_cap`` (default 20) so concentrating
+    hundreds of charts into one tier cannot dominate ACC.
 
     Returns ``None`` when there is nothing to aggregate.
     """
     if not segment_rmse:
         return None
     counts = segment_counts or {}
-    total = sum(counts.get(seg, 0) for seg in segment_rmse)
-    if total <= 0:
+    raw_total = sum(counts.get(seg, 0) for seg in segment_rmse)
+    if raw_total <= 0:
         # No counts supplied: fall back to an unweighted mean so the function
         # stays usable from tests and from hand-built fixtures.
         vals = [v for v in segment_rmse.values() if v is not None]
         return sum(vals) / len(vals) if vals else None
     num = 0.0
+    w_total = 0.0
     for seg, rmse in segment_rmse.items():
         if rmse is None:
             continue
-        num += counts.get(seg, 0) * float(rmse)
-    return num / total
+        cnt = max(0, int(counts.get(seg, 0)))
+        w = float(min(cnt, weight_cap)) if (weight_cap is not None and weight_cap > 0) else float(cnt)
+        num += w * float(rmse)
+        w_total += w
+    if w_total <= 0.0:
+        return None
+    return num / w_total
 
 
 def blended_balanced_rmse(
@@ -473,15 +557,34 @@ def evaluate_accuracy(
     rmse = float(np.sqrt(np.mean(diff ** 2)))
     mae = float(np.mean(np.abs(diff)))
 
-    s_res = stats.spearmanr(predicted_arr, expected_arr)
+    # Difficulty-band buckets (1.0 ND wide, capped at SEGMENT_WEIGHT_CAP per bucket)
+    # shared by both balanced_segment_rmse and weighted_spearman_rho so dense
+    # tiers cannot overwhelm ACC via either RMSE or rank correlation.
+    seg_buckets: Dict[float, List[int]] = {}
+    sample_segs: List[float] = []
+    for i, s in enumerate(samples):
+        seg = segment_of(s.expected)
+        sample_segs.append(seg)
+        seg_buckets.setdefault(seg, []).append(i)
+    seg_stratified_rmse: Dict[float, float] = {}
+    seg_stratified_counts: Dict[float, int] = {}
+    for seg, idx_seg in seg_buckets.items():
+        diff_seg = diff[idx_seg]
+        seg_stratified_rmse[seg] = float(np.sqrt(np.mean(diff_seg ** 2)))
+        seg_stratified_counts[seg] = len(idx_seg)
+
+    sample_weights = np.array(
+        [
+            min(1.0, float(SEGMENT_WEIGHT_CAP) / float(seg_stratified_counts[seg]))
+            if SEGMENT_WEIGHT_CAP > 0
+            else 1.0
+            for seg in sample_segs
+        ],
+        dtype=float,
+    )
+    rho, p_val = weighted_spearman_rho(predicted_arr, expected_arr, sample_weights)
     k_res = stats.kendalltau(predicted_arr, expected_arr)
-    rho = float(s_res.statistic) if hasattr(s_res, "statistic") else float(s_res[0])
-    p_val = float(s_res.pvalue) if hasattr(s_res, "pvalue") else float(s_res[1])
     tau = float(k_res.statistic) if hasattr(k_res, "statistic") else float(k_res[0])
-    if np.isnan(rho):
-        rho = 0.0
-    if np.isnan(p_val):
-        p_val = 1.0
     if np.isnan(tau):
         tau = 0.0
 
@@ -519,20 +622,6 @@ def evaluate_accuracy(
     sub_weighted = balanced_subpattern_rmse(sub_stratified_rmse, sub_stratified_counts)
     if sub_weighted is None:
         sub_weighted = family_weighted
-
-    # Difficulty-band marginal: "does it put a 13.x chart at 13.x", which the
-    # sub-pattern view cannot see.  Scored as a blend with the sub-pattern
-    # marginal above -- see blended_balanced_rmse for why the two are combined
-    # rather than summed.
-    seg_buckets: Dict[float, List[int]] = {}
-    for i, s in enumerate(samples):
-        seg_buckets.setdefault(segment_of(s.expected), []).append(i)
-    seg_stratified_rmse: Dict[float, float] = {}
-    seg_stratified_counts: Dict[float, int] = {}
-    for seg, idx_seg in seg_buckets.items():
-        diff_seg = diff[idx_seg]
-        seg_stratified_rmse[seg] = float(np.sqrt(np.mean(diff_seg ** 2)))
-        seg_stratified_counts[seg] = len(idx_seg)
 
     seg_weighted = balanced_segment_rmse(seg_stratified_rmse, seg_stratified_counts)
     weighted_rmse = blended_balanced_rmse(sub_weighted, seg_weighted)

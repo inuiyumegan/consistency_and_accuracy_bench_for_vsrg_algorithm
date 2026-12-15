@@ -687,7 +687,7 @@ def generate_markdown_report(
         md_lines.append("> [!WARNING]")
         md_lines.append(
             t(f"> **长条盲视 / 短面零响应**: `{result.algorithm_name}` 对长条剥离（HO 探针）或 20–100ms 短面注入缺乏真实响应。"
-              "说明其底层未对长音符释放做有效建模，连续 HO 能力门控已按真实长条敏感度予以扣减。",
+              "说明其底层未对长键尾判做有效建模，连续 HO 能力门控已按真实长条敏感度予以扣减。",
               f"> **LN blindness / zero response**: `{result.algorithm_name}` does not really react to the full-LN "
               "hold-off probe or to 20-100 ms short-LN injection, which means it does not model LN release. The "
               "continuous HO gate has already charged that.")
