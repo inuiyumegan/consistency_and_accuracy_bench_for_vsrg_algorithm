@@ -47,7 +47,11 @@ class _StubAdapter(BaseAdapter):
 # jack/speed/stamina/tech/course (including VSRG-DanEstimation-Benchmark &
 # Signicial calibration additions) with OD normalization and speed polyphony
 # subPattern reclassification.
-_EXPECTED_CHARTS = 1735
+#
+# 1735 -> 1697 (2026-12-16): removed 33 Follow Speed Dan single charts, 5
+# same-rate duplicate charts, replaced parvorbital with BeatmapID 5760610,
+# cleaned comma/trailing-space/Windows-unsafe paths, and lowercased unsigned.
+_EXPECTED_CHARTS = 1697
 _BENCH_CSV = Path("samples/4k/uuzs_bench.csv")
 _needs_dataset = pytest.mark.skipif(
     not _BENCH_CSV.exists(),

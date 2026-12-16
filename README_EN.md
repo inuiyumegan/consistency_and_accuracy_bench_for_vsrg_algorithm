@@ -61,7 +61,7 @@ The benchmark ships without any algorithm. Point it at one in either way:
 ./cab_run.sh run --algorithm myalgo --mode standard --output-dir results_myalgo_standard
 ```
 
-`quick` is a stratified development run (tens of seconds); `standard` uses all **1735** charts for ACC, a pinned stratified perturbation probe manifest, and a separate **33-chart** dan-course probe for SP. Full protocol, registry format and concurrency guidance: [Guide §2](CAB_VA_USAGE_GUIDE_EN.md#2-quick-start) and [§5](CAB_VA_USAGE_GUIDE_EN.md#5-algorithm-integration-protocol).
+`quick` is a stratified development run (tens of seconds); `standard` uses all **1697** charts for ACC, a pinned stratified perturbation probe manifest, and a separate **33-chart** dan-course probe for SP. Full protocol, registry format and concurrency guidance: [Guide §2](CAB_VA_USAGE_GUIDE_EN.md#2-quick-start) and [§5](CAB_VA_USAGE_GUIDE_EN.md#5-algorithm-integration-protocol).
 
 ## Evaluation Methodology
 
@@ -123,13 +123,13 @@ cab/                # Core benchmark package
 ├── metrics/        # Six-dimension metrics and isotonic calibration engine
 ├── runner/         # Multi-tier scheduling, filtering and multiprocessing
 └── report/         # Markdown / JSON / charts / console reports + domain fitness profile
-samples/4k/         # 4K sample set (1735 beatmaps + uuzs_bench.csv ground truth, shipped with the repo)
+samples/4k/         # 4K sample set (1697 beatmaps + uuzs_bench.csv ground truth, shipped with the repo)
 site/               # GitHub Pages interactive leaderboard & 6D diagnostics site
 scripts/            # Static site data builders (build_*.py)
 tests/              # Unit tests
 ```
 
-Pattern categories in the sample set: `jack`, `ln`, `speed`, `stamina`, `tech`, plus `course` (dan courses) and `unsigned` (unclassified beginner-tier singles, pattern recorded as `Unsigned`).
+Pattern categories in the sample set: `jack`, `ln`, `speed`, `stamina`, `tech`, plus `course` (dan courses) and `unsigned` (unclassified beginner-tier singles).
 
 ## Outputs
 
