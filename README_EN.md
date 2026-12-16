@@ -150,6 +150,8 @@ Part of the chart-difficulty ground truth was contributed by:
 | [renzhekill](https://osu.ppy.sh/users/24530137) | Difficulties for part of the number-dan **jack** charts |
 | [WLlk2](https://osu.ppy.sh/users/24038353) | Difficulties for part of the charts |
 | [YuLuoX](https://osu.ppy.sh/users/36113882) | Difficulties for part of the **speed** and **tech** charts |
+| [Tsumikiyuzu](https://osu.ppy.sh/users/15288539) | Difficulties for many **delta** charts |
+| [Hx032](https://osu.ppy.sh/users/11603156) | Difficulties for many **delta** charts |
 
 ## Documents
 

@@ -1219,7 +1219,7 @@
               <span class="ctrl-label" style="font-size:13.5px" data-en="Algorithm Pool">算法池筛选</span>
               <select id="asln-gate-filter">
                 <option value="all" data-en="All Algorithms">全部算法</option>
-                <option value="no_bf" data-en="Hide LN-Blind Models">隐藏无长条响应算法</option>
+                <option value="no_bf" data-en="Hide LN-Blind Models">隐藏无长键响应算法</option>
                 <option value="cliffs_only" data-en="Duration Cliffs Only">仅看存在时长断崖算法</option>
               </select>
             </div>
@@ -1455,7 +1455,6 @@
       <div>
         <h3 class="insp-title" data-en="Single-Chart Inspector (hover or click any point to pin)">单张谱面细节检视（悬浮或点击图上任意点固定）</h3>
         <div class="detail-box" id="chart-detail">
-          <div style="color:var(--muted)" data-en="Hover any point to highlight across all charts; click to pin and inspect full readings.">将鼠标悬停在任意点上可四图同步高亮；点击可锁定单曲查看详细读数。</div>
         </div>
       </div>
     </section>
@@ -1515,8 +1514,8 @@
         <article class="chart-card">
           <div class="card-head">
             <div>
-              <h2 class="card-title" data-en="A. Short LN Equivalent Rate r*_sln Distribution & LN Response Audit">A. 全库算法短面等效倍速 r*_sln 分布与长条检验</h2>
-              <p class="card-sub" data-en="Converts 49–59ms Short LN injection into equivalent chart rate shift r* (target 1.00x); right columns show LN responsiveness (HO) & 40–145ms duration cliffs">将 49~59ms 短面注入等效为“原谱面倍速偏移 r*”（基准 1.00倍速）；右侧对照长条响应度与 40~145ms 时长阶跃断崖</p>
+              <h2 class="card-title" data-en="A. Short LN Equivalent Rate r*_sln Distribution & LN Response Audit">A. 全库算法短面等效倍速 r*_sln 分布与长键检验</h2>
+              <p class="card-sub" data-en="Converts 49–59ms Short LN injection into equivalent chart rate shift r* (target 1.00x); right columns show LN responsiveness (HO) & 40–145ms duration cliffs">将 49~59ms 短面注入等效为“原谱面倍速偏移 r*”（基准 1.00倍速）；右侧对照长键响应度与 40~145ms 时长阶跃断崖</p>
             </div>
             <span class="badge-note" id="asln-overview-badge" data-en="Loading...">加载中...</span>
           </div>
@@ -1546,8 +1545,8 @@
           <article class="chart-card">
             <div class="card-head">
               <div>
-                <h2 class="card-title" id="asln-cliff-title">C. 40–145ms 长条时长断崖 & 各键型偏置</h2>
-                <p class="card-sub" id="asln-cliff-sub" data-en="Checks for sudden difficulty jumps along continuous LN duration sweeps; shows per-pattern boxplots when cliff-free">观察长条时长连续渐变时是否存在突然的难度阶跃；无断崖时展示各键型短面分布对比</p>
+                <h2 class="card-title" id="asln-cliff-title">C. 40–145ms 长键时长断崖 & 各键型偏置</h2>
+                <p class="card-sub" id="asln-cliff-sub" data-en="Checks for sudden difficulty jumps along continuous LN duration sweeps; shows per-pattern boxplots when cliff-free">观察长键时长连续渐变时是否存在突然的难度阶跃；无断崖时展示各键型短面分布对比</p>
               </div>
               <span class="badge-note" id="asln-cliff-badge">—</span>
             </div>
@@ -2081,7 +2080,7 @@
       const path = STATE.pinnedPath || STATE.hoveredPath;
       const box = document.getElementById("chart-detail");
       if (!path) {
-        box.innerHTML = `<div style="color:var(--muted)">${_t("将鼠标悬停在任意点上可四图同步高亮；点击可锁定单曲查看详细读数与全库算法对比。", "Hover any point to highlight across charts; click to pin a chart and compare across all algorithms.")}</div>`;
+        box.innerHTML = "";
         return;
       }
       const c = findChart(path);

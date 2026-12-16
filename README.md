@@ -150,6 +150,8 @@ tests/              # 单元测试
 | [晓泽2718](https://osu.ppy.sh/users/24530137) | 部分数字段（number dan）**叠键**谱面的难度 |
 | [未来lk](https://osu.ppy.sh/users/24038353) | 部分谱面的难度 |
 | [雨洛](https://osu.ppy.sh/users/36113882) | 部分**乱键**（speed）和**技巧**（tech）谱面的难度 |
+| [Tsumikiyuzu](https://osu.ppy.sh/users/15288539) | 大量 **delta** 谱面的难度 |
+| [Hx032](https://osu.ppy.sh/users/11603156) | 大量 **delta** 谱面的难度 |
 
 ## 文档索引
 

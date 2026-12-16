@@ -138,7 +138,7 @@
     const hoX = PAD.left + PW + 16;
     const cliffX = hoX + 142;
     const scoreX = W - 12;
-    parts.push(`<text x="${hoX}" y="${PAD.top - 9}" font-size="14.5" font-weight="700" fill="#475569">${_t("HO 长条响应 %", "HO LN Resp. %")}</text>`);
+    parts.push(`<text x="${hoX}" y="${PAD.top - 9}" font-size="14.5" font-weight="700" fill="#475569">${_t("HO 长键响应 %", "HO LN Resp. %")}</text>`);
     parts.push(`<text x="${cliffX}" y="${PAD.top - 9}" font-size="14.5" font-weight="700" fill="#475569">${_t("40–145ms 断崖", "40–145ms Cliffs")}</text>`);
     parts.push(`<text x="${scoreX}" y="${PAD.top - 9}" text-anchor="end" font-size="14.5" font-weight="700" fill="#475569">ASLN</text>`);
 
@@ -156,7 +156,7 @@
 
       if (asln.is_brute_force || !asln.rstar_coverage) {
         const msg = asln.is_brute_force
-          ? _t("无长条响应（HO = 0%）", "LN-Blind (HO = 0%)")
+          ? _t("无长键响应（HO = 0%）", "LN-Blind (HO = 0%)")
           : _t("未测评短面探针（覆盖率为 0）", "Short LN probes not evaluated");
         parts.push(`<rect x="${PAD.left + 8}" y="${y + 3}" width="${PW - 16}" height="${rowH - 6}" rx="4" fill="#f1f5f9" stroke="#e2e8f0" stroke-width="0.8"/>`);
         parts.push(`<text x="${PAD.left + PW / 2}" y="${yc + 4.5}" text-anchor="middle" font-size="14" fill="#64748b" font-weight="600">${msg}</text>`);
@@ -221,7 +221,7 @@
     if (sideStat) {
       const cNote = cur.asln.cliff_count > 0 && cur.asln.cliffs[0]
         ? _t(`${cur.asln.cliff_count} 断崖 @${Math.round(cur.asln.cliffs[0].b_ms)}→${Math.round(cur.asln.cliffs[0].a_ms)}ms`, `${cur.asln.cliff_count} cliffs @${Math.round(cur.asln.cliffs[0].b_ms)}→${Math.round(cur.asln.cliffs[0].a_ms)}ms`)
-        : (cur.asln.is_brute_force ? _t("无长条响应", "LN-Blind") : _t("0 断崖", "0 cliffs"));
+        : (cur.asln.is_brute_force ? _t("无长键响应", "LN-Blind") : _t("0 断崖", "0 cliffs"));
       sideStat.innerHTML = `<div>${_t("已选：", "Selected: ")}<strong>${esc(cur.name)}</strong></div><div>ASLN <strong>${cur.asln_score?.toFixed(2) ?? "—"}</strong> · r* <strong>${cur.asln.rstar_median?.toFixed(3) ?? "—"}</strong></div><div>HO <strong>${cur.asln.ho_delta_pct?.toFixed(1) ?? "—"}%</strong> · ${cNote}</div>`;
     }
 
@@ -234,7 +234,7 @@
           <div class="tt-sub">${esc(a.asln.immunity_grade || "—")}</div>
           <div class="tt-row"><span>${_t("ASLN 得分", "ASLN Score")}</span><strong>${a.asln_score?.toFixed(2) ?? "—"}</strong></div>
           <div class="tt-row"><span>${_t("r*_sln 中位 / IQR", "Median r*_sln / IQR")}</span><strong>${a.asln.rstar_median?.toFixed(3) ?? "—"} (${q ? `${q[1].toFixed(3)}–${q[3].toFixed(3)}` : "—"})</strong></div>
-          <div class="tt-row"><span>${_t("HO 长条敏感度", "HO LN Sensitivity")}</span><strong>${a.asln.ho_delta_pct !== null && a.asln.ho_delta_pct !== undefined ? a.asln.ho_delta_pct.toFixed(2) + "%" : "—"}</strong></div>
+          <div class="tt-row"><span>${_t("HO 长键敏感度", "HO LN Sensitivity")}</span><strong>${a.asln.ho_delta_pct !== null && a.asln.ho_delta_pct !== undefined ? a.asln.ho_delta_pct.toFixed(2) + "%" : "—"}</strong></div>
           <div class="tt-row"><span>${_t("40–145ms 时长断崖", "40–145ms Duration Cliffs")}</span><strong>${_t(`${a.asln.cliff_count} 处（连续性 ×${a.asln.dur_gate?.toFixed(3) ?? "—"}）`, `${a.asln.cliff_count} (gate ×${a.asln.dur_gate?.toFixed(3) ?? "—"})`)}</strong></div>
         `);
       });
@@ -404,12 +404,12 @@
         }
       });
 
-      parts.push(`<text x="${PAD.left + PW / 2}" y="${H - 8}" text-anchor="middle" font-size="15.5" font-weight="600" fill="#4b5563">${_t("长条时长连续扫频区间（40ms → 145ms，步长 5ms）", "Continuous LN Duration Sweep (40ms → 145ms, 5ms step)")}</text>`);
+      parts.push(`<text x="${PAD.left + PW / 2}" y="${H - 8}" text-anchor="middle" font-size="15.5" font-weight="600" fill="#4b5563">${_t("长键时长连续扫频区间（40ms → 145ms，步长 5ms）", "Continuous LN Duration Sweep (40ms → 145ms, 5ms step)")}</text>`);
       parts.push(`<text transform="rotate(-90)" x="${-(PAD.top + PH / 2)}" y="19" text-anchor="middle" font-size="15.5" font-weight="600" fill="#4b5563">${_t("单步跳变幅度 (%)", "Single-Step Jump (%)")}</text>`);
       parts.push(`</svg>`);
 
       wrap.innerHTML = parts.join("");
-      document.getElementById("asln-cliff-title").textContent = _t(`C. ${algo.name}：40–145ms 长条断崖（${cliffs.length} 处）`, `C. ${algo.name}: 40–145ms LN Cliffs (${cliffs.length})`);
+      document.getElementById("asln-cliff-title").textContent = _t(`C. ${algo.name}：40–145ms 长键断崖（${cliffs.length} 处）`, `C. ${algo.name}: 40–145ms LN Cliffs (${cliffs.length})`);
       document.getElementById("asln-cliff-badge").textContent = _t(`连续性系数 ×${algo.asln.dur_gate?.toFixed(3) ?? "—"}`, `Continuity Gate ×${algo.asln.dur_gate?.toFixed(3) ?? "—"}`);
 
       wrap.querySelectorAll(".asln-cnode").forEach(el => {
@@ -417,7 +417,7 @@
           const c = cliffs[parseInt(el.dataset.i, 10)];
           showTip(evt, `
             <div class="tt-name">${esc(c.map)}</div>
-            <div class="tt-sub">${_t(`长条时长由 ${c.b_ms}ms 增至 ${c.a_ms}ms 发生台阶跳变`, `Step jump as LN duration increases ${c.b_ms}ms → ${c.a_ms}ms`)}</div>
+            <div class="tt-sub">${_t(`长键时长由 ${c.b_ms}ms 增至 ${c.a_ms}ms 发生台阶跳变`, `Step jump as LN duration increases ${c.b_ms}ms → ${c.a_ms}ms`)}</div>
             <div class="tt-row"><span>${_t(`跳变前读数 (${c.b_ms}ms)`, `Before (${c.b_ms}ms)`)}</span><strong>${c.d_before.toFixed(3)}</strong></div>
             <div class="tt-row"><span>${_t(`跳变后读数 (${c.a_ms}ms)`, `After (${c.a_ms}ms)`)}</span><strong>${c.d_after.toFixed(3)}</strong></div>
             <div class="tt-row"><span>${_t("单步跳变涨幅", "Step Jump")}</span><strong style="color:#f87171">+${c.jump_pct.toFixed(2)}%</strong></div>
@@ -435,7 +435,7 @@
       const parts = [];
       parts.push(`<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`);
       const bannerTxt = algo.asln.is_brute_force
-        ? _t("未发现 40–145ms 断崖，且长条响应为 0%", "No 40–145ms cliffs detected, but LN-blind (HO = 0%)")
+        ? _t("未发现 40–145ms 断崖，且长键响应为 0%", "No 40–145ms cliffs detected, but LN-blind (HO = 0%)")
         : (algo.asln.rstar_coverage
           ? _t("通过 40–145ms 时长连续性测试（0 断崖）", "Passed 40–145ms duration continuity sweep (0 cliffs)")
           : _t("未收录短面与时长连续探针", "Short LN & duration sweep probes not evaluated"));
