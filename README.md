@@ -61,7 +61,7 @@ pip install -e .
 ./cab_run.sh run --algorithm myalgo --mode standard --output-dir results_myalgo_standard
 ```
 
-`quick` 为分层抽样的开发模式（数十秒）；`standard` 为正式模式，ACC 使用全量 **1697 张**谱面，扰动测试使用均匀分层的标准探针清单，SP 单独使用 **33 张**段位探针。协议完整说明、注册表格式与并发建议见 [使用指南 §2](CAB_VA_USAGE_GUIDE.md#2-快速上手-quick-start) 与 [§5](CAB_VA_USAGE_GUIDE.md#5-算法标准接入协议算法兼容基准-algorithm-compatible-benchmark-protocol)。
+`quick` 为分层抽样的开发模式（数十秒）；`standard` 为正式模式，ACC 使用全量 **1686 张**谱面，扰动测试使用均匀分层的标准探针清单，SP 单独使用 **33 张**段位探针。协议完整说明、注册表格式与并发建议见 [使用指南 §2](CAB_VA_USAGE_GUIDE.md#2-快速上手-quick-start) 与 [§5](CAB_VA_USAGE_GUIDE.md#5-算法标准接入协议算法兼容基准-algorithm-compatible-benchmark-protocol)。
 
 ## 评测体系与方法论
 
@@ -123,7 +123,7 @@ cab/                # 基准核心包
 ├── metrics/        # 六维指标与保序校准引擎
 ├── runner/         # 多档位调度、过滤与多进程执行
 └── report/         # Markdown / JSON / 图表 / 控制台报告 + 领域适配画像
-samples/4k/         # 4K 基准样本集（1697 张谱面 + uuzs_bench.csv 真值，随仓库发布）
+samples/4k/         # 4K 基准样本集（1686 张谱面 + uuzs_bench.csv 真值，随仓库发布）
 site/               # GitHub Pages 在线榜单与六维诊断交互式可视化站点
 scripts/            # 站点静态数据构建脚本（build_*.py）
 tests/              # 单元测试
