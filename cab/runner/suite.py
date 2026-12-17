@@ -12,11 +12,12 @@ from __future__ import annotations
 
 import math
 import multiprocessing as mp
+import statistics
 import time
 import warnings
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 
@@ -216,6 +217,56 @@ class MultiTierBenchmarkResult:
 
 #: Registry name of the algorithm the Speed dimension measures against.
 SPEED_BASELINE_ALGORITHM = "minacalc"
+
+#: Number of repeated passes over the SP probe for the MinaCalc baseline.
+#: MinaCalc processes all 33 probes in ~0.15s total, so single-pass OS/IPC
+#: jitter gave CV ~10-15% (~4.5 SP pts swing); taking the per-probe median over
+#: 10 passes adds only ~1.5s while stabilizing the denominator.
+SPEED_BASELINE_REPEATS = 10
+SPEED_BASELINE_WARMUP_COUNT = 3
+
+
+def measure_speed_baseline_ms_per_s(
+    ctx: Any,
+    speed_probe_samples: Sequence[BenchmarkSample],
+    map_fn: Optional[Callable[[Any, Callable, Sequence[Any]], List[Any]]] = None,
+    repeats: int = SPEED_BASELINE_REPEATS,
+    warmup_count: int = SPEED_BASELINE_WARMUP_COUNT,
+) -> Optional[float]:
+    """Run the MinaCalc SP baseline repeatedly and return its median ms/s.
+
+    Warms up the persistent worker on up to ``warmup_count`` probes, executes
+    ``repeats`` passes over ``speed_probe_samples``, takes the per-probe median
+    elapsed time across valid passes, and returns the aggregate median ms/s.
+    """
+    if not speed_probe_samples or repeats < 1:
+        return None
+    _base_kwargs = _speed_baseline_worker_kwargs()
+    _base_paths = [str(s.file_path) for s in speed_probe_samples]
+    _do_map = map_fn if map_fn is not None else (lambda pool, fn, items: pool.map(fn, items))
+    per_probe_dts: List[List[float]] = [[] for _ in speed_probe_samples]
+    with ctx.Pool(
+        processes=1,
+        initializer=init_worker,
+        initargs=("cli", _base_kwargs),
+    ) as _base_pool:
+        if warmup_count > 0:
+            _do_map(_base_pool, run_calc_path_timed, _base_paths[: min(warmup_count, len(_base_paths))])
+        for _ in range(repeats):
+            _base_outputs = _do_map(_base_pool, run_calc_path_timed, _base_paths)
+            for idx, (_bd, _bdt, _berr) in enumerate(_base_outputs):
+                if _bd is not None and _bdt is not None and math.isfinite(float(_bdt)):
+                    per_probe_dts[idx].append(float(_bdt))
+    _base_timings = []
+    for _s, _dts in zip(speed_probe_samples, per_probe_dts):
+        if not _dts:
+            continue
+        _base_timings.append(
+            (float(statistics.median(_dts)), _s.load_beatmap().duration_seconds)
+        )
+    if not _base_timings:
+        return None
+    return evaluate_speed(_base_timings).median_speed_ms_per_s
 
 
 def _speed_baseline_worker_kwargs() -> Dict[str, Any]:
@@ -2013,31 +2064,14 @@ class BenchmarkSuite:
                     _base_median = evaluate_speed(sp_timings).median_speed_ms_per_s
             else:
                 try:
-                    _base_kwargs = _speed_baseline_worker_kwargs()
-                    with ctx.Pool(
-                        processes=1,
-                        initializer=init_worker,
-                        initargs=("cli", _base_kwargs),
-                    ) as _base_pool:
-                        _base_paths = [str(s.file_path) for s in speed_probe_samples]
-                        self._map(_base_pool, run_calc_path_timed, _base_paths[:1])  # warm-up
-                        _base_outputs = self._map(_base_pool, run_calc_path_timed, _base_paths)
-                    _base_timings = []
-                    for _s, (_bd, _bdt, _berr) in zip(speed_probe_samples, _base_outputs):
-                        if _bd is None:
-                            continue
-                        _base_timings.append(
-                            (_bdt, _s.load_beatmap().duration_seconds)
+                    _base_median = measure_speed_baseline_ms_per_s(
+                        ctx, speed_probe_samples, map_fn=self._map
+                    )
+                    if _base_median is not None and verbose:
+                        print(
+                            f"  -> SP baseline (MinaCalc, {SPEED_BASELINE_REPEATS}x median): "
+                            f"{_base_median:.4f} ms/s median"
                         )
-                    if _base_timings:
-                        _base_median = evaluate_speed(
-                            _base_timings
-                        ).median_speed_ms_per_s
-                        if verbose:
-                            print(
-                                f"  -> SP baseline (MinaCalc): "
-                                f"{_base_median:.4f} ms/s median"
-                            )
                 except Exception as _bexc:
                     if verbose:
                         print(

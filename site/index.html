@@ -999,6 +999,103 @@
       font-size: 13.5px;
       color: var(--muted);
     }
+
+    .stress-gallery {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 9px;
+    }
+    @media (max-width: 1120px) {
+      .stress-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .stress-card {
+      position: relative;
+      height: 82px;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 2px solid #cbd5e1;
+      background: #0f172a;
+      cursor: pointer;
+      padding: 0;
+      text-align: left;
+      transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+    }
+    .stress-card img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0.78;
+      transition: transform 0.24s ease, opacity 0.14s ease;
+    }
+    .stress-card:hover {
+      transform: translateY(-1px);
+      border-color: #60a5fa;
+    }
+    .stress-card:hover img {
+      transform: scale(1.04);
+      opacity: 0.94;
+    }
+    .stress-card.active {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.24);
+    }
+    .stress-card-overlay {
+      position: relative;
+      z-index: 1;
+      height: 100%;
+      padding: 6px 8px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: linear-gradient(180deg, rgba(15, 23, 42, 0.22) 0%, rgba(15, 23, 42, 0.88) 100%);
+      color: #f8fafc;
+    }
+    .stress-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px;
+    }
+    .stress-card-pill {
+      font-size: 10.5px;
+      font-weight: 650;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: rgba(15, 23, 42, 0.72);
+      color: #e2e8f0;
+      max-width: 65%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      backdrop-filter: blur(4px);
+    }
+    .stress-card-nps {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: rgba(37, 99, 235, 0.78);
+      color: #fff;
+      white-space: nowrap;
+    }
+    .stress-card-title {
+      font-size: 12.5px;
+      font-weight: 720;
+      line-height: 1.25;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+    }
+    .stress-card-sub {
+      font-size: 11px;
+      color: #cbd5e1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
   </style>
 </head>
 <body>
@@ -1032,6 +1129,10 @@
         <button class="tab-btn" data-tab="aj">
           <span class="t-zh" data-en="Anti-Jitter">抗抖动与排列</span>
           <span class="t-en">AJ</span>
+        </button>
+        <button class="tab-btn" data-tab="stress">
+          <span class="t-zh" data-en="Stress Test">极端测试</span>
+          <span class="t-en">STRESS</span>
         </button>
       </nav>
       <div class="lang-switch" role="group" aria-label="Language">
@@ -1070,6 +1171,7 @@
           <select id="aj-algo-select"></select>
           <select id="ct-algo-select"></select>
           <select id="sp-algo-select"></select>
+          <select id="stress-algo-select"></select>
         </div>
 
         <div class="side-panel" id="sidebar-leaderboard">
@@ -1307,6 +1409,59 @@
 
           <div class="side-stat" id="side-stat-ct" data-en="Selected: Loading...">当前选中：加载中...</div>
         </div>
+
+        <div class="side-panel" id="sidebar-stress" style="display:none">
+          <div class="side-sec">
+            <span class="side-sec-title" data-en="Extreme Probe Chart (16)">极端测试谱面（16 张）</span>
+            <div class="side-field">
+              <select id="stress-chart-select"></select>
+            </div>
+          </div>
+
+          <div class="side-sec">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <span class="side-sec-title" data-en="Rate Multiplier">谱面倍速</span>
+              <strong id="stress-rate-label" style="font-size:13.5px;color:#1d4ed8">1.00倍速</strong>
+            </div>
+            <input id="stress-rate-slider" type="range" min="0.75" max="1.50" step="0.05" value="1.00" style="width:100%;accent-color:#1d4ed8;cursor:pointer" />
+            <div style="display:flex;gap:4px;flex-wrap:wrap">
+              <button type="button" class="side-reset" data-stress-rate="0.75">0.75x</button>
+              <button type="button" class="side-reset" data-stress-rate="1.00">1.00x</button>
+              <button type="button" class="side-reset" data-stress-rate="1.25">1.25x</button>
+              <button type="button" class="side-reset" data-stress-rate="1.50">1.50x</button>
+            </div>
+          </div>
+
+          <div class="side-sec">
+            <span class="side-sec-title" data-en="Comparison & Scale">对比范围与纵轴刻度</span>
+            <div class="side-field">
+              <span class="ctrl-label" style="font-size:13.5px" data-en="Algorithm Pool">算法展示池</span>
+              <select id="stress-pool-filter">
+                <option value="family_best" data-en="Best per Family (14)">每个体系最优算法 (14)</option>
+                <option value="latest" data-en="Latest Versions">最新算法</option>
+                <option value="all" data-en="All Algorithms (43)">全部收录算法 (43)</option>
+              </select>
+            </div>
+            <div class="side-field">
+              <span class="ctrl-label" style="font-size:13.5px" data-en="Value Scale">对比数值口径</span>
+              <select id="stress-scale-mode">
+                <option value="nd" data-en="Calibrated Equivalent ND">校准等效 ND（跨算法可比）</option>
+                <option value="ratio" data-en="Rate Response Ratio D(r)/D(1.00x)">相对 1.00倍速 比值 D(r)/D(1.00)</option>
+                <option value="raw" data-en="Raw Output (Mixed Units)">算法原始输出（各自量纲）</option>
+              </select>
+            </div>
+            <div class="side-field">
+              <span class="ctrl-label" style="font-size:13.5px" data-en="Matrix View Mode">热力矩阵视图</span>
+              <select id="stress-matrix-mode">
+                <option value="rate" data-en="Equivalent ND @ Current Rate">当前倍速下的等效 ND 矩阵</option>
+                <option value="inv" data-en="0.75x → 1.50x Inversion Steps">0.75x → 1.50x 倒吸步数矩阵</option>
+              </select>
+            </div>
+            <button type="button" class="toggle-btn active" id="stress-clamp-btn" style="width:100%;margin-top:2px" data-en="Clamp Extreme Outliers (≤35 ND)">裁剪爆表极值（≤35 ND，防压缩正常项）</button>
+          </div>
+
+          <div class="side-stat" id="side-stat-stress" data-en="Loading...">加载中...</div>
+        </div>
       </aside>
 
       <div class="workspace-main">
@@ -1326,7 +1481,7 @@
             <article class="chart-card">
               <div class="card-head">
                 <div>
-                  <h2 class="card-title" data-en="CAB-VA Cross-Algorithm Leaderboard (Standard Full-Spectrum · 1,735 Charts)">CAB-VA 跨算法横评主表（Standard 全域段 1735 谱面）</h2>
+                  <h2 class="card-title" data-en="CAB-VA Cross-Algorithm Leaderboard (Standard Full-Spectrum · 1,686 Charts)">CAB-VA 跨算法横评主表（Standard 全域段 1686 谱面）</h2>
                   <p class="card-sub" data-en="Total = ACC backbone × 5D multiplicative penalties; click any column header to sort, or click any row to inspect that algorithm globally">总分 = ACC 主干 × 五维乘性折扣；点击任意列标题排序，点击任意行切换全局查看的算法对象</p>
                 </div>
                 <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
@@ -1721,18 +1876,73 @@
             </article>
           </div>
         </div>
+
+        <div id="panel-stress" style="display:none">
+          <div class="ain-stack">
+            <article class="chart-card" id="stress-gallery-card">
+              <div class="card-head" style="margin-bottom:8px">
+                <div>
+                  <h2 class="card-title" data-en="Extreme Beatmap Gallery (16 Charts · Click BG to Switch)">极端谱面封面图鉴（16 张 · 点击封面即可切换）</h2>
+                  <p class="card-sub" data-en="Quick visual index with Beatmap BG artwork, custom tags, and density badges">通过原谱 BG 封面、特征标签与密度信息快速认图并切换下方分析对象</p>
+                </div>
+                <button type="button" class="side-reset" id="stress-gallery-toggle" data-en="Collapse">收起图鉴</button>
+              </div>
+              <div class="stress-gallery" id="stress-gallery-grid"></div>
+            </article>
+
+            <article class="chart-card">
+              <div class="card-head">
+                <div>
+                  <h2 class="card-title" id="stress-bars-title" data-en="A. Cross-Algorithm Comparison on Extreme Charts">A. 全库算法极端谱面横向对比</h2>
+                  <p class="card-sub" data-en="Qualitative stress test across 16 unratable representative extreme charts; excluded from Total & ISACC">16 张无法常规标定的极端代表性谱面定性压力评测，不计入总榜得分</p>
+                </div>
+                <span class="badge-note" id="stress-bars-badge" data-en="Loading...">加载中...</span>
+              </div>
+              <div class="svg-wrap" id="stress-chart-bars"></div>
+              <div class="card-foot">
+                <span data-en="Click any bar to select algorithm & overlay its curve below · ⚡ = clamped overflow">点击任意横条切换选中算法并加入下方对比曲线 · ⚡ 表示读数超出显示上限的爆表异常值</span>
+                <span data-en="Adjust rate (0.75x–1.50x) on the left sidebar">可在左侧栏实时拖动倍速（0.75倍速 – 1.50倍速，步长 0.05）</span>
+              </div>
+            </article>
+
+            <article class="chart-card">
+              <div class="card-head">
+                <div>
+                  <h2 class="card-title" id="stress-curves-title" data-en="B. Multi-Algorithm Rate Response Curves (0.75x → 1.50x)">B. 多算法倍速响应曲线对比（0.75倍速 → 1.50倍速）</h2>
+                  <p class="card-sub" data-en="Inspect saturation plateaus, collapse cliffs, and rate scaling elasticity side by side across models">同图对比不同算法体系在极端谱面倍速缩放下的线性度、平台封顶、骤降崩溃或数值爆炸表现</p>
+                </div>
+                <span class="badge-note" id="stress-curves-badge">—</span>
+              </div>
+              <div class="ain-chips" id="stress-overlay-chips"></div>
+              <div class="svg-wrap" id="stress-chart-curves"></div>
+              <div class="detail-box" id="stress-detail-box" style="margin-top:8px"></div>
+            </article>
+
+            <article class="chart-card">
+              <div class="card-head">
+                <div>
+                  <h2 class="card-title" data-en="C. 16 Extreme Charts × Algorithms Stress Matrix">C. 16 张极端谱面 × 算法 压力指纹矩阵</h2>
+                  <p class="card-sub" data-en="Sorted by 1.0x NPS descending; spot refusal blind spots (×), zero collapses (0), overflow spikes (⚡), or inversion steps across all 16 charts">按 1.0x NPS 从高到低排列；一眼识别各算法在不同极端型上的拒测盲区（×）、归零塌缩（0）、爆表（⚡）与倒吸步数。点击任意格直达该图与算法</p>
+                </div>
+                <span class="badge-note" id="stress-matrix-badge">—</span>
+              </div>
+              <div class="svg-wrap" id="stress-chart-matrix"></div>
+            </article>
+          </div>
+        </div>
       </div><!-- /.workspace-main -->
     </div><!-- /.workspace -->
   </div>
 
   <div id="tooltip"></div>
   <script src="i18n.js?v=28"></script>
-  <script src="algo_picker.js?v=30"></script>
+  <script src="algo_picker.js?v=31"></script>
   <script src="home.js?v=29"></script>
   <script src="ain.js?v=29"></script>
   <script src="aj_asln.js?v=32"></script>
   <script src="ct.js?v=29"></script>
   <script src="sp.js?v=39"></script>
+  <script src="stress.js?v=6"></script>
   <script>
     const PAT_META = {
       jack:    { label: "Jack",    short: "JACK",    color: "#c84b31" },
@@ -2343,7 +2553,7 @@
       renderAll();
     }
 
-    fetch("data.json?v=20261215b")
+    fetch("data.json?v=20261218a")
       .then(res => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return res.json();

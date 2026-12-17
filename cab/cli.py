@@ -571,24 +571,17 @@ def main():
                 _base_median = evaluate_speed(timings).median_speed_ms_per_s
         else:
             try:
-                from cab.runner.suite import _speed_baseline_worker_kwargs
+                from cab.runner.suite import (
+                    SPEED_BASELINE_REPEATS,
+                    measure_speed_baseline_ms_per_s,
+                )
 
-                _base_kwargs = _speed_baseline_worker_kwargs()
-                with ctx.Pool(
-                    processes=1,
-                    initializer=init_worker,
-                    initargs=("cli", _base_kwargs),
-                ) as _base_pool:
-                    _base_pool.map(run_calc_path_timed, sp_paths[:1])  # warm-up
-                    _base_outputs = _base_pool.map(run_calc_path_timed, sp_paths)
-                _base_timings = []
-                for _s, (_bd, _bdt, _berr) in zip(probe, _base_outputs):
-                    if _bd is None:
-                        continue
-                    _base_timings.append((_bdt, _s.load_beatmap().duration_seconds))
-                if _base_timings:
-                    _base_median = evaluate_speed(_base_timings).median_speed_ms_per_s
-                    print(f"SP baseline (MinaCalc): {_base_median:.4f} ms/s median")
+                _base_median = measure_speed_baseline_ms_per_s(ctx, probe)
+                if _base_median is not None:
+                    print(
+                        f"SP baseline (MinaCalc, {SPEED_BASELINE_REPEATS}x median): "
+                        f"{_base_median:.4f} ms/s median"
+                    )
             except Exception as _bexc:
                 print(f"[warn] SP baseline unavailable ({_bexc})")
 

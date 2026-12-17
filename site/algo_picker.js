@@ -101,6 +101,7 @@
     ct:   { eyebrow: "CONTINUITY" },
     sp:   { eyebrow: "COMPUTATION SPEED" },
     aj:   { eyebrow: "ANTI-JITTER" },
+    stress: { eyebrow: "EXTREME STRESS" },
   };
 
   function toSlug(id) {
@@ -312,7 +313,7 @@
       landSel.value = fullId;
       landSel.dispatchEvent(new Event("change"));
     }
-    for (const selId of ["ain-algo-select", "asln-algo-select", "aj-algo-select", "ct-algo-select", "sp-algo-select"]) {
+    for (const selId of ["ain-algo-select", "asln-algo-select", "aj-algo-select", "ct-algo-select", "sp-algo-select", "stress-algo-select"]) {
       const el = document.getElementById(selId);
       if (el && [...el.options].some(o => o.value === slug) && el.value !== slug) {
         el.value = slug;
@@ -397,6 +398,8 @@
     registerLandscapeData,
     registerExtra,
     selectAlgo,
+    toSlug,
+    getFamilyOf,
     getSlug: () => PICKER_STATE.selectedSlug,
     getFamilyBestSlugs,
   };

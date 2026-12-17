@@ -749,7 +749,7 @@
     });
   }
 
-  const ALL_TABS = ["leaderboard", "acc", "ain", "asln", "ct", "sp", "aj"];
+  const ALL_TABS = ["leaderboard", "acc", "ain", "asln", "ct", "sp", "aj", "stress"];
 
   async function activateTab(tabName) {
     if (tabName === "landscape") tabName = "acc";
@@ -771,7 +771,7 @@
     if (tabName === "ain" && !AIN_STATE.loaded && !AIN_STATE.loading) {
       AIN_STATE.loading = true;
       try {
-        const res = await fetch("ain_data.json?v=20261215b");
+        const res = await fetch("ain_data.json?v=20261218a");
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const d = await res.json();
         initAinUI(d);

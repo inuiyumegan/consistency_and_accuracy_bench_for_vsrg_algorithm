@@ -163,7 +163,7 @@
 
     const statBox = document.getElementById("side-stat-leaderboard");
     if (statBox) {
-      const rcN = HOME_STATE.data.meta?.total_rc ?? 1444;
+      const rcN = HOME_STATE.data.meta?.total_rc ?? 1409;
       statBox.innerHTML = _t(
         `<div>排行榜命中：<strong>${rows.length}</strong> / ${HOME_STATE.data.algorithms.length} 算法</div>` +
         `<div>RC 地形图样本：<strong>${rcN}</strong> 张</div>`,
@@ -348,7 +348,7 @@
           : `<span class="lb-dash">—</span>`;
         const covNote = a.ln_refusing
           ? `<span class="lb-warn-pill">${_t("† 拒绝 LN 谱面（按覆盖率折算）", "† Refuses LN charts (coverage-scaled)")}</span>`
-          : (a.scp ? `<span class="lb-scp-pill">${esc(_scp(a.scp))}</span>` : _t("全量 1735 张谱面", "All 1,735 charts"));
+          : (a.scp ? `<span class="lb-scp-pill">${esc(_scp(a.scp))}</span>` : _t("全量 1686 张谱面", "All 1,686 charts"));
         parts.push(`<tr class="lb-row ${isSel ? "active" : ""}" data-algo="${esc(a.id)}">
           <td class="col-rank"><span class="lb-rk ${rk <= 3 ? "top3" : ""}">${String(rk).padStart(2, "0")}</span></td>
           <td class="col-name"><div class="lb-name-main">${ico}${esc(baseName)}</div></td>

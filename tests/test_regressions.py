@@ -719,3 +719,55 @@ def test_is_speed_probe_excludes_theta_and_keeps_33_curated_packs():
     assert not _is_speed_probe(_s("Various Artists - Dan ~ REFORM ~ FINAL ([GB]Thaumiel) [~ FINAL - ZETA ~ ( Marathon )]"))
     assert not _is_speed_probe(_s("Various Artists - hsod - Dan ~ REFORM ~ EXTRA ~ THETA (ZAIR9k) [Marathon]"))
     assert not _is_speed_probe(_s("Various Artists - Dan ~ REFORM ~ 1st Pack (Thaumiel) [~ 1st ~ (Marathon)]", pat="jack"))
+
+
+def test_measure_speed_baseline_runs_10_passes_and_takes_per_probe_median(monkeypatch):
+    """Baseline helper warms up 3 probes, runs 10 passes, and takes per-probe median."""
+    from pathlib import Path
+    from types import SimpleNamespace
+    from cab.parser.bench_loader import BenchmarkSample
+    from cab.runner import suite as suite_mod
+
+    samples = []
+    for idx in range(4):
+        s = BenchmarkSample(
+            bid=idx,
+            file_path=Path(f"probe_{idx}.osu"),
+            name=f"p{idx}",
+            pattern="course",
+            sub_pattern="rc course",
+            expected=10.0,
+        )
+        s._beatmap = SimpleNamespace(duration_seconds=100.0)
+        samples.append(s)
+
+    calls = []
+
+    class _DummyPool:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def map(self, fn, items):
+            calls.append(list(items))
+            pass_idx = len(calls) - 1  # call 0 is warmup; calls 1..10 are passes
+            # Inject an outlier spike on pass 1 so average != median
+            dt = 50.0 if pass_idx == 1 else 2.0
+            return [(10.0, dt, None) for _ in items]
+
+    dummy_ctx = SimpleNamespace(Pool=_DummyPool)
+    monkeypatch.setattr(suite_mod, "_speed_baseline_worker_kwargs", lambda: {})
+
+    assert suite_mod.SPEED_BASELINE_REPEATS == 10
+    med_ms_per_s = suite_mod.measure_speed_baseline_ms_per_s(dummy_ctx, samples)
+    # 1 warmup call of [:3] + 10 full passes of 4 probes
+    assert len(calls) == 11
+    assert len(calls[0]) == 3
+    assert all(len(c) == 4 for c in calls[1:])
+    # Per-probe median dt = 2.0ms over 100.0s => 0.02 ms/s (outlier 50.0ms ignored)
+    assert med_ms_per_s == pytest.approx(0.02, abs=1e-6)

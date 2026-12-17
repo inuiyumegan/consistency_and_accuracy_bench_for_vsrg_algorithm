@@ -694,7 +694,7 @@
     if (SP_STATE.loaded || SP_STATE.loading) return;
     SP_STATE.loading = true;
     try {
-      const res = await fetch("sp_data.json?v=20261215e");
+      const res = await fetch("sp_data.json?v=20261218a");
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const d = await res.json();
       initSpUI(d);

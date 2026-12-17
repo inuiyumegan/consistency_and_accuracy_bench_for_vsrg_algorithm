@@ -5,7 +5,7 @@
 **English Version**: [README_EN.md](./README_EN.md)
 
 > **在线交互式排行榜与诊断可视化站**：**[https://inuiyumegan.github.io/consistency_and_accuracy_bench_for_vsrg_algorithm/](https://inuiyumegan.github.io/consistency_and_accuracy_bench_for_vsrg_algorithm/)**
-> 跨算法排行总榜（`排行总榜 LEADERBOARD`，覆盖全部 **43 个**参评算法/版本）、原始指标与擅长领域画像、全量 **1444 张** RC 谱面物理结构地形校准图（`ACC`）、倍速倒吸相图（`AIN`）、短面与长条断崖分析（`ASLN`）、局部连续性脉冲突变图（`CT`）、段位算力评测（`SP`）以及微抖动与排列门控图谱（`AJ`）均已迁移至 GitHub Pages 主页集中展示，README 本页仅保留基准方法论与本地运行指南。
+> 跨算法排行总榜（`排行总榜 LEADERBOARD`，覆盖全部 **43 个**参评算法/版本）、原始指标与擅长领域画像、全量 **1409 张** RC 谱面物理结构地形校准图（`ACC`）、倍速倒吸相图（`AIN`）、短面与长条断崖分析（`ASLN`）、局部连续性脉冲突变图（`CT`）、段位算力评测（`SP`）以及微抖动与排列门控图谱（`AJ`）均已迁移至 GitHub Pages 主页集中展示，README 本页仅保留基准方法论与本地运行指南。
 
 ---
 
