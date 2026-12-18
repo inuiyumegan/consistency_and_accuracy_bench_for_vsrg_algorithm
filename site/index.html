@@ -1882,8 +1882,7 @@
             <article class="chart-card" id="stress-gallery-card">
               <div class="card-head" style="margin-bottom:8px">
                 <div>
-                  <h2 class="card-title" data-en="Extreme Beatmap Gallery (16 Charts · Click BG to Switch)">极端谱面封面图鉴（16 张 · 点击封面即可切换）</h2>
-                  <p class="card-sub" data-en="Quick visual index with Beatmap BG artwork, custom tags, and density badges">通过原谱 BG 封面、特征标签与密度信息快速认图并切换下方分析对象</p>
+                  <h2 class="card-title" data-en="Extreme Charts (16)">极端谱面（16 张）</h2>
                 </div>
                 <button type="button" class="side-reset" id="stress-gallery-toggle" data-en="Collapse">收起图鉴</button>
               </div>
@@ -1893,23 +1892,20 @@
             <article class="chart-card">
               <div class="card-head">
                 <div>
-                  <h2 class="card-title" id="stress-bars-title" data-en="A. Cross-Algorithm Comparison on Extreme Charts">A. 全库算法极端谱面横向对比</h2>
-                  <p class="card-sub" data-en="Qualitative stress test across 16 unratable representative extreme charts; excluded from Total & ISACC">16 张无法常规标定的极端代表性谱面定性压力评测，不计入总榜得分</p>
+                  <h2 class="card-title" id="stress-bars-title" data-en="A. Cross-Algorithm Comparison">A. 全库算法横向对比</h2>
                 </div>
                 <span class="badge-note" id="stress-bars-badge" data-en="Loading...">加载中...</span>
               </div>
               <div class="svg-wrap" id="stress-chart-bars"></div>
               <div class="card-foot">
-                <span data-en="Click any bar to select algorithm & overlay its curve below · ⚡ = clamped overflow">点击任意横条切换选中算法并加入下方对比曲线 · ⚡ 表示读数超出显示上限的爆表异常值</span>
-                <span data-en="Adjust rate (0.75x–1.50x) on the left sidebar">可在左侧栏实时拖动倍速（0.75倍速 – 1.50倍速，步长 0.05）</span>
+                <span data-en="Click any bar to select · ⚡ = overflow">点击横条选中 · ⚡ 表示爆表</span>
               </div>
             </article>
 
             <article class="chart-card">
               <div class="card-head">
                 <div>
-                  <h2 class="card-title" id="stress-curves-title" data-en="B. Multi-Algorithm Rate Response Curves (0.75x → 1.50x)">B. 多算法倍速响应曲线对比（0.75倍速 → 1.50倍速）</h2>
-                  <p class="card-sub" data-en="Inspect saturation plateaus, collapse cliffs, and rate scaling elasticity side by side across models">同图对比不同算法体系在极端谱面倍速缩放下的线性度、平台封顶、骤降崩溃或数值爆炸表现</p>
+                  <h2 class="card-title" id="stress-curves-title" data-en="B. Rate Response Curves">B. 倍速响应曲线</h2>
                 </div>
                 <span class="badge-note" id="stress-curves-badge">—</span>
               </div>
@@ -1921,8 +1917,7 @@
             <article class="chart-card">
               <div class="card-head">
                 <div>
-                  <h2 class="card-title" data-en="C. 16 Extreme Charts × Algorithms Stress Matrix">C. 16 张极端谱面 × 算法 压力指纹矩阵</h2>
-                  <p class="card-sub" data-en="Sorted by 1.0x NPS descending; spot refusal blind spots (×), zero collapses (0), overflow spikes (⚡), or inversion steps across all 16 charts">按 1.0x NPS 从高到低排列；一眼识别各算法在不同极端型上的拒测盲区（×）、归零塌缩（0）、爆表（⚡）与倒吸步数。点击任意格直达该图与算法</p>
+                  <h2 class="card-title" data-en="C. Extreme Charts × Algorithms Matrix">C. 谱面 × 算法矩阵</h2>
                 </div>
                 <span class="badge-note" id="stress-matrix-badge">—</span>
               </div>
@@ -1942,7 +1937,7 @@
   <script src="aj_asln.js?v=32"></script>
   <script src="ct.js?v=29"></script>
   <script src="sp.js?v=39"></script>
-  <script src="stress.js?v=6"></script>
+  <script src="stress.js?v=7"></script>
   <script>
     const PAT_META = {
       jack:    { label: "Jack",    short: "JACK",    color: "#c84b31" },

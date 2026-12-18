@@ -290,8 +290,8 @@
 
     if (title) {
       title.textContent = _t(
-        `A. 全库算法在「${chart.name}」@ ${_rate(r, 2)} 下的横向对比`,
-        `A. Cross-Algorithm Comparison on "${chart.name}" @ ${_rate(r, 2)}`
+        `A. 横向对比 — ${chart.name} @ ${_rate(r, 2)}`,
+        `A. Cross-Algorithm Comparison — ${chart.name} @ ${_rate(r, 2)}`
       );
     }
 
@@ -439,8 +439,8 @@
 
     if (title) {
       title.textContent = _t(
-        `B. 多算法倍速响应曲线对比 — ${chart.name}（0.75x → 1.50x）`,
-        `B. Multi-Algorithm Rate Response Curves — ${chart.name} (0.75x → 1.50x)`
+        `B. 倍速响应曲线 — ${chart.name}`,
+        `B. Rate Response Curves — ${chart.name}`
       );
     }
 
