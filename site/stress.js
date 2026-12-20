@@ -23,7 +23,7 @@
     "spmrating", "spmrating_compact",
     "treestar_v4", "xdc1", "arily",
     "mixed", "roxy", "azusa", "companella",
-    "interlude", "koishi", "dan-overlay",
+    "interlude", "koishi", "dan-overlay_4.0",
     "sunny-rs", "osu-official", "osu-hold-fix",
     "enissay_experimental", "minacalc_0.75", "quaver", "lunacy",
   ]);
@@ -908,7 +908,7 @@
     }
     STRESS_STATE.loading = true;
     try {
-      const res = await fetch("stress_data.json?v=20261217c");
+      const res = await fetch("stress_data.json?v=20261220b");
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const d = await res.json();
       initStressUI(d);

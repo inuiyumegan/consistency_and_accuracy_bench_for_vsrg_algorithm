@@ -5,7 +5,7 @@
 **中文版**: [README.md](./README.md)
 
 > **Interactive Leaderboard & 6D Diagnostics Site**: **[https://inuiyumegan.github.io/consistency_and_accuracy_bench_for_vsrg_algorithm/](https://inuiyumegan.github.io/consistency_and_accuracy_bench_for_vsrg_algorithm/)**
-> The cross-algorithm leaderboard (`LEADERBOARD`, covering all **43** evaluated algorithms/versions), raw metrics & domain-fitness profiles, all **1409** RC charts physical-structure calibration landscape (`ACC`), rate-inversion phase maps (`AIN`), short-LN & hold-cliff analysis (`ASLN`), local continuity impulse maps (`CT`), dan-course compute benchmarks (`SP`), and micro-jitter / arrangement gate diagnostics (`AJ`) are hosted on the GitHub Pages site. This README focuses on benchmark methodology and local usage.
+> The cross-algorithm leaderboard (`LEADERBOARD`, covering all **44** evaluated algorithms/versions), raw metrics & domain-fitness profiles, all **1409** RC charts physical-structure calibration landscape (`ACC`), rate-inversion phase maps (`AIN`), short-LN & hold-cliff analysis (`ASLN`), local continuity impulse maps (`CT`), dan-course compute benchmarks (`SP`), and micro-jitter / arrangement gate diagnostics (`AJ`) are hosted on the GitHub Pages site. This README focuses on benchmark methodology and local usage.
 
 ---
 
@@ -36,7 +36,7 @@ So here it is — Consistency and Accuracy Bench for VSRG Algorithm, CAB-VA for 
 
 All latest cross-algorithm results and diagnostic charts are maintained on the **[CAB-VA Interactive Site](https://inuiyumegan.github.io/consistency_and_accuracy_bench_for_vsrg_algorithm/)** (deployed from [`site/`](./site/)):
 
-- **Leaderboard (`LEADERBOARD`)**: all **43** evaluated algorithms/versions (grouped by family & release) with `CAB Score`, `ACC`, `ISACC`, `SCP` declared scope, `AIN`, `ASLN`, `CT`, `SP`, `AJ`, raw pre-normalization metrics, per-pattern domain-fitness profiles, and source repository/commit tracking.
+- **Leaderboard (`LEADERBOARD`)**: all **44** evaluated algorithms/versions (grouped by family & release) with `CAB Score`, `ACC`, `ISACC`, `SCP` declared scope, `AIN`, `ASLN`, `CT`, `SP`, `AJ`, raw pre-normalization metrics, per-pattern domain-fitness profiles, and source repository/commit tracking.
 - **6D Diagnostic Maps (`ACC / AIN / ASLN / CT / SP / AJ`)**: switch across families and versions to inspect per-chart prediction residuals, rate-inversion phase diagrams, short-LN equivalent rate offsets, local impulse cliffs, and dan-course compute speed multipliers.
 
 ## Quick Start

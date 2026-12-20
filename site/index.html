@@ -1152,7 +1152,7 @@
             <div>
               <div class="tree-eyebrow">ALGORITHMS</div>
               <div class="tree-title" data-en="All Algorithms">全部算法</div>
-              <div class="tree-sub" id="tree-sub-count">43 个模型</div>
+              <div class="tree-sub" id="tree-sub-count">44 个模型</div>
             </div>
             <button class="bulk-link" id="algo-bulk-toggle" data-en="Collapse all">全部收起</button>
           </div>
@@ -1439,7 +1439,7 @@
               <select id="stress-pool-filter">
                 <option value="family_best" data-en="Best per Family (14)">每个体系最优算法 (14)</option>
                 <option value="latest" data-en="Latest Versions">最新算法</option>
-                <option value="all" data-en="All Algorithms (43)">全部收录算法 (43)</option>
+                <option value="all" data-en="All Algorithms (44)">全部收录算法 (44)</option>
               </select>
             </div>
             <div class="side-field">
@@ -1931,13 +1931,13 @@
 
   <div id="tooltip"></div>
   <script src="i18n.js?v=28"></script>
-  <script src="algo_picker.js?v=31"></script>
-  <script src="home.js?v=29"></script>
-  <script src="ain.js?v=29"></script>
-  <script src="aj_asln.js?v=32"></script>
-  <script src="ct.js?v=29"></script>
-  <script src="sp.js?v=39"></script>
-  <script src="stress.js?v=7"></script>
+  <script src="algo_picker.js?v=32"></script>
+  <script src="home.js?v=31"></script>
+  <script src="ain.js?v=30"></script>
+  <script src="aj_asln.js?v=33"></script>
+  <script src="ct.js?v=30"></script>
+  <script src="sp.js?v=40"></script>
+  <script src="stress.js?v=10"></script>
   <script>
     const PAT_META = {
       jack:    { label: "Jack",    short: "JACK",    color: "#c84b31" },
@@ -2548,7 +2548,7 @@
       renderAll();
     }
 
-    fetch("data.json?v=20261218a")
+    fetch("data.json?v=20261220b")
       .then(res => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return res.json();

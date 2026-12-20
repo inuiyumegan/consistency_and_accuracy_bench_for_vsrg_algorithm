@@ -24,22 +24,26 @@ def _classify_host_env(env: Dict[str, Any]) -> Dict[str, Any]:
     os_str = str(env.get("os") or "").strip()
 
     if "Xeon" in cpu_model and "2.20GHz" in cpu_model:
-        short_cpu = "Xeon 2.20GHz"
+        short_cpu = "Intel Xeon 2.20GHz"
     elif "EPYC 7B12" in cpu_model:
-        short_cpu = "EPYC 7B12"
+        short_cpu = "AMD EPYC 7B12"
+    elif "EPYC 9B14" in cpu_model:
+        short_cpu = "AMD EPYC 9B14"
     elif "i7-14650HX" in cpu_model:
-        short_cpu = "i7-14650HX"
+        short_cpu = "Intel i7-14650HX"
     else:
         short_cpu = (
-            cpu_model.replace("Intel(R) Core(TM) ", "")
-            .replace("Intel(R) Xeon(R) ", "")
+            cpu_model.replace("(R)", "")
+            .replace("(TM)", "")
+            .replace("Intel Core ", "Intel ")
             .replace("CPU @ ", "")
             .strip()
-        ) or "Unknown"
+        )
+        short_cpu = " ".join(short_cpu.split()) or "Unknown"
 
     if "i7-14650HX" in cpu_model or "arch" in os_str.lower():
         host_kind = "local"
-    elif "6.6." in os_str or "Xeon" in cpu_model or "EPYC 7B12" in cpu_model:
+    elif "6.6." in os_str or "Xeon" in cpu_model or "EPYC" in cpu_model:
         host_kind = "colab"
     else:
         host_kind = "local"
@@ -132,7 +136,8 @@ def main() -> None:
             ev_cnt = 18
         elif ev_cnt > len(probes):
             ev_cnt = len(probes)
-        host_info = _classify_host_env(doc.get("environment") or {})
+        sp_env = (d6.get("speed_source") or {}).get("environment") or doc.get("environment") or {}
+        host_info = _classify_host_env(sp_env)
         algos.append(
             {
                 "id": folder,

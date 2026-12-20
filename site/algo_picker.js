@@ -56,7 +56,7 @@
     {
       id: "dan-overlay",
       name: "Dan-Overlay",
-      algos: ["dan-overlay", "dan-overlay_3.2", "dan-overlay_2.3.5"],
+      algos: ["dan-overlay_4.0", "dan-overlay", "dan-overlay_3.2", "dan-overlay_2.3.5"],
     },
     {
       id: "treestar",

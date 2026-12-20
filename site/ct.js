@@ -748,7 +748,7 @@
     if (CT_STATE.loaded || CT_STATE.loading) return;
     CT_STATE.loading = true;
     try {
-      const [rCt, rAin] = await Promise.all([fetch("ct_data.json?v=20261218a"), fetch("ain_data.json?v=20261218a")]);
+      const [rCt, rAin] = await Promise.all([fetch("ct_data.json?v=20261220b"), fetch("ain_data.json?v=20261220b")]);
       if (!rCt.ok) throw new Error(`ct_data HTTP ${rCt.status}`);
       if (!rAin.ok) throw new Error(`ain_data HTTP ${rAin.status}`);
       const [ctData, ainData] = await Promise.all([rCt.json(), rAin.json()]);
