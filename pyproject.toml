@@ -4,6 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "cab-va"
+# TODO: bump package version to "1.0.0" when ready to cut a matching PyPI/CLI release.
 version = "0.1.0"
 description = "Consistency and Accuracy Bench for VSRG Algorithm"
 readme = "README.md"
