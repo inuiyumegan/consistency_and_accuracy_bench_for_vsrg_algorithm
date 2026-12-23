@@ -269,32 +269,53 @@ def measure_speed_baseline_ms_per_s(
     return evaluate_speed(_base_timings).median_speed_ms_per_s
 
 
-def _speed_baseline_worker_kwargs() -> Dict[str, Any]:
-    """Build the worker init kwargs for the Speed baseline, via the registry.
+def _builtin_sp_baseline_script() -> Optional[Path]:
+    """Return the bundled standalone MinaCalc 0.72.3 runner path if available."""
+    base_dir = Path(__file__).resolve().parent.parent / "sp_baseline"
+    cli_path = base_dir / "minacalc_0723_cli.mjs"
+    wasm_path = base_dir / "minaclac-72.3.wasm"
+    if cli_path.is_file() and wasm_path.is_file():
+        return cli_path
+    return None
 
-    The baseline is measured on the same probe as the algorithm under test, so
-    it has to be launchable exactly like any other entry. Going through the
-    registry keeps this file free of hard-coded paths into someone's adapter
-    directory.
+
+def _speed_baseline_worker_kwargs() -> Dict[str, Any]:
+    """Build the worker init kwargs for the Speed baseline.
+
+    Uses a registry override for ``SPEED_BASELINE_ALGORITHM`` if configured;
+    otherwise falls back to the bundled standalone MinaCalc 0.72.3 WASM runner
+    under ``cab/sp_baseline/`` so cross-machine SP scoring works out of the box.
     """
     from cab import algorithms as algorithm_registry
 
     entry = algorithm_registry.resolve(SPEED_BASELINE_ALGORITHM)
-    if entry is None:
+    if entry is not None:
+        if entry.kind != "cli":
+            raise RuntimeError(
+                f"Speed baseline must be a cli entry, got kind={entry.kind!r}"
+            )
+        return {
+            "name": f"{entry.name} (SP baseline)",
+            "cmd_template": entry.substitute(entry.cmd),
+            "scale_type": "non-nd",
+            "timeout_seconds": 300.0,
+            "server_cmd": entry.substitute(entry.server_cmd),
+            "overhead_probe_cmd": None,
+        }
+
+    builtin_cli = _builtin_sp_baseline_script()
+    if builtin_cli is None:
         raise RuntimeError(
             f"Speed baseline {SPEED_BASELINE_ALGORITHM!r} is not in the algorithm "
-            "registry; add it to ~/.config/cab/algorithms.yaml (or $CAB_ALGORITHMS)."
+            "registry and the bundled standalone runner under cab/sp_baseline/ is missing."
         )
-    if entry.kind != "cli":
-        raise RuntimeError(
-            f"Speed baseline must be a cli entry, got kind={entry.kind!r}"
-        )
+    cli_q = f'"{builtin_cli}"'
     return {
-        "name": f"{entry.name} (SP baseline)",
-        "cmd_template": entry.substitute(entry.cmd),
+        "name": "MinaCalc-0.72.3 (SP baseline)",
+        "cmd_template": f"node {cli_q} {{input}}",
         "scale_type": "non-nd",
         "timeout_seconds": 300.0,
-        "server_cmd": entry.substitute(entry.server_cmd),
+        "server_cmd": f"node {cli_q} --server",
         "overhead_probe_cmd": None,
     }
 
