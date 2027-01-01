@@ -3,7 +3,7 @@ osu file format v14
 [General]
 AudioFilename: T4.mp3
 AudioLeadIn: 0
-PreviewTime: 48385
+PreviewTime: 48356
 Countdown: 0
 SampleSet: None
 StackLeniency: 0.7

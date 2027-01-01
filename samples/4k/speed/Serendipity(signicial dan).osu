@@ -5,7 +5,7 @@ AudioFilename: S7.mp3
 AudioLeadIn: 0
 PreviewTime: 52041
 Countdown: 0
-SampleSet: Normal
+SampleSet: None
 StackLeniency: 0.7
 Mode: 3
 LetterboxInBreaks: 0
@@ -33,7 +33,7 @@ BeatmapSetID:2455713
 [Difficulty]
 HPDrainRate:8.5
 CircleSize:4
-OverallDifficulty:8
+OverallDifficulty:8.5
 ApproachRate:5
 SliderMultiplier:1.4
 SliderTickRate:1

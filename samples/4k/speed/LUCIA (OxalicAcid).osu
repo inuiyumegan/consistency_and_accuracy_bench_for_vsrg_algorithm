@@ -33,7 +33,7 @@ BeatmapSetID:-1
 [Difficulty]
 HPDrainRate:5
 CircleSize:4
-OverallDifficulty:9
+OverallDifficulty:8
 ApproachRate:9.7
 SliderMultiplier:1.4
 SliderTickRate:1

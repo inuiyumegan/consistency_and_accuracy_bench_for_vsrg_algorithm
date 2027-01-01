@@ -1,146 +1,175 @@
-﻿path,name,pattern,subPattern,expectedinsignicial
-speed/Shelter.osu,Shelter,speed,Unsigned,1.55
-jack/Miracle Chance.osu,Miracle Chance,jack,Unsigned,1.7
-stamina/Tommorow Perfume.osu,Tommorow Perfume,stamina,Unsigned,2.05
-tech/Want U 2.osu,Want U 2,tech,Unsigned,2.05
-speed/Snow Storm.osu,Snow Storm,speed,Unsigned,2.95
-tech/Vermillion.osu,Vermillion,tech,Unsigned,3
-stamina/Eternal Drain.osu,Eternal Drain,stamina,Unsigned,3.05
-jack/Flashes.osu,Flashes,jack,Unsigned,3.05
+path,name,pattern,subPattern,expectedinsignicial
+jack/Miracle Chance.osu,Miracle Chance,jack,unsigned,1.6
+speed/Shelter.osu,Shelter,speed,high stream,1.6
+stamina/Tommorow Perfume.osu,Tommorow Perfume,stamina,unsigned,2.1
+tech/Want U 2.osu,Want U 2,tech,unsigned,2.1
+tech/IONIZATION(signicial dan).osu,IONIZATION(signicial dan),tech,stream tech,2.4
+jack/Sayonara Hatsukoi(signicial dan).osu,Sayonara Hatsukoi(signicial dan),jack,low chordjack,2.5
+stamina/Sky is the Limit(signicial dan).osu,Sky is the Limit(signicial dan),stamina,light handstream,2.5
+speed/AXION(signicial dan).osu,AXION(signicial dan),speed,high stream,2.6
+course/Dan - Signicial's Courses[[4K] Stage III - Termination [3rd Dan] (Marathon)].osu,Dan - Signicial's Courses[[4K] Stage III - Termination [3rd Dan] (Marathon)],course,rc course,3
+speed/Snow Storm.osu,Snow Storm,speed,high stream,3
+stamina/Eternal Drain.osu,Eternal Drain,stamina,unsigned,3
+tech/Vermillion.osu,Vermillion,tech,unsigned,3
+jack/Flashes.osu,Flashes,jack,unsigned,3.1
+jack/Dimension Trippere!!!!.osu,Dimension Trippere!!!!,jack,low chordjack,3.4
 jack/Reincarnation(signicial dan).osu,Reincarnation(signicial dan),jack,low chordjack,3.4
-jack/Dimension Trippere!!!!.osu,Dimension Trippere!!!!,jack,Unsigned,3.45
 speed/Entelechia.osu,Entelechia,speed,mid stream,3.5
+speed/Phi(signicial dan).osu,Phi(signicial dan),speed,low stream,3.5
 stamina/True Blue.osu,True Blue,stamina,light jumpstream,3.5
 stamina/Kouyou(signicial dan).osu,Kouyou(signicial dan),stamina,light jumpstream,3.6
-speed/Phi(signicial dan).osu,Phi(signicial dan),speed,low stream,3.6
-tech/Kirlian Shores.osu,Kirlian Shores,tech,Unsigned,3.7
-tech/Ambitious(signicial dan).osu,Ambitious(signicial dan),tech,stream tech,3.8
-jack/Backyun! - BAD GIRL -(signicial dan).osu,Backyun! - BAD GIRL -(signicial dan),jack,low chordjack,4.5
-tech/for Q(signicial dan).osu,for Q(signicial dan),tech,stream tech,4.5
-speed/498 Tokio(signicial dan).osu,498 Tokio(signicial dan),speed,low stream,4.6
-tech/Ephemera.osu,Ephemera,tech,Unsigned,4.7
-stamina/Angel Of Darkness.osu,Angel Of Darkness,stamina,light jumpstream,4.9
-tech/Shannon's Theorem.osu,Shannon's Theorem,tech,stream tech,4.95
-speed/BREAK IT(signicial dan).osu,BREAK IT(signicial dan),speed,mid stream,5.3
-jack/Energy Flower 3007.osu,Energy Flower 3007,jack,Unsigned,5.35
-tech/kibou no tsuki(signicial dan).osu,kibou no tsuki(signicial dan),tech,jack tech,5.4
-stamina/Ouka Sange(signicial dan).osu,Ouka Sange(signicial dan),stamina,light handstream,5.6
-jack/air's gravity(signicial dan).osu,air's gravity(signicial dan),jack,low chordjack,5.7
-speed/TDPDG.osu,TDPDG,speed,low stream,6.1
-tech/Brainfog.osu,Brainfog,tech,Unsigned,6.15
-stamina/Elektric U-Phoria.osu,Elektric U-Phoria,stamina,dense jumpstream,6.15
-jack/Another Medium(signicial dan).osu,Another Medium(signicial dan),jack,low chordjack,6.45
-tech/BIRTH(signicial dan).osu,BIRTH(signicial dan),tech,stream tech,6.7
-speed/The Wanderlast(signicial dan).osu,The Wanderlast(signicial dan),speed,low stream,6.8
-stamina/Blue Moon(signicial dan).osu,Blue Moon(signicial dan),stamina,dense handstream,6.85
-jack/Sweet Cherry X.osu,Sweet Cherry X,jack,Unsigned,6.85
-tech/The Bird's Midair Heatstroke.osu,The Bird's Midair Heatstroke,tech,stream tech,7.1
-speed/Luv Lab 22ate!.osu,Luv Lab 22ate!,speed,mid stream,7.2
-speed/Serendipity(signicial dan).osu,Serendipity(signicial dan),speed,low stream,7.2
-tech/girls.exe(signicial dan).osu,girls.exe(signicial dan),tech,stream tech,7.5
-stamina/M-A[Expert Lv.15].osu,M-A[Expert Lv.15],stamina,dense jumpstream,7.5
-stamina/Synthesis.(signicial dan).osu,Synthesis.(signicial dan),stamina,light handstream,7.5
-jack/Last Chance.osu,Last Chance,jack,low chordjack,7.7
-jack/Saltwater Chicken & Duck Roasted Chicken & Duck(signicial dan).osu,Saltwater Chicken & Duck Roasted Chicken & Duck(signicial dan),jack,low chordjack,7.7
-speed/Five Five Five Guys.osu,Five Five Five Guys,speed,low stream,7.85
-tech/WAVE.osu,WAVE,tech,mix tech,8.15
-speed/Eureka(signicial dan).osu,Eureka(signicial dan),speed,low stream,8.35
-jack/EVERGREEN(signicial dan).osu,EVERGREEN(signicial dan),jack,mid chordjack,8.45
-stamina/Hymn.osu,Hymn,stamina,light jumpstream,8.6
-tech/Hestia(signicial dan).osu,Hestia(signicial dan),tech,stream tech,8.8
-jack/To The Limit(8).osu,To The Limit(8),jack,high chordjack,8.95
-tech/RATO.osu,RATO,tech,stream tech,9
-speed/Trickstarz.osu,Trickstarz,speed,staircase,9.05
-jack/Alea jacta est(signicial dan).osu,Alea jacta est(signicial dan),jack,low chordjack,9.2
-speed/Disconnected Trance(9).osu,Disconnected Trance(9),speed,low stream,9.3
-stamina/Anguish(8).osu,Anguish(8),stamina,dense jumpstream,9.35
-stamina/CERCA-ESOTERICA(signicial dan).osu,CERCA-ESOTERICA(signicial dan),stamina,dense handstream,9.4
-jack/Can't Take my Eyes.osu,Can't Take my Eyes,jack,low chordjack,9.65
-speed/Angel Halo(signicial dan).osu,Angel Halo(signicial dan),speed,high stream,9.85
-jack/What is love(signicial dan).osu,What is love(signicial dan),jack,high chordjack,10.1
-tech/Cicadidae.osu,Cicadidae,tech,stream tech,10.15
-stamina/Firmament Castle Velier(9) x1.05.osu,Firmament Castle Velier(9) x1.05,stamina,dense jumpstream,10.4
-speed/cold planet(signicial dan).osu,cold planet(signicial dan),speed,high stream,10.6
-speed/Oh Curry! x0.9.osu,Oh Curry! x0.9,speed,staircase,10.6
-tech/T'Suramic(signicial dan).osu,T'Suramic(signicial dan),tech,stream tech,10.6
-stamina/Chandelier(10).osu,Chandelier(10),stamina,dense jumpstream,10.7
-tech/Rave 7 [Hard] x1.1.osu,Rave 7 [Hard] x1.1,tech,stream tech,10.75
-stamina/Kisaragi(signicial dan).osu,Kisaragi(signicial dan),stamina,dense jumpstream,10.85
-jack/Count What You Have Now(signicial dan) x1.05.osu,Count What You Have Now(signicial dan) x1.05,jack,high chordjack,11
-tech/Odoru Mizushibuki x1.1.osu,Odoru Mizushibuki x1.1,tech,jack tech,11.1
-tech/Nowise(signicial dan).osu,Nowise(signicial dan),tech,jack tech,11.2
-tech/Veins Resonance(signicial dan).osu,Veins Resonance(signicial dan),tech,jack tech,11.2
-stamina/Chronicle(signicial dan).osu,Chronicle(signicial dan),stamina,dense handstream,11.3
-speed/NightTheater(signicial dan).osu,NightTheater(signicial dan),speed,high stream,11.35
-stamina/Sendan Life(signicial dan).osu,Sendan Life(signicial dan),stamina,light jumpstream,11.5
-jack/The Lost Dedicated(loved).osu,The Lost Dedicated(loved),jack,high chordjack,11.5
-jack/Dark Sambaland.osu,Dark Sambaland,jack,high chordjack,11.7
-stamina/LazorBeamz.osu,LazorBeamz,stamina,light jumpstream,11.75
-speed/Makiba(alpha).osu,Makiba(alpha),speed,low stream,11.75
-jack/Cryonix(signicial dan).osu,Cryonix(signicial dan),jack,low chordjack,12
-speed/Kyoumen no Nami(signicial dan).osu,Kyoumen no Nami(signicial dan),speed,mid stream,12.2
-tech/Blue Planet.osu,Blue Planet,tech,stream tech,12.25
-speed/DON'T GIVE A FUCK(signicial dan).osu,DON'T GIVE A FUCK(signicial dan),speed,high stream,12.3
-tech/Rainshower(signicial dan).osu,Rainshower(signicial dan),tech,jack tech,12.3
-jack/lost found melody(signicial dan).osu,lost found melody(signicial dan),jack,low chordjack,12.45
-speed/Amber Starlight(beta).osu,Amber Starlight(beta),speed,low stream,12.75
-stamina/Time to Say Goodbye(beta).osu,Time to Say Goodbye(beta),stamina,dense jumpstream,12.75
-jack/Paradigm Shift(beta).osu,Paradigm Shift(beta),jack,high chordjack,12.8
-stamina/The Limit Does Not Exist(signicial dan).osu,The Limit Does Not Exist(signicial dan),stamina,dense jumpstream,12.9
-stamina/[ns](signicial dan).osu,[ns](signicial dan),stamina,dense jumpstream,13.25
-jack/The Safari(signicial dan).osu,The Safari(signicial dan),jack,anchor chordjack,13.25
-tech/Fastest Crash (gamma).osu,Fastest Crash (gamma),tech,stream tech,13.5
-speed/Nirmiti(signicial dan).osu,Nirmiti(signicial dan),speed,high stream,13.55
-tech/Can you hear me(signicial dan).osu,Can you hear me(signicial dan),tech,jack tech,13.65
-stamina/WE LUV LAMA(gamma) x1.2.osu,WE LUV LAMA(gamma) x1.2,stamina,dense jumpstream,13.65
-speed/Reflec Streamz(gamma).osu,Reflec Streamz(gamma),speed,low stream,13.75
-jack/Break(loved) x1.1.osu,Break(loved) x1.1,jack,high chordjack,13.9
-tech/Sulfide(signicial dan).osu,Sulfide(signicial dan),tech,stream tech,14
-jack/Aquaris(snover) x1.3.osu,Aquaris(snover) x1.3,jack,low chordjack,14.25
-stamina/Excuse Me But Could You Please RIP(signicial dan).osu,Excuse Me But Could You Please RIP(signicial dan),stamina,dense handstream,14.25
-jack/Nijiiro Kekkai Gekkyou no Goku(signicial dan).osu,Nijiiro Kekkai Gekkyou no Goku(signicial dan),jack,anchor chordjack,14.25
-tech/Crescent Moon Island(shoegazer) x1.05.osu,Crescent Moon Island(shoegazer) x1.05,tech,stream tech,14.3
-speed/Tojita Sekai(signicial dan).osu,Tojita Sekai(signicial dan),speed,low stream,14.4
-stamina/FUTURE DOMINATORS(delta) x1.3 .osu,FUTURE DOMINATORS(delta) x1.3,stamina,dense handstream,14.5
-stamina/Get into the Abyssmare(signicial dan) x1.2.osu,Get into the Abyssmare(signicial dan) x1.2,stamina,dense handstream,14.65
-speed/Volcanic(attang) x1.05.osu,Volcanic(attang) x1.05,speed,high stream,14.7
-tech/sirens eye(signicial dan).osu,sirens eye(signicial dan),tech,stream tech,14.8
-jack/Nijuu(signicial dan).osu,Nijuu(signicial dan),jack,anchor chordjack,14.85
-speed/Nevereverland(signicial dan) x1.05.osu,Nevereverland(signicial dan) x1.05,speed,mid stream,14.95
-jack/GOODTEK(signicial).osu,GOODTEK(signicial),jack,high chordjack,15.5
-tech/POLYBIUS GB SPEEDRUN(signicial dan) x1.2.osu,POLYBIUS GB SPEEDRUN(signicial dan) x1.2,tech,stream tech,15.6
-jack/Rose Quartz(epsilon) x1.3.osu,Rose Quartz(epsilon) x1.3,jack,high chordjack,15.6
-speed/Disconnected Trance(signicial dan) x1.05.osu,Disconnected Trance(signicial dan) x1.05,speed,mid stream,15.7
-tech/Forgotten[Collab(2015)] x1.4.osu,Forgotten[Collab(2015)] x1.4,tech,jack tech,15.75
-stamina/Hitsugi to Futago x1.25.osu,Hitsugi to Futago x1.25,stamina,dense jumpstream,15.8
-speed/Mario Paint[D-Another].osu,Mario Paint[D-Another],speed,low stream,15.8
-stamina/Juggernaut(signicial dan) x1.25.osu,Juggernaut(signicial dan) x1.25,stamina,dense handstream,15.85
-speed/Misery(signicial) x1.3.osu,Misery(signicial) x1.3,speed,high stream,16.4
-stamina/LA MD(signicial dan) 0.9x.osu,LA MD(signicial dan) 0.9x,stamina,dense jumpstream,16.6
-jack/Ragnarok(signicial dan) x0.9.osu,Ragnarok(signicial dan) x0.9,jack,high chordjack,16.6
-tech/NUCLEAR-STAR(signicial dan).osu,NUCLEAR-STAR(signicial dan),tech,stream tech,16.7
-tech/silly-willy-nilly(signicial dan).osu,silly-willy-nilly(signicial dan),tech,jack tech,17.1
-jack/SIVA(signicial dan).osu,SIVA(signicial dan),jack,high chordjack,17.7
-stamina/EMPIRE OF FLAME(signicial) x1.15.osu,EMPIRE OF FLAME(signicial) x1.15,stamina,dense handstream,17.9
-jack/Heaven's Fall(signicial dan).osu,Heaven's Fall(signicial dan),jack,anchor chordjack,18.1
-tech/Necrophagiatoast(signicial dan) x1.075.osu,Necrophagiatoast(signicial dan) x1.075,tech,stream tech,18.2
-speed/Discharge(signicial) x1.15.osu,Discharge(signicial) x1.15,speed,low stream,18.5
-stamina/It Has To Be This Way(signicial dan).osu,It Has To Be This Way(signicial dan),stamina,dense handstream,18.8
-course/Dan - Signicial's Courses[[4K] Stage III - Termination [3rd Dan] (Marathon)].osu,Dan - Signicial's Courses[[4K] Stage III - Termination [3rd Dan] (Marathon)],course,rc course,3
+tech/Ambitious(signicial dan).osu,Ambitious(signicial dan),tech,stream tech,3.6
+tech/Kirlian Shores.osu,Kirlian Shores,tech,stream tech,3.7
 course/Dan - Signicial's Courses[[4K] Stage IV - Resuscitation [4th Dan] (Marathon)].osu,Dan - Signicial's Courses[[4K] Stage IV - Resuscitation [4th Dan] (Marathon)],course,rc course,4
+tech/for Q(signicial dan).osu,for Q(signicial dan),tech,stream tech,4.4
+jack/Backyun! - BAD GIRL -(signicial dan).osu,Backyun! - BAD GIRL -(signicial dan),jack,low chordjack,4.5
+speed/498 Tokio(signicial dan).osu,498 Tokio(signicial dan),speed,low stream,4.5
+jack/It's Time To Party!.osu,It's Time To Party!,jack,low chordjack,4.6
+stamina/Remind(signicial dan).osu,Remind(signicial dan),stamina,light handstream,4.6
+tech/Ephemera.osu,Ephemera,tech,stream tech,4.7
+stamina/Angel Of Darkness.osu,Angel Of Darkness,stamina,light jumpstream,4.9
 course/Dan - Signicial's Courses[[4K] Stage V - Disturbance [5th Dan] (Marathon)].osu,Dan - Signicial's Courses[[4K] Stage V - Disturbance [5th Dan] (Marathon)],course,rc course,5
+tech/Shannon's Theorem.osu,Shannon's Theorem,tech,stream tech,5
+jack/Energy Flower 3007.osu,Energy Flower 3007,jack,low chordjack,5.4
+tech/kibou no tsuki(signicial dan).osu,kibou no tsuki(signicial dan),tech,jack tech,5.4
+jack/air's gravity(signicial dan).osu,air's gravity(signicial dan),jack,low chordjack,5.5
+speed/BREAK IT(signicial dan).osu,BREAK IT(signicial dan),speed,high stream,5.5
+stamina/Ouka Sange(signicial dan).osu,Ouka Sange(signicial dan),stamina,light handstream,5.6
 course/Dan - Signicial's Courses[[4K] Stage VI - Revitalization [6th Dan] (Marathon)].osu,Dan - Signicial's Courses[[4K] Stage VI - Revitalization [6th Dan] (Marathon)],course,rc course,6
+speed/TDPDG.osu,TDPDG,speed,high stream,6.1
+stamina/Elektric U-Phoria.osu,Elektric U-Phoria,stamina,dense jumpstream,6.2
+tech/Brainfog.osu,Brainfog,tech,stream tech,6.2
+jack/Another Medium(signicial dan).osu,Another Medium(signicial dan),jack,low chordjack,6.3
+speed/The Wanderlast(signicial dan).osu,The Wanderlast(signicial dan),speed,low stream,6.5
+tech/BIRTH(signicial dan).osu,BIRTH(signicial dan),tech,stream tech,6.6
+stamina/Shinwa ni mebuku(signicial dan).osu,Shinwa ni mebuku(signicial dan),stamina,light jumpstream,6.7
+jack/Sweet Cherry X.osu,Sweet Cherry X,jack,low chordjack,6.8
 course/Dan - Signicial's Courses[[4K] Stage VII - Motivation [7th Dan] (Marathon)].osu,Dan - Signicial's Courses[[4K] Stage VII - Motivation [7th Dan] (Marathon)],course,rc course,7
+tech/The Bird's Midair Heatstroke.osu,The Bird's Midair Heatstroke,tech,stream tech,7.1
+speed/Luv Lab 22ate!.osu,Luv Lab 22ate!,speed,high stream,7.2
+speed/Serendipity(signicial dan).osu,Serendipity(signicial dan),speed,mid stream,7.4
+tech/girls.exe(signicial dan).osu,girls.exe(signicial dan),tech,stream tech,7.4
+stamina/M-A[Expert Lv.15].osu,M-A[Expert Lv.15],stamina,dense jumpstream,7.5
+jack/Saltwater Chicken & Duck Roasted Chicken & Duck(signicial dan).osu,Saltwater Chicken & Duck Roasted Chicken & Duck(signicial dan),jack,low chordjack,7.6
+stamina/Synthesis.(signicial dan).osu,Synthesis.(signicial dan),stamina,light handstream,7.6
+jack/Last Chance.osu,Last Chance,jack,low chordjack,7.7
+speed/Five Five Five Guys.osu,Five Five Five Guys,speed,mid stream,7.85
 course/Dan - Signicial's Courses[[4K] Stage VIII - Misfortune [8th Dan] (Marathon)].osu,Dan - Signicial's Courses[[4K] Stage VIII - Misfortune [8th Dan] (Marathon)],course,rc course,8
+tech/WAVE.osu,WAVE,tech,mix tech,8.15
+jack/EVERGREEN(signicial dan).osu,EVERGREEN(signicial dan),jack,mid chordjack,8.5
+speed/Eureka(signicial dan).osu,Eureka(signicial dan),speed,mid stream,8.5
+stamina/Literal Crystal in Cyphisonia(signicial dan).osu,Literal Crystal in Cyphisonia(signicial dan),stamina,dense jumpstream,8.5
+tech/Hestia(signicial dan).osu,Hestia(signicial dan),tech,stream tech,8.5
+stamina/Hymn.osu,Hymn,stamina,light jumpstream,8.6
 course/Dan - Signicial's Courses[[4K] Stage IX - Catastrophe [9th Dan] (Marathon)].osu,Dan - Signicial's Courses[[4K] Stage IX - Catastrophe [9th Dan] (Marathon)],course,rc course,9
+jack/To The Limit(8).osu,To The Limit(8),jack,high chordjack,9
+speed/Trickstarz.osu,Trickstarz,speed,staircase,9
+tech/RATO.osu,RATO,tech,stream tech,9
+stamina/Anguish(8).osu,Anguish(8),stamina,dense jumpstream,9.2
+speed/Disconnected Trance(9).osu,Disconnected Trance(9),speed,low stream,9.3
+jack/Alea jacta est(signicial dan).osu,Alea jacta est(signicial dan),jack,low chordjack,9.4
+stamina/CERCA-ESOTERICA(signicial dan).osu,CERCA-ESOTERICA(signicial dan),stamina,dense handstream,9.4
+tech/Angel's Salad(signicial dan).osu,Angel's Salad(signicial dan),tech,stream tech,9.5
+speed/Angel Halo(signicial dan).osu,Angel Halo(signicial dan),speed,high stream,9.6
+jack/Can't Take my Eyes.osu,Can't Take my Eyes,jack,low chordjack,9.65
 course/Dan - Signicial's Courses[[4K] Stage X - Finale [10th Dan] (Marathon)].osu,Dan - Signicial's Courses[[4K] Stage X - Finale [10th Dan] (Marathon)],course,rc course,10
+tech/Cicadidae.osu,Cicadidae,tech,stream tech,10.15
+tech/T'Suramic(signicial dan).osu,T'Suramic(signicial dan),tech,stream tech,10.3
+jack/What is love(signicial dan).osu,What is love(signicial dan),jack,high chordjack,10.4
+stamina/Firmament Castle Velier(9) x1.05.osu,Firmament Castle Velier(9) x1.05,stamina,dense jumpstream,10.4
+speed/Oh Curry! x0.9.osu,Oh Curry! x0.9,speed,staircase,10.5
+speed/cold planet(signicial dan).osu,cold planet(signicial dan),speed,high stream,10.6
+stamina/Kisaragi(signicial dan).osu,Kisaragi(signicial dan),stamina,dense jumpstream,10.6
+stamina/Chandelier(10).osu,Chandelier(10),stamina,dense jumpstream,10.7
+tech/Rave 7 [Hard] x1.1.osu,Rave 7 [Hard] x1.1,tech,stream tech,10.9
 course/Dan - Signicial's Courses[[4K] Stage XI - Alpha [11th Dan] (Marathon)].osu,Dan - Signicial's Courses[[4K] Stage XI - Alpha [11th Dan] (Marathon)],course,rc course,11
+jack/Count What You Have Now(signicial dan) x1.05.osu,Count What You Have Now(signicial dan) x1.05,jack,high chordjack,11.3
+tech/Nowise(signicial dan).osu,Nowise(signicial dan),tech,jack tech,11.4
 course/Dan - Signicial's Courses[[4K] Special Stage I - Luminal [11.5th Dan] (Marathon)].osu,Dan - Signicial's Courses[[4K] Special Stage I - Luminal [11.5th Dan] (Marathon)],course,rc course,11.5
+jack/The Lost Dedicated(loved).osu,The Lost Dedicated(loved),jack,high chordjack,11.5
+speed/NightTheater(signicial dan).osu,NightTheater(signicial dan),speed,high stream,11.5
+tech/Odoru Mizushibuki x1.1.osu,Odoru Mizushibuki x1.1,tech,jack tech,11.6
+jack/Dark Sambaland.osu,Dark Sambaland,jack,high chordjack,11.7
+stamina/Sendan Life(signicial dan).osu,Sendan Life(signicial dan),stamina,light jumpstream,11.7
+speed/Makiba(alpha).osu,Makiba(alpha),speed,low stream,11.8
+stamina/LazorBeamz.osu,LazorBeamz,stamina,light jumpstream,11.8
+jack/Burning Halloween Town(signicial dan).osu,Burning Halloween Town(signicial dan),jack,high chordjack,11.9
+tech/Veins Resonance(signicial dan) x1.05.osu,Veins Resonance(signicial dan) x1.05,tech,jack tech,11.9
 course/Dan - Signicial Courses[[4K] Stage XII - Beta [12th Dan] (Marathon)].osu,Dan - Signicial Courses[[4K] Stage XII - Beta [12th Dan] (Marathon)],course,rc course,12
+stamina/Chronicle(signicial dan) x1.02.osu,Chronicle(signicial dan) x1.02,stamina,dense handstream,12
+speed/Kyoumen no Nami(signicial dan).osu,Kyoumen no Nami(signicial dan),speed,mid stream,12.1
+jack/1NKBURNER(signicial dan).osu,1NKBURNER(signicial dan),jack,mid chordjack,12.5
+speed/DON'T GIVE A FUCK(signicial dan).osu,DON'T GIVE A FUCK(signicial dan),speed,high stream,12.5
+stamina/The Limit Does Not Exist(signicial dan).osu,The Limit Does Not Exist(signicial dan),stamina,dense jumpstream,12.5
+tech/Rainshower(signicial dan) x1.02.osu,Rainshower(signicial dan) x1.02,tech,jack tech,12.5
+tech/Blue Planet.osu,Blue Planet,tech,stream tech,12.6
+speed/Amber Starlight(beta).osu,Amber Starlight(beta),speed,mid stream,12.7
+jack/Paradigm Shift(beta).osu,Paradigm Shift(beta),jack,high chordjack,12.8
+stamina/Time to Say Goodbye(beta).osu,Time to Say Goodbye(beta),stamina,dense jumpstream,12.8
 course/Dan - Signicial's Courses[[4K] Stage XIII - Gamma [13th Dan] (Marathon)].osu,Dan - Signicial's Courses[[4K] Stage XIII - Gamma [13th Dan] (Marathon)],course,rc course,13
+jack/Sambaland(signicial dan).osu,Sambaland(signicial dan),jack,anchor chordjack,13
+stamina/BEYOND(signicial dan).osu,BEYOND(signicial dan),stamina,dense jumpstream,13
+tech/crazy!(signicial dan) x1.2.osu,crazy!(signicial dan) x1.2,tech,stream tech,13
+speed/Element of SPADA(signicial dan).osu,Element of SPADA(signicial dan),speed,low stream,13.1
+jack/The Safari(signicial dan) x1.05.osu,The Safari(signicial dan) x1.05,jack,anchor chordjack,13.5
+speed/Nirmiti(signicial dan).osu,Nirmiti(signicial dan),speed,mid stream,13.5
+stamina/[ns](signicial dan).osu,[ns](signicial dan),stamina,dense jumpstream,13.5
+tech/Fastest Crash (gamma).osu,Fastest Crash (gamma),tech,stream tech,13.5
+tech/Jailbreak(signicial dan).osu,Jailbreak(signicial dan),tech,stream tech,13.5
+stamina/WE LUV LAMA(gamma) x1.2.osu,WE LUV LAMA(gamma) x1.2,stamina,dense jumpstream,13.7
+speed/Reflec Streamz(gamma).osu,Reflec Streamz(gamma),speed,low stream,13.8
+jack/Break(loved) x1.1.osu,Break(loved) x1.1,jack,high chordjack,13.9
 course/Dan - Signicial's Courses[[4K] Stage XIV - Delta [14th Dan] (Marathon)].osu,Dan - Signicial's Courses[[4K] Stage XIV - Delta [14th Dan] (Marathon)],course,rc course,14
+jack/Nijiiro Kekkai Gekkyou no Goku(signicial dan).osu,Nijiiro Kekkai Gekkyou no Goku(signicial dan),jack,anchor chordjack,14.4
+tech/Sulfide(signicial dan).osu,Sulfide(signicial dan),tech,stream tech,14.4
 course/Dan - Signicial's Courses[[4K] Special Stage II - Tachyon [14.5th Dan] (Marathon)].osu,Dan - Signicial's Courses[[4K] Special Stage II - Tachyon [14.5th Dan] (Marathon)],course,rc course,14.5
+jack/Aquaris(snover) x1.3.osu,Aquaris(snover) x1.3,jack,low chordjack,14.5
+speed/Tojita Sekai(signicial dan).osu,Tojita Sekai(signicial dan),speed,mid stream,14.5
+stamina/Excuse Me But Could You Please RIP(signicial dan).osu,Excuse Me But Could You Please RIP(signicial dan),stamina,dense handstream,14.5
+stamina/FUTURE DOMINATORS(delta) x1.3.osu,FUTURE DOMINATORS(delta) x1.3,stamina,dense handstream,14.5
+tech/Crescent Moon Island(shoegazer) x1.05.osu,Crescent Moon Island(shoegazer) x1.05,tech,stream tech,14.5
+speed/Volcanic(attang) x1.05.osu,Volcanic(attang) x1.05,speed,high stream,14.7
+stamina/Get into the Abyssmare(signicial dan) x1.225.osu,Get into the Abyssmare(signicial dan) x1.225,stamina,dense handstream,14.9
 course/Dan - Signicial's Courses[[4K] Last Stage - Epsilon [15th Dan] (Marathon)].osu,Dan - Signicial's Courses[[4K] Last Stage - Epsilon [15th Dan] (Marathon)],course,rc course,15
+jack/Nijuu(signicial dan).osu,Nijuu(signicial dan),jack,anchor chordjack,15
+speed/Nevereverland(signicial dan) x1.025.osu,Nevereverland(signicial dan) x1.025,speed,low stream,15
+tech/sirens eye(signicial dan).osu,sirens eye(signicial dan),tech,stream tech,15
+tech/POLYBIUS GB SPEEDRUN(signicial dan) x1.2.osu,POLYBIUS GB SPEEDRUN(signicial dan) x1.2,tech,stream tech,15.3
+stamina/Juggernaut(signicial dan) x1.25.osu,Juggernaut(signicial dan) x1.25,stamina,dense handstream,15.5
+jack/GOODTEK(signicial).osu,GOODTEK(signicial),jack,high chordjack,15.6
+jack/Rose Quartz(epsilon) x1.3.osu,Rose Quartz(epsilon) x1.3,jack,high chordjack,15.6
+tech/Forgotten[Collab(2015)] x1.4.osu,Forgotten[Collab(2015)] x1.4,tech,jack tech,15.6
+speed/Disconnected Trance(signicial dan) x1.05.osu,Disconnected Trance(signicial dan) x1.05,speed,low stream,15.7
+stamina/Hitsugi to Futago x1.25.osu,Hitsugi to Futago x1.25,stamina,dense jumpstream,15.7
+speed/Mario Paint[D-Another].osu,Mario Paint[D-Another],speed,low stream,15.8
 course/Dan - Signicial's Courses[[4K] Extra Stage I - Zeta [16th Dan] (Marathon)].osu,Dan - Signicial's Courses[[4K] Extra Stage I - Zeta [16th Dan] (Marathon)],course,rc course,16
+jack/Vertex Beta(spz cut).osu,Vertex Beta(spz cut),jack,mid chordjack,16
+tech/Weird Autumn(spz) x1.4.osu,Weird Autumn(spz) x1.4,tech,stream tech,16.2
+stamina/Apocalyptic Premonition.osu,Apocalyptic Premonition,stamina,dense handstream,16.35
+jack/Angel Dust (2016 Radio Mix)(zeta).osu,Angel Dust (2016 Radio Mix)(zeta),jack,anchor chordjack,16.4
+speed/Misery(signicial) x1.3.osu,Misery(signicial) x1.3,speed,high stream,16.4
+stamina/LA MD(signicial dan) 0.9x.osu,LA MD(signicial dan) 0.9x,stamina,dense jumpstream,16.5
+stamina/Nijuu(zeta).osu,Nijuu(zeta),stamina,dense handstream,16.5
+jack/Ragnarok(signicial dan) x0.9.osu,Ragnarok(signicial dan) x0.9,jack,high chordjack,16.6
+speed/34#! x0.8.osu,34#! x0.8,speed,high stream,16.6
+tech/NUCLEAR-STAR(signicial dan).osu,NUCLEAR-STAR(signicial dan),tech,stream tech,16.6
+speed/Finixe(zeta) x1.1.osu,Finixe(zeta) x1.1,speed,low stream,16.8
 course/Dan - Signicial's Courses[[4K] Extra Stage II - Eta [17th Dan] (Marathon)].osu,Dan - Signicial's Courses[[4K] Extra Stage II - Eta [17th Dan] (Marathon)],course,rc course,17
+jack/Angel Dust (2016 Radio Mix)(zeta old).osu,Angel Dust (2016 Radio Mix)(zeta old),jack,high chordjack,17.1
+tech/silly-willy-nilly(signicial dan).osu,silly-willy-nilly(signicial dan),tech,jack tech,17.1
+stamina/Collapse of Ego.osu,Collapse of Ego,stamina,dense jumpstream,17.3
+jack/SIVA(signicial dan).osu,SIVA(signicial dan),jack,high chordjack,17.7
+speed/Intersect Thunderbolt-Remix.osu,Intersect Thunderbolt-Remix,speed,mid stream,17.8
+stamina/Death Melody x1.15.osu,Death Melody x1.15,stamina,dense handstream,17.8
+jack/Torment Payback.osu,Torment Payback,jack,high chordjack,17.85
+tech/Exitium(eta).osu,Exitium(eta),tech,stream tech,17.85
+stamina/EMPIRE OF FLAME(signicial) x1.15.osu,EMPIRE OF FLAME(signicial) x1.15,stamina,dense handstream,17.9
 course/Dan - Signicial's Courses[[4K] Extra Stage III - Theta [18th Dan] (Marathon)].osu,Dan - Signicial's Courses[[4K] Extra Stage III - Theta [18th Dan] (Marathon)],course,rc course,18
+jack/Heaven's Fall(signicial dan).osu,Heaven's Fall(signicial dan),jack,anchor chordjack,18.1
+tech/Necrophagiatoast(signicial dan) x1.075.osu,Necrophagiatoast(signicial dan) x1.075,tech,stream tech,18.3
+speed/Discharge(signicial) x1.15.osu,Discharge(signicial) x1.15,speed,mid stream,18.5
+jack/Rip Me Apart(theta) x1.075.osu,Rip Me Apart(theta) x1.075,jack,dense chordjack,18.7
+speed/Agoniya (Opium Remix)(theta) x1.1.osu,Agoniya (Opium Remix)(theta) x1.1,speed,low stream,18.9
+stamina/It Has To Be This Way(signicial dan).osu,It Has To Be This Way(signicial dan),stamina,dense handstream,18.9
+stamina/The Fate of x1.425.osu,The Fate of x1.425,stamina,light jumpstream,18.9
+tech/Grinding Of The Teeth x1.35.osu,Grinding Of The Teeth x1.35,tech,stream tech,18.9

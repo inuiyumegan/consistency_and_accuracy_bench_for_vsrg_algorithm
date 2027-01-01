@@ -5,7 +5,7 @@ AudioFilename: S10.mp3
 AudioLeadIn: 0
 PreviewTime: 13793
 Countdown: 0
-SampleSet: Normal
+SampleSet: None
 StackLeniency: 0.7
 Mode: 3
 LetterboxInBreaks: 0

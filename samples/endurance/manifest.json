@@ -1,0 +1,188 @@
+{
+  "version": 2,
+  "description": "Pinned 8 pure-RC peak-density 15s slices looped across durations plus easy-tail dilution, 10s break-recovery controls, and a 0.55x-1.80x rate ladder on the 30s anchor for calibrator-free r* inversion.",
+  "anchor_variant": "30s",
+  "rate_ladder": [0.55, 0.65, 0.75, 0.80, 0.85, 0.90, 0.95, 0.98, 1.00, 1.02, 1.04, 1.06, 1.08, 1.10, 1.14, 1.18, 1.25, 1.35, 1.50, 1.65, 1.80],
+  "variants": [
+    {
+      "id": "15s",
+      "kind": "loop",
+      "repeats": 1,
+      "duration_s": 15,
+      "label": "15s"
+    },
+    {
+      "id": "30s",
+      "kind": "loop",
+      "repeats": 2,
+      "duration_s": 30,
+      "label": "30s"
+    },
+    {
+      "id": "45s",
+      "kind": "loop",
+      "repeats": 3,
+      "duration_s": 45,
+      "label": "45s"
+    },
+    {
+      "id": "60s",
+      "kind": "loop",
+      "repeats": 4,
+      "duration_s": 60,
+      "label": "60s"
+    },
+    {
+      "id": "90s",
+      "kind": "loop",
+      "repeats": 6,
+      "duration_s": 90,
+      "label": "90s"
+    },
+    {
+      "id": "120s",
+      "kind": "loop",
+      "repeats": 8,
+      "duration_s": 120,
+      "label": "120s"
+    },
+    {
+      "id": "180s",
+      "kind": "loop",
+      "repeats": 12,
+      "duration_s": 180,
+      "label": "180s"
+    },
+    {
+      "id": "30h60e",
+      "kind": "dilute",
+      "hard_repeats": 2,
+      "easy_s": 60,
+      "easy_nps": 2.0,
+      "duration_s": 90,
+      "label": "30s+60s水段"
+    },
+    {
+      "id": "30h10b30h",
+      "kind": "break",
+      "hard_repeats": 2,
+      "break_s": 10,
+      "duration_s": 70,
+      "label": "30s+10s休息+30s"
+    }
+  ],
+  "charts": [
+    {
+      "pattern": "jack",
+      "tier": "mid",
+      "name": "4k Earthquake Jack Pack - -45 - Kuroneko Yanagi",
+      "sub_pattern": "mid chordjack",
+      "expected_nd": 12.3,
+      "source_path": "jack/4k Earthquake Jack Pack - -45 - Kuroneko Yanagi.osu",
+      "slice_start_ms": 122541,
+      "slice_window_ms": 15000,
+      "period_ms": 15125,
+      "slice_notes": 363,
+      "slice_nps": 24.0,
+      "od": 8.0
+    },
+    {
+      "pattern": "jack",
+      "tier": "high",
+      "name": "Bookmaker(rachel)",
+      "sub_pattern": "high chordjack",
+      "expected_nd": 14.3,
+      "source_path": "jack/Bookmaker(rachel).osu",
+      "slice_start_ms": 138085,
+      "slice_window_ms": 15000,
+      "period_ms": 15125,
+      "slice_notes": 492,
+      "slice_nps": 32.53,
+      "od": 8.0
+    },
+    {
+      "pattern": "tech",
+      "tier": "mid",
+      "name": "Forgotten[Collab(2015)] x1.1",
+      "sub_pattern": "jack tech",
+      "expected_nd": 12.4,
+      "source_path": "tech/Forgotten[Collab(2015)] x1.1.osu",
+      "slice_start_ms": 125525,
+      "slice_window_ms": 15000,
+      "period_ms": 15125,
+      "slice_notes": 349,
+      "slice_nps": 23.07,
+      "od": 8.0
+    },
+    {
+      "pattern": "tech",
+      "tier": "high",
+      "name": "Acquaintance(skwid) x1.3",
+      "sub_pattern": "stream tech",
+      "expected_nd": 14.3,
+      "source_path": "tech/Acquaintance(skwid) x1.3.osu",
+      "slice_start_ms": 60808,
+      "slice_window_ms": 15000,
+      "period_ms": 15125,
+      "slice_notes": 387,
+      "slice_nps": 25.59,
+      "od": 8.0
+    },
+    {
+      "pattern": "speed",
+      "tier": "mid",
+      "name": "Missing[Pretty Handsome Awkward 1.15x ~ Alpha ~ (Marathon)]",
+      "sub_pattern": "mid stream",
+      "expected_nd": 12.3,
+      "source_path": "speed/Various Artists - Dan ~ REFORM ~ MissingMap (Various Mappers) [Pretty Handsome Awkward 1.15x ~ Alpha ~ (Marathon)].osu",
+      "slice_start_ms": 65663,
+      "slice_window_ms": 15000,
+      "period_ms": 15096,
+      "slice_notes": 348,
+      "slice_nps": 23.05,
+      "od": 8.0
+    },
+    {
+      "pattern": "speed",
+      "tier": "high",
+      "name": "Angel Dust(tachyon) x1.1",
+      "sub_pattern": "high stream",
+      "expected_nd": 14.4,
+      "source_path": "speed/Angel Dust(tachyon) x1.1.osu",
+      "slice_start_ms": 20565,
+      "slice_window_ms": 15000,
+      "period_ms": 15125,
+      "slice_notes": 434,
+      "slice_nps": 28.69,
+      "od": 8.0
+    },
+    {
+      "pattern": "stamina",
+      "tier": "mid",
+      "name": "BEYOND(signicial dan)",
+      "sub_pattern": "dense jumpstream",
+      "expected_nd": 12.3,
+      "source_path": "stamina/BEYOND(signicial dan).osu",
+      "slice_start_ms": 99782,
+      "slice_window_ms": 15000,
+      "period_ms": 15125,
+      "slice_notes": 372,
+      "slice_nps": 24.6,
+      "od": 8.0
+    },
+    {
+      "pattern": "stamina",
+      "tier": "high",
+      "name": "Ash Statues(wafles)[Passable]",
+      "sub_pattern": "light jumpstream",
+      "expected_nd": 14.4,
+      "source_path": "stamina/Ash Statues(wafles)[Passable].osu",
+      "slice_start_ms": 253853,
+      "slice_window_ms": 15000,
+      "period_ms": 15125,
+      "slice_notes": 439,
+      "slice_nps": 29.02,
+      "od": 8.0
+    }
+  ]
+}

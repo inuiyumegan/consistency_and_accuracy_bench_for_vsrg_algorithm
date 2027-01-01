@@ -1,7 +1,7 @@
 osu file format v14
 
 [General]
-AudioFilename: Sp2-Tech.mp3
+AudioFilename: Sp4-Tech.mp3
 AudioLeadIn: 0
 PreviewTime: 91111
 Countdown: 0
@@ -24,7 +24,7 @@ TitleUnicode:Dan: Signicial's Special Stage Pack
 Artist:katagiri + Frums
 ArtistUnicode:かたぎり× Frums
 Creator:signupredir111
-Version:Special Stage II - siren's eye [Tech]
+Version:Special Stage IV - siren's eye [Tech]
 Source:太鼓の達人 ニジイロ
 Tags:Tachyon Tech 14.5th
 BeatmapID:5590318
@@ -40,7 +40,7 @@ SliderTickRate:1
 
 [Events]
 //Background and Video events
-0,0,"Sp2-Tech.png",0,0
+0,0,"Sp4-Tech.png",0,0
 //Break Periods
 //Storyboard Layer 0 (Background)
 //Storyboard Layer 1 (Fail)
@@ -50,7 +50,7 @@ SliderTickRate:1
 //Storyboard Sound Samples
 
 [TimingPoints]
-0,444.444444444444,4,1,1,100,1,0
+0,444.444444444444,5,1,1,100,1,0
 
 
 [HitObjects]

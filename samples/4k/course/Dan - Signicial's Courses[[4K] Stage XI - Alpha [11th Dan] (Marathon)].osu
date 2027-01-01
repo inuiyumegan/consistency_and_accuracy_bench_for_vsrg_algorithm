@@ -5,7 +5,7 @@ AudioFilename: S11-Alpha.mp3
 AudioLeadIn: 0
 PreviewTime: 375574
 Countdown: 0
-SampleSet: Normal
+SampleSet: None
 StackLeniency: 0.7
 Mode: 3
 LetterboxInBreaks: 0
@@ -24,23 +24,23 @@ TitleUnicode:Dan: Signicial's Final Courses  ~ 1st Pack ~
 Artist:Various Artists
 ArtistUnicode:Various Artists
 Creator:signupredir111
-Version:Stage XI - Alpha [11th Dan] (Marathon)
+Version:Stage XI : Alpha [11th Dan] (Marathon)
 Source:
-Tags:count what you have now nowise nighttheater sendan life katagiri bootleg burning halloween town veins resonance kyoumen no nami ramble mix chronicle lost found melody rainshower shuu no hazama don't give a fuck the limit does not exist the safari can you hear me? nirmiti [ns] nijiiro kekkai, gekkyou no goku camellia sulfide tojita sekai excuse my rudeness, but could you please rip t+pazolite remix goodtek polybius gb speedrun wr in 0:03:57 disconnected trance juggernaut
+Tags:count what you have now nowise nighttheater sendan life katagiri bootleg burning halloween town veins resonance kyoumen no nami ramble mix chronicle 1nkburner inkburner rainshower shuu no hazama don't give a fuck the limit does not exist sambaland crazy! (Surya Hearts Remix) element of spada beyond the safari jailbreak nirmiti [ns] nijiiro kekkai, gekkyou no goku camellia sulfide tojita sekai excuse my rudeness, but could you please rip t+pazolite remix goodtek polybius gb speedrun wr in 0:03:57 disconnected trance juggernaut
 BeatmapID:3216602
 BeatmapSetID:1575457
 
 [Difficulty]
 HPDrainRate:8.5
 CircleSize:4
-OverallDifficulty:8.5
+OverallDifficulty:9
 ApproachRate:5
 SliderMultiplier:1.4
 SliderTickRate:1
 
 [Events]
 //Background and Video events
-0,0,"Alpha.png",0,0
+0,0,"Alpha.jpg",0,0
 //Break Periods
 2,118003,123532
 2,202173,208536
